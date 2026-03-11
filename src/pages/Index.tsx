@@ -8,7 +8,7 @@ import QuickFocusFAB from "@/components/QuickFocusFAB";
 
 const Index = () => {
   return (
-    <div className="min-h-screen gradient-surface max-w-md mx-auto relative">
+    <div className="min-h-screen gradient-surface max-w-md mx-auto relative pb-28">
       <GreetingHeader />
       <ProgressIndicators />
       <FocusMissionCard />
