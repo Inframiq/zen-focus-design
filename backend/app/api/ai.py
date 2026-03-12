@@ -1,0 +1,100 @@
+import uuid
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import StreamingResponse
+from sqlalchemy.ext.asyncio import AsyncSession
+import aioredis
+
+from app.core.database import get_db
+from app.core.redis import get_redis
+from app.api.deps import get_current_user
+from app.models.user import User
+from app.schemas.ai import ChatRequest, ConversationResponse, ConversationListItem
+from app.services import ai_service
+from app.core.limiter import limiter
+
+router = APIRouter()
+
+
+@router.post("/chat")
+@limiter.limit("10/minute")
+async def chat(
+    request: Request,
+    body: ChatRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    redis: aioredis.Redis = Depends(get_redis),
+):
+    accept = request.headers.get("accept", "")
+    if "text/event-stream" in accept:
+        async def event_generator():
+            async for chunk in ai_service.stream_chat(db, current_user.id, body.message, body.conversation_id, redis):
+                yield f"data: {chunk}\n\n"
+
+        return StreamingResponse(event_generator(), media_type="text/event-stream")
+
+    # Non-streaming fallback
+    from app.agents.coaching_agent import CoachingAgent
+    from app.services.ai_service import get_or_create_conversation, get_behavior_context, _persist_messages
+    from sqlalchemy import select
+    from app.models.ai_conversation import AIMessage
+
+    conv = await get_or_create_conversation(db, current_user.id, body.conversation_id)
+    await db.commit()
+
+    result = await db.execute(
+        select(AIMessage).where(AIMessage.conversation_id == conv.id).order_by(AIMessage.created_at)
+    )
+    history = [{"role": m.role, "content": m.content} for m in result.scalars().all()]
+
+    behavior_context = await get_behavior_context(db, current_user.id, redis)
+    agent = CoachingAgent()
+    response = await agent.chat(history, body.message, behavior_context)
+
+    await _persist_messages(db, conv.id, body.message, response)
+
+    return {"message": response, "conversation_id": str(conv.id)}
+
+
+@router.get("/conversations", response_model=list[ConversationListItem])
+async def list_conversations(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    convs = await ai_service.get_conversations(db, current_user.id)
+    return convs
+
+
+@router.get("/conversations/{conversation_id}", response_model=ConversationResponse)
+async def get_conversation(
+    conversation_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from fastapi import HTTPException, status
+    from sqlalchemy import select
+    from app.models.ai_conversation import AIConversation, AIMessage
+
+    result = await db.execute(
+        select(AIConversation).where(
+            AIConversation.id == conversation_id,
+            AIConversation.user_id == current_user.id,
+        )
+    )
+    conv = result.scalar_one_or_none()
+    if not conv:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
+
+    msg_result = await db.execute(
+        select(AIMessage).where(AIMessage.conversation_id == conv.id).order_by(AIMessage.created_at)
+    )
+    conv.messages = msg_result.scalars().all()
+    return conv
+
+
+@router.delete("/conversations/{conversation_id}", status_code=204)
+async def delete_conversation(
+    conversation_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    await ai_service.delete_conversation(db, current_user.id, conversation_id)

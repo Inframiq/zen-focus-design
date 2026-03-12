@@ -1,11 +1,24 @@
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Pause, Play, Square, Plus } from "lucide-react";
+import { Pause, Play, Square, Plus, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useNavigate, useLocation } from "react-router-dom";
+
+interface SessionState {
+  duration?: number;  // seconds
+  title?: string;
+}
 
 const FocusSession = () => {
-  const [totalSeconds, setTotalSeconds] = useState(25 * 60);
-  const [remaining, setRemaining] = useState(25 * 60);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const state = (location.state as SessionState) ?? {};
+
+  const totalSecs = state.duration ?? 25 * 60;
+  const sessionTitle = state.title ?? "Focus Session";
+
+  const [totalSeconds, setTotalSeconds] = useState(totalSecs);
+  const [remaining, setRemaining] = useState(totalSecs);
   const [isRunning, setIsRunning] = useState(true);
   const [isFinished, setIsFinished] = useState(false);
   const [ambientMode, setAmbientMode] = useState(true);
@@ -43,6 +56,16 @@ const FocusSession = () => {
 
   return (
     <div className="min-h-screen gradient-surface max-w-md mx-auto relative flex flex-col items-center justify-center overflow-hidden">
+
+      {/* Back button */}
+      <button
+        onClick={() => navigate(-1)}
+        className="absolute top-12 left-5 flex items-center gap-1.5 text-muted-foreground text-sm font-body hover:text-foreground transition-colors z-20"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        Back
+      </button>
+
       {/* Ambient breathing background */}
       {ambientMode && (
         <motion.div
@@ -64,7 +87,7 @@ const FocusSession = () => {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="absolute inset-0 z-10 flex flex-col items-center justify-center gradient-surface"
+            className="absolute inset-0 z-10 flex flex-col items-center justify-center gradient-surface px-8"
           >
             <motion.div
               initial={{ scale: 0 }}
@@ -78,7 +101,7 @@ const FocusSession = () => {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4 }}
-              className="font-display text-2xl text-foreground mb-2"
+              className="font-display text-2xl text-foreground mb-2 text-center"
             >
               Session Complete
             </motion.h2>
@@ -86,42 +109,62 @@ const FocusSession = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.6 }}
-              className="text-muted-foreground text-sm"
+              className="text-muted-foreground text-sm font-body text-center"
             >
               Well done. Your focus grows stronger.
             </motion.p>
+
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.9 }}
+              className="flex flex-col gap-3 mt-10 w-full max-w-xs"
+            >
+              <Button
+                className="w-full rounded-2xl gradient-primary text-primary-foreground font-body"
+                onClick={() => navigate("/")}
+              >
+                Back to Home
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full rounded-2xl font-body"
+                onClick={() => {
+                  setIsFinished(false);
+                  setRemaining(totalSecs);
+                  setTotalSeconds(totalSecs);
+                  setIsRunning(true);
+                }}
+              >
+                Start Again
+              </Button>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
       {/* Timer section */}
       <div className="relative z-[1] flex flex-col items-center">
+        <motion.p
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-xs font-body text-muted-foreground uppercase tracking-widest mb-8 text-center px-6"
+        >
+          {sessionTitle}
+        </motion.p>
+
         <div className="relative w-72 h-72 flex items-center justify-center">
-          {/* Progress ring */}
           <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 300 300">
-            <circle
-              cx="150"
-              cy="150"
-              r="140"
-              fill="none"
-              stroke="hsl(var(--border))"
-              strokeWidth="3"
-            />
-            <motion.circle
-              cx="150"
-              cy="150"
-              r="140"
-              fill="none"
-              stroke="hsl(var(--primary))"
-              strokeWidth="3"
-              strokeLinecap="round"
+            <circle cx="150" cy="150" r="140" fill="none"
+              stroke="hsl(var(--border))" strokeWidth="3" />
+            <motion.circle cx="150" cy="150" r="140" fill="none"
+              stroke="hsl(var(--primary))" strokeWidth="3" strokeLinecap="round"
               strokeDasharray={circumference}
               strokeDashoffset={circumference * (1 - progress)}
               transition={{ duration: 1, ease: "linear" }}
             />
           </svg>
 
-          {/* Timer display */}
           <div className="text-center">
             <motion.p
               className="font-display text-6xl text-foreground tracking-tight"
@@ -131,40 +174,38 @@ const FocusSession = () => {
             >
               {String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}
             </motion.p>
-            <p className="text-muted-foreground text-sm mt-2 font-body">Focus Session</p>
+            <p className="text-muted-foreground text-sm mt-2 font-body">
+              {isRunning ? "Stay present" : "Paused"}
+            </p>
           </div>
         </div>
 
         {/* Controls */}
         <div className="flex items-center gap-4 mt-10">
-          <Button
-            variant="outline"
-            size="lg"
+          <Button variant="outline" size="lg"
             className="rounded-full w-14 h-14 border-border bg-card/50"
             onClick={() => setIsRunning(!isRunning)}
           >
             {isRunning ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
           </Button>
 
-          <Button
-            size="lg"
+          <Button size="lg"
             className="rounded-full w-14 h-14 gradient-primary text-primary-foreground"
             onClick={handleFinish}
           >
             <Square className="w-5 h-5" />
           </Button>
 
-          <Button
-            variant="outline"
-            size="lg"
-            className="rounded-full h-14 px-5 border-border bg-card/50 text-sm font-body"
-            onClick={handleExtend}
-          >
-            <Plus className="w-4 h-4 mr-1" /> 5m
-          </Button>
+          {totalSecs >= 5 * 60 && (
+            <Button variant="outline" size="lg"
+              className="rounded-full h-14 px-5 border-border bg-card/50 text-sm font-body"
+              onClick={handleExtend}
+            >
+              <Plus className="w-4 h-4 mr-1" /> 5m
+            </Button>
+          )}
         </div>
 
-        {/* Ambient toggle */}
         <button
           onClick={() => setAmbientMode(!ambientMode)}
           className="mt-8 text-xs text-muted-foreground font-body opacity-60 hover:opacity-100 transition-opacity"

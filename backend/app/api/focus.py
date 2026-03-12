@@ -1,0 +1,63 @@
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import get_db
+from app.api.deps import get_current_user
+from app.models.user import User
+from app.schemas.focus import StartSessionRequest, EndSessionRequest, DistractionRequest, FocusSessionResponse
+from app.services import focus_service
+from app.utils.pagination import PaginatedResponse
+from app.workers.tasks import recalculate_daily_score
+
+router = APIRouter()
+
+
+@router.post("/start", response_model=FocusSessionResponse, status_code=201)
+async def start_focus(
+    body: StartSessionRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return await focus_service.start_session(db, current_user.id, body.planned_duration)
+
+
+@router.post("/end", response_model=FocusSessionResponse)
+async def end_focus(
+    body: EndSessionRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    session = await focus_service.end_session(db, current_user.id, body.session_id, body.status)
+    recalculate_daily_score.delay(str(current_user.id), current_user.discipline_mode)
+    return session
+
+
+@router.post("/distraction", response_model=FocusSessionResponse)
+async def log_distraction(
+    body: DistractionRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return await focus_service.log_distraction(db, current_user.id, body.session_id)
+
+
+@router.get("/active", response_model=FocusSessionResponse | None)
+async def get_active(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return await focus_service.get_active_session(db, current_user.id)
+
+
+@router.get("/history")
+async def get_history(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    sessions, total = await focus_service.get_session_history(db, current_user.id, page, page_size)
+    return PaginatedResponse.build(
+        items=[FocusSessionResponse.model_validate(s) for s in sessions],
+        total=total, page=page, page_size=page_size,
+    )

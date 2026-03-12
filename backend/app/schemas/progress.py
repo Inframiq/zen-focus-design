@@ -1,0 +1,46 @@
+import uuid
+from datetime import date
+from pydantic import BaseModel
+
+
+class AttentionScoreResponse(BaseModel):
+    id: uuid.UUID
+    calculation_date: date
+    total_score: int
+    focus_component: float
+    habit_component: float
+    distraction_component: float
+    focus_minutes: int
+    habits_completed: int
+    habits_total: int
+    distraction_count: int
+
+    model_config = {"from_attributes": True}
+
+
+class StreakResponse(BaseModel):
+    current_streak: int
+    longest_streak: int
+
+
+class LadderLevel(BaseModel):
+    level: int
+    name: str
+    min_score: int
+    max_score: int
+    is_current: bool
+    is_unlocked: bool
+
+
+class ProgressSummaryResponse(BaseModel):
+    today_score: int
+    current_streak: int
+    longest_streak: int
+    weekly_average: float
+    discipline_tracker: dict  # weekly habit completion grid
+    current_level: LadderLevel
+
+
+class AttentionHistoryPoint(BaseModel):
+    date: date
+    score: int
