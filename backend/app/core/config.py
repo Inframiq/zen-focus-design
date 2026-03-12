@@ -1,14 +1,15 @@
 from pydantic_settings import BaseSettings
-from pydantic import field_validator
+from pydantic import field_validator, Field
 from typing import List
+import os
 
 
 class Settings(BaseSettings):
     # ── Supabase ──────────────────────────────────────────────────────────────
-    SUPABASE_URL: str = ""
-    SUPABASE_ANON_KEY: str = ""
-    SUPABASE_SERVICE_ROLE_KEY: str = ""
-    SUPABASE_JWT_SECRET: str = ""          # FastAPI verifies tokens with this
+    SUPABASE_URL: str = "https://vjvtjxbgyaeqyumcdfkg.supabase.co"
+    SUPABASE_ANON_KEY: str = "test"
+    SUPABASE_SERVICE_ROLE_KEY: str = "test"
+    SUPABASE_JWT_SECRET: str = "test-secret"
 
     # ── Database (Supabase PostgreSQL) ────────────────────────────────────────
     DATABASE_URL: str = "postgresql+asyncpg://postgres:password@localhost:5432/postgres"
@@ -31,18 +32,15 @@ class Settings(BaseSettings):
     APP_ENV: str = "development"
     APP_HOST: str = "0.0.0.0"
     APP_PORT: int = 8000
-    CORS_ORIGINS: List[str] = ["http://localhost:3000", "http://localhost:8080"]
+    CORS_ORIGINS: List[str] = Field(default=["http://localhost:3000", "http://localhost:8080"])
 
-    @field_validator("CORS_ORIGINS", mode="before")
-    @classmethod
-    def parse_cors(cls, v):
-        if isinstance(v, str):
-            return [s.strip() for s in v.split(",") if s.strip()]
-        return v
+    # Removed validator temporarily to debug the issue
 
     class Config:
         env_file = ".env"
         case_sensitive = True
+        extra = "allow"
 
 
+# Create settings instance
 settings = Settings()
