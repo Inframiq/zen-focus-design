@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import String, DateTime, CheckConstraint
+from sqlalchemy import String, DateTime, Integer, CheckConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID
 
@@ -17,6 +17,16 @@ class User(Base):
     timezone: Mapped[str] = mapped_column(String(50), default="UTC")
     discipline_mode: Mapped[str] = mapped_column(String(10), default="balanced")
     fcm_token: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
+    # Personal profile — collected during onboarding
+    age: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    gender: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    occupation: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    work_start_time: Mapped[str | None] = mapped_column(String(5), nullable=True)   # HH:MM
+    work_end_time: Mapped[str | None] = mapped_column(String(5), nullable=True)     # HH:MM
+    daily_focus_goal: Mapped[int | None] = mapped_column(Integer, nullable=True)    # hours/day
+    onboarding_complete: Mapped[bool] = mapped_column(default=False)
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )

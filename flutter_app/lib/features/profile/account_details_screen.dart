@@ -16,10 +16,17 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen>
     with SingleTickerProviderStateMixin {
   // Personal info
   bool _editingPersonal = false;
+  bool _loadingProfile  = true;
+  bool _savingProfile   = false;
+
   late TextEditingController _nameCtrl;
   late TextEditingController _emailCtrl;
   late TextEditingController _ageCtrl;
-  String _gender = 'male';
+  late TextEditingController _occupationCtrl;
+  String _gender         = '';
+  String _workStart      = '09:00';
+  String _workEnd        = '17:00';
+  String _focusGoal      = '2';
 
   // Password
   bool _showPasswordForm = false;
@@ -40,9 +47,32 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen>
     )..forward();
 
     final user = ref.read(authProvider).user;
-    _nameCtrl  = TextEditingController(text: user?['display_name'] as String? ?? 'Bharath');
-    _emailCtrl = TextEditingController(text: user?['email']        as String? ?? '');
-    _ageCtrl   = TextEditingController(text: '27');
+    _nameCtrl       = TextEditingController(text: user?['display_name'] as String? ?? '');
+    _emailCtrl      = TextEditingController(text: user?['email']        as String? ?? '');
+    _ageCtrl        = TextEditingController();
+    _occupationCtrl = TextEditingController();
+
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    final data = await ApiService.getMe();
+    if (!mounted) return;
+    if (data != null) {
+      _nameCtrl.text       = data['display_name'] as String? ?? _nameCtrl.text;
+      _emailCtrl.text      = data['email']        as String? ?? _emailCtrl.text;
+      _ageCtrl.text        = data['age'] != null ? '${data['age']}' : '';
+      _occupationCtrl.text = data['occupation'] as String? ?? '';
+      setState(() {
+        _gender    = data['gender']          as String? ?? '';
+        _workStart = data['work_start_time'] as String? ?? '09:00';
+        _workEnd   = data['work_end_time']   as String? ?? '17:00';
+        _focusGoal = data['daily_focus_goal'] != null ? '${data['daily_focus_goal']}' : '2';
+        _loadingProfile = false;
+      });
+    } else {
+      setState(() => _loadingProfile = false);
+    }
   }
 
   @override
@@ -51,6 +81,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen>
     _nameCtrl.dispose();
     _emailCtrl.dispose();
     _ageCtrl.dispose();
+    _occupationCtrl.dispose();
     _currentPassCtrl.dispose();
     _newPassCtrl.dispose();
     _confirmPassCtrl.dispose();
@@ -72,7 +103,17 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen>
   }
 
   Future<void> _savePersonal() async {
-    await ApiService.updateUser({'display_name': _nameCtrl.text.trim()});
+    setState(() => _savingProfile = true);
+    await ApiService.updateUser({
+      'display_name': _nameCtrl.text.trim(),
+      if (_ageCtrl.text.isNotEmpty) 'age': int.tryParse(_ageCtrl.text),
+      if (_gender.isNotEmpty) 'gender': _gender,
+      if (_occupationCtrl.text.isNotEmpty) 'occupation': _occupationCtrl.text.trim(),
+      'work_start_time': _workStart,
+      'work_end_time': _workEnd,
+      if (_focusGoal.isNotEmpty) 'daily_focus_goal': int.tryParse(_focusGoal),
+    });
+    setState(() => _savingProfile = false);
     if (mounted) {
       ref.read(authProvider.notifier).loadUser();
       setState(() => _editingPersonal = false);
@@ -274,6 +315,43 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen>
                         style: GoogleFonts.dmSans(fontSize: 14, color: AppColors.foreground),
                       ),
                   ]),
+
+                  const SizedBox(height: 14),
+                  _FieldRow(label: 'Occupation', controller: _occupationCtrl,
+                      enabled: _editingPersonal, placeholder: 'e.g. Software Engineer, Student...'),
+
+                  // Work hours
+                  const SizedBox(height: 14),
+                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('WORK HOURS', style: GoogleFonts.dmSans(
+                      fontSize: 10, letterSpacing: 1.2,
+                      color: AppColors.mutedForeground, fontWeight: FontWeight.w500,
+                    )),
+                    const SizedBox(height: 8),
+                    if (_editingPersonal)
+                      Row(children: [
+                        Expanded(child: _TimePickerTile(
+                          label: 'Start', value: _workStart,
+                          onChanged: (v) => setState(() => _workStart = v),
+                        )),
+                        const SizedBox(width: 12),
+                        Expanded(child: _TimePickerTile(
+                          label: 'End', value: _workEnd,
+                          onChanged: (v) => setState(() => _workEnd = v),
+                        )),
+                      ])
+                    else
+                      Text(
+                        _workStart.isNotEmpty ? '$_workStart – $_workEnd' : '—',
+                        style: GoogleFonts.dmSans(fontSize: 14, color: AppColors.foreground),
+                      ),
+                  ]),
+
+                  // Daily focus goal
+                  const SizedBox(height: 14),
+                  _FieldRow(label: 'Daily Focus Goal (hours)', controller: TextEditingController(text: _focusGoal),
+                      enabled: _editingPersonal, keyboardType: TextInputType.number,
+                      onChanged: (v) => _focusGoal = v),
                 ],
               )),
             )),
@@ -590,14 +668,52 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
+class _TimePickerTile extends StatelessWidget {
+  final String label, value;
+  final ValueChanged<String> onChanged;
+  const _TimePickerTile({required this.label, required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () async {
+        final parts = value.split(':');
+        final initial = TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1]));
+        final picked = await showTimePicker(context: context, initialTime: initial);
+        if (picked != null) {
+          onChanged('${picked.hour.toString().padLeft(2,'0')}:${picked.minute.toString().padLeft(2,'0')}');
+        }
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppColors.muted.withOpacity(0.5),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(children: [
+          const Icon(Icons.access_time_rounded, size: 14, color: AppColors.mutedForeground),
+          const SizedBox(width: 6),
+          Text(value, style: GoogleFonts.dmSans(fontSize: 13, color: AppColors.foreground)),
+          const Spacer(),
+          Text(label, style: GoogleFonts.dmSans(fontSize: 10, color: AppColors.mutedForeground)),
+        ]),
+      ),
+    );
+  }
+}
+
 class _FieldRow extends StatelessWidget {
   final String label;
   final TextEditingController controller;
   final bool enabled;
   final TextInputType keyboardType;
+  final String? placeholder;
+  final ValueChanged<String>? onChanged;
   const _FieldRow({
     required this.label, required this.controller,
     this.enabled = false, this.keyboardType = TextInputType.text,
+    this.placeholder, this.onChanged,
   });
 
   @override
@@ -612,8 +728,11 @@ class _FieldRow extends StatelessWidget {
           ? TextField(
               controller: controller,
               keyboardType: keyboardType,
+              onChanged: onChanged,
               style: GoogleFonts.dmSans(fontSize: 14, color: AppColors.foreground),
               decoration: InputDecoration(
+                hintText: placeholder,
+                hintStyle: GoogleFonts.dmSans(fontSize: 13, color: AppColors.mutedForeground),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 filled: true,
                 fillColor: AppColors.muted.withOpacity(0.5),

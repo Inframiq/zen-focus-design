@@ -185,3 +185,12 @@ CREATE INDEX idx_focus_locks_active ON focus_locks(user_id, ends_at) WHERE unloc
 CREATE TABLE IF NOT EXISTS alembic_version (version_num VARCHAR(32) NOT NULL PRIMARY KEY);
 INSERT INTO alembic_version VALUES ('"0005"') ON CONFLICT DO NOTHING;
 
+
+-- Migration 0006: personal profile fields (run if you already ran the initial schema)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS age INTEGER;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS gender VARCHAR(20);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS occupation VARCHAR(100);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS work_start_time VARCHAR(5);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS work_end_time VARCHAR(5);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS daily_focus_goal INTEGER;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS onboarding_complete BOOLEAN NOT NULL DEFAULT false;

@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import { useAuth } from "@/lib/auth-context";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8001";
 import {
   ArrowLeft, Camera, User, Mail, Calendar, Users,
   Lock, Eye, EyeOff, CreditCard, ChevronRight,
@@ -14,6 +17,10 @@ interface PersonalInfo {
   email: string;
   gender: string;
   age: string;
+  occupation: string;
+  work_start_time: string;
+  work_end_time: string;
+  daily_focus_goal: string;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -96,16 +103,18 @@ const billingHistory = [
 
 const AccountDetails = () => {
   const navigate = useNavigate();
+  const { session } = useAuth();
 
-  // Personal info state
-  const [info, setInfo] = useState<PersonalInfo>({
-    displayName: "Bharath",
-    email: "bharath@example.com",
-    gender: "male",
-    age: "27",
-  });
+  const emptyInfo: PersonalInfo = {
+    displayName: "", email: "", gender: "", age: "",
+    occupation: "", work_start_time: "09:00", work_end_time: "17:00", daily_focus_goal: "2",
+  };
+
+  const [info, setInfo] = useState<PersonalInfo>(emptyInfo);
+  const [loading, setLoading] = useState(true);
   const [editingPersonal, setEditingPersonal] = useState(false);
-  const [draft, setDraft] = useState(info);
+  const [draft, setDraft] = useState(emptyInfo);
+  const [saving, setSaving] = useState(false);
 
   // Password state
   const [showPasswordForm, setShowPasswordForm] = useState(false);
@@ -114,8 +123,37 @@ const AccountDetails = () => {
   const [showNext, setShowNext] = useState(false);
   const [passwordSaved, setPasswordSaved] = useState(false);
 
-  // Plan (mock)
   const isPro = false;
+
+  // Load real user data from API
+  useEffect(() => {
+    const load = async () => {
+      const token = session?.access_token;
+      if (!token) { setLoading(false); return; }
+      try {
+        const res = await fetch(`${API_URL}/users/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const loaded: PersonalInfo = {
+            displayName: data.display_name || "",
+            email: data.email || "",
+            gender: data.gender || "",
+            age: data.age ? String(data.age) : "",
+            occupation: data.occupation || "",
+            work_start_time: data.work_start_time || "09:00",
+            work_end_time: data.work_end_time || "17:00",
+            daily_focus_goal: data.daily_focus_goal ? String(data.daily_focus_goal) : "2",
+          };
+          setInfo(loaded);
+          setDraft(loaded);
+        }
+      } catch (_) {}
+      setLoading(false);
+    };
+    load();
+  }, [session]);
 
   const fadeUp = (delay = 0) => ({
     initial: { opacity: 0, y: 12 },
@@ -123,8 +161,28 @@ const AccountDetails = () => {
     transition: { duration: 0.4, delay },
   });
 
-  const savePersonal = () => {
-    setInfo(draft);
+  const savePersonal = async () => {
+    setSaving(true);
+    const token = session?.access_token;
+    if (token) {
+      try {
+        await fetch(`${API_URL}/users/me`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            display_name: draft.displayName,
+            gender: draft.gender || null,
+            age: draft.age ? parseInt(draft.age) : null,
+            occupation: draft.occupation || null,
+            work_start_time: draft.work_start_time || null,
+            work_end_time: draft.work_end_time || null,
+            daily_focus_goal: draft.daily_focus_goal ? parseInt(draft.daily_focus_goal) : null,
+          }),
+        });
+        setInfo(draft);
+      } catch (_) {}
+    }
+    setSaving(false);
     setEditingPersonal(false);
   };
 
@@ -182,9 +240,10 @@ const AccountDetails = () => {
                   </button>
                   <button
                     onClick={savePersonal}
-                    className="flex items-center gap-1 px-3 py-1 rounded-full bg-primary text-primary-foreground text-xs font-body font-medium"
+                    disabled={saving}
+                    className="flex items-center gap-1 px-3 py-1 rounded-full bg-primary text-primary-foreground text-xs font-body font-medium disabled:opacity-60"
                   >
-                    <Check className="w-3 h-3" /> Save
+                    <Check className="w-3 h-3" /> {saving ? "Saving..." : "Save"}
                   </button>
                 </div>
               ) : (
@@ -241,6 +300,61 @@ const AccountDetails = () => {
                   </p>
                 </div>
               )}
+
+              {/* Occupation */}
+              <Field
+                label="Occupation"
+                value={editingPersonal ? draft.occupation : info.occupation}
+                onChange={(v) => setDraft((p) => ({ ...p, occupation: v }))}
+                disabled={!editingPersonal}
+                placeholder="e.g. Software Engineer, Student..."
+              />
+
+              {/* Work hours */}
+              {editingPersonal ? (
+                <div>
+                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-body mb-1.5">Work Hours</p>
+                  <div className="flex gap-3">
+                    <div className="flex-1">
+                      <p className="text-[10px] text-muted-foreground font-body mb-1">Start</p>
+                      <input
+                        type="time"
+                        value={draft.work_start_time}
+                        onChange={(e) => setDraft((p) => ({ ...p, work_start_time: e.target.value }))}
+                        className="w-full text-sm font-body text-foreground bg-muted/50 border border-border rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-[10px] text-muted-foreground font-body mb-1">End</p>
+                      <input
+                        type="time"
+                        value={draft.work_end_time}
+                        onChange={(e) => setDraft((p) => ({ ...p, work_end_time: e.target.value }))}
+                        className="w-full text-sm font-body text-foreground bg-muted/50 border border-border rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-body mb-1.5">Work Hours</p>
+                  <p className="text-sm font-body text-foreground py-2">
+                    {info.work_start_time && info.work_end_time
+                      ? `${info.work_start_time} – ${info.work_end_time}`
+                      : "—"}
+                  </p>
+                </div>
+              )}
+
+              {/* Daily focus goal */}
+              <Field
+                label="Daily Focus Goal (hours)"
+                value={editingPersonal ? draft.daily_focus_goal : info.daily_focus_goal}
+                onChange={(v) => setDraft((p) => ({ ...p, daily_focus_goal: v }))}
+                type="number"
+                disabled={!editingPersonal}
+                placeholder="e.g. 2"
+              />
             </div>
           </Card>
         </motion.div>

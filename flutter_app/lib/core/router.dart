@@ -11,6 +11,7 @@ import '../features/coach/coach_screen.dart';
 import '../features/reflection/reflection_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/profile/account_details_screen.dart';
+import '../features/auth/onboarding_screen.dart';
 import '../widgets/bottom_nav.dart';
 import '../providers/auth_provider.dart';
 
@@ -44,6 +45,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/auth/signup',
         builder: (context, state) => const SignupScreen(),
+      ),
+
+      // Onboarding — after signup, no bottom nav
+      GoRoute(
+        path: '/onboarding',
+        builder: (context, state) => const OnboardingScreen(),
       ),
 
       // Reflection — no bottom nav

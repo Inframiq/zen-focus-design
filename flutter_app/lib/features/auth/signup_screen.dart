@@ -35,6 +35,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           _nameController.text.trim(),
           DateTime.now().timeZoneName,
         );
+    if (success && mounted) {
+      // New users go to onboarding to fill in personal details
+      context.go('/onboarding');
+      return;
+    }
     if (!success && mounted) {
       final error = ref.read(authProvider).error;
       ScaffoldMessenger.of(context).showSnackBar(

@@ -47,8 +47,12 @@ export default function AuthPage() {
         });
       }
 
-      // Redirect to dashboard after successful auth
-      navigate("/");
+      // New signups go to onboarding, existing users go to home
+      if (mode === "signup") {
+        navigate("/onboarding");
+      } else {
+        navigate("/");
+      }
     } catch (error: any) {
       toast({
         title: "Error",

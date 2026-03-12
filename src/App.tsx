@@ -15,6 +15,7 @@ import DailyReflection from "./pages/DailyReflection.tsx";
 import Profile from "./pages/Profile.tsx";
 import AccountDetails from "./pages/AccountDetails.tsx";
 import Auth from "./pages/Auth.tsx";
+import Onboarding from "./pages/Onboarding.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
@@ -28,6 +29,7 @@ const App = () => (
         <BrowserRouter>
           <Routes>
             <Route path="/auth" element={<Auth />} />
+            <Route path="/onboarding" element={<Onboarding />} />
             <Route
               element={
                 <ProtectedRoute>
