@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:workmanager/workmanager.dart';
 import 'core/theme.dart';
 import 'core/router.dart';
@@ -11,6 +12,14 @@ Map<String, dynamic>? _pendingNotificationPayload;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // ── Supabase ──────────────────────────────────────────────────────────────
+  await Supabase.initialize(
+    url: 'https://vjvtjxbgyaeqyumcdfkg.supabase.co',
+    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9'
+        '.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZqdnRqeGJneWFlcXl1bWNkZmtnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMzMjc0MTAsImV4cCI6MjA4ODkwMzQxMH0'
+        '.66dJd_pCGicskAJZP-z7HOIckkMQyBwH4uWyKN5TWK4',
+  );
 
   // Initialize WorkManager for background usage reporting
   await Workmanager().initialize(callbackDispatcher, isInDebugMode: false);

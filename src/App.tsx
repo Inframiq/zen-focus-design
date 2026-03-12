@@ -11,6 +11,7 @@ import Progress from "./pages/Progress.tsx";
 import HabitTracker from "./pages/HabitTracker.tsx";
 import DailyReflection from "./pages/DailyReflection.tsx";
 import Profile from "./pages/Profile.tsx";
+import AccountDetails from "./pages/AccountDetails.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
@@ -31,6 +32,7 @@ const App = () => (
             <Route path="/profile" element={<Profile />} />
           </Route>
           <Route path="/reflection" element={<DailyReflection />} />
+          <Route path="/account" element={<AccountDetails />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

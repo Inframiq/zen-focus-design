@@ -10,6 +10,7 @@ import '../features/progress/progress_screen.dart';
 import '../features/coach/coach_screen.dart';
 import '../features/reflection/reflection_screen.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/profile/account_details_screen.dart';
 import '../widgets/bottom_nav.dart';
 import '../providers/auth_provider.dart';
 
@@ -49,6 +50,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/reflection',
         builder: (context, state) => const ReflectionScreen(),
+      ),
+
+      // Account details — no bottom nav
+      GoRoute(
+        path: '/account',
+        builder: (context, state) => const AccountDetailsScreen(),
       ),
 
       // Main shell with bottom nav

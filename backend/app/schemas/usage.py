@@ -18,6 +18,13 @@ class UsageReportRequest(BaseModel):
     apps: list[AppUsageDelta] = []
 
 
+class LockSuggestion(BaseModel):
+    ask: bool
+    suggested_duration_minutes: int = 30
+    apps: list[str] = []
+    ask_message: str = ""
+
+
 class InterventionDecision(BaseModel):
     should_intervene: bool
     urgency: Literal["none", "gentle", "firm"]
@@ -25,6 +32,7 @@ class InterventionDecision(BaseModel):
     notification_body: str
     coach_preload_message: str
     conversation_id: uuid.UUID | None = None
+    lock_suggestion: LockSuggestion = LockSuggestion(ask=False)
 
 
 class UsageReportResponse(BaseModel):

@@ -3,45 +3,90 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import JWTError
 from sqlalchemy.ext.asyncio import AsyncSession
-import aioredis
+from sqlalchemy import select
 
 from app.core.database import get_db
-from app.core.redis import get_redis
-from app.core.security import decode_access_token
+from app.core.security import decode_supabase_token
 from app.models.user import User
-from app.services.auth_service import get_user_by_id
+from app.models.habit import Habit
+from app.models.notification_preferences import NotificationPreferences
+from app.models.subscription import Subscription
 from app.schemas.user import UserResponse, UpdateUserRequest
 
 security = HTTPBearer()
 router = APIRouter()
 
+DEFAULT_HABITS = [
+    {"name": "Reading",    "icon": "book",     "description": "Read for 20+ minutes"},
+    {"name": "Exercise",   "icon": "dumbbell", "description": "Physical movement"},
+    {"name": "Meditation", "icon": "brain",    "description": "Mindfulness practice"},
+    {"name": "Journaling", "icon": "pen",      "description": "Reflect on the day"},
+]
+
+
+async def _get_or_create_profile(
+    db: AsyncSession,
+    supabase_uid: str,
+    email: str,
+    display_name: str | None = None,
+) -> User:
+    """
+    Returns existing profile or creates one the first time a Supabase user
+    hits any authenticated endpoint. Seeds habits + free subscription.
+    """
+    uid = uuid.UUID(supabase_uid)
+    result = await db.execute(select(User).where(User.id == uid))
+    user = result.scalar_one_or_none()
+    if user:
+        return user
+
+    # First request for this Supabase user — create profile
+    user = User(
+        id=uid,
+        email=email,
+        display_name=display_name or email.split("@")[0],
+    )
+    db.add(user)
+    await db.flush()
+
+    for h in DEFAULT_HABITS:
+        db.add(Habit(user_id=uid, **h))
+    db.add(NotificationPreferences(user_id=uid))
+    db.add(Subscription(user_id=uid, plan_type="free", status="active"))
+
+    await db.commit()
+    await db.refresh(user)
+    return user
+
 
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security),
     db: AsyncSession = Depends(get_db),
-    redis: aioredis.Redis = Depends(get_redis),
 ) -> User:
+    """
+    Verify Supabase-issued JWT then return (or auto-create) the user profile.
+    Supabase manages token expiry — no Redis denylist needed here.
+    """
     token = credentials.credentials
     credentials_exc = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Invalid or expired token",
+        detail="Invalid or expired Supabase token",
         headers={"WWW-Authenticate": "Bearer"},
     )
 
     try:
-        payload = decode_access_token(token)
-        user_id = payload.get("sub")
-        if not user_id:
+        payload = decode_supabase_token(token)
+        supabase_uid: str = payload.get("sub", "")
+        email: str = payload.get("email", "")
+        if not supabase_uid:
             raise credentials_exc
     except JWTError:
         raise credentials_exc
 
-    # Check denylist
-    if await redis.get(f"denylist:{token}"):
-        raise credentials_exc
+    return await _get_or_create_profile(db, supabase_uid, email)
 
-    return await get_user_by_id(db, uuid.UUID(user_id))
 
+# ── /users routes ─────────────────────────────────────────────────────────────
 
 @router.get("/me", response_model=UserResponse)
 async def get_me(current_user: User = Depends(get_current_user)):

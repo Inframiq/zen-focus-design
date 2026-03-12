@@ -39,6 +39,11 @@ async def create_user(db: AsyncSession, email: str, password: str, display_name:
 
     await seed_default_habits(db, user.id)
     db.add(NotificationPreferences(user_id=user.id))
+
+    # Every new user starts on the Free plan
+    from app.models.subscription import Subscription
+    db.add(Subscription(user_id=user.id, plan_type="free", status="active"))
+
     await db.commit()
     await db.refresh(user)
     return user

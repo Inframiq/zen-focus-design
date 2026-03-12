@@ -10,6 +10,9 @@ dependencies:
   flutter:
     sdk: flutter
 
+  # Supabase (auth + realtime)
+  supabase_flutter: ^2.5.0
+
   # Networking
   dio: ^5.4.0
   flutter_secure_storage: ^9.0.0

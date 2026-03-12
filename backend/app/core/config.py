@@ -4,36 +4,34 @@ from typing import List
 
 
 class Settings(BaseSettings):
-    # Database
-    DATABASE_URL: str = "postgresql+asyncpg://user:password@localhost:5432/aimonk"
-    DATABASE_URL_SYNC: str = "postgresql://user:password@localhost:5432/aimonk"
+    # ── Supabase ──────────────────────────────────────────────────────────────
+    SUPABASE_URL: str = ""
+    SUPABASE_ANON_KEY: str = ""
+    SUPABASE_SERVICE_ROLE_KEY: str = ""
+    SUPABASE_JWT_SECRET: str = ""          # FastAPI verifies tokens with this
 
-    # Redis
+    # ── Database (Supabase PostgreSQL) ────────────────────────────────────────
+    DATABASE_URL: str = "postgresql+asyncpg://postgres:password@localhost:5432/postgres"
+    DATABASE_URL_SYNC: str = "postgresql://postgres:password@localhost:5432/postgres"
+
+    # ── Redis ─────────────────────────────────────────────────────────────────
     REDIS_URL: str = "redis://localhost:6379/0"
+    CELERY_BROKER_URL: str = "redis://localhost:6379/1"
+    CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"
 
-    # JWT
-    JWT_SECRET: str = "change-me-in-production"
-    JWT_ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
-    REFRESH_TOKEN_EXPIRE_DAYS: int = 30
-
-    # AI
-    AI_PROVIDER: str = "anthropic"  # "openai" or "anthropic"
+    # ── AI ────────────────────────────────────────────────────────────────────
+    AI_PROVIDER: str = "anthropic"
     OPENAI_API_KEY: str = ""
     ANTHROPIC_API_KEY: str = ""
 
-    # Firebase
+    # ── Firebase ──────────────────────────────────────────────────────────────
     FIREBASE_CREDENTIALS_PATH: str = "./firebase-credentials.json"
 
-    # App
+    # ── App ───────────────────────────────────────────────────────────────────
     APP_ENV: str = "development"
     APP_HOST: str = "0.0.0.0"
     APP_PORT: int = 8000
     CORS_ORIGINS: List[str] = ["http://localhost:3000", "http://localhost:8080"]
-
-    # Celery
-    CELERY_BROKER_URL: str = "redis://localhost:6379/1"
-    CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

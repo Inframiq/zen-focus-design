@@ -6,11 +6,12 @@ import aioredis
 
 from app.core.database import get_db
 from app.core.redis import get_redis
+from app.core.limiter import limiter
+from app.core.features import check_ai_message_limit, increment_ai_message_count
 from app.api.deps import get_current_user
 from app.models.user import User
 from app.schemas.ai import ChatRequest, ConversationResponse, ConversationListItem
 from app.services import ai_service
-from app.core.limiter import limiter
 
 router = APIRouter()
 
@@ -23,12 +24,19 @@ async def chat(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     redis: aioredis.Redis = Depends(get_redis),
+    usage: dict = Depends(check_ai_message_limit),  # enforces free tier daily cap
 ):
     accept = request.headers.get("accept", "")
+
     if "text/event-stream" in accept:
         async def event_generator():
-            async for chunk in ai_service.stream_chat(db, current_user.id, body.message, body.conversation_id, redis):
+            async for chunk in ai_service.stream_chat(
+                db, current_user.id, body.message, body.conversation_id, redis
+            ):
                 yield f"data: {chunk}\n\n"
+            # Count message after stream completes
+            if not usage["is_pro"]:
+                await increment_ai_message_count(str(current_user.id), redis)
 
         return StreamingResponse(event_generator(), media_type="text/event-stream")
 
@@ -49,10 +57,19 @@ async def chat(
     behavior_context = await get_behavior_context(db, current_user.id, redis)
     agent = CoachingAgent()
     response = await agent.chat(history, body.message, behavior_context)
-
     await _persist_messages(db, conv.id, body.message, response)
 
-    return {"message": response, "conversation_id": str(conv.id)}
+    if not usage["is_pro"]:
+        new_count = await increment_ai_message_count(str(current_user.id), redis)
+    else:
+        new_count = None
+
+    return {
+        "message": response,
+        "conversation_id": str(conv.id),
+        "ai_messages_used_today": new_count,
+        "ai_messages_limit": usage["limit"],
+    }
 
 
 @router.get("/conversations", response_model=list[ConversationListItem])
@@ -60,8 +77,7 @@ async def list_conversations(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    convs = await ai_service.get_conversations(db, current_user.id)
-    return convs
+    return await ai_service.get_conversations(db, current_user.id)
 
 
 @router.get("/conversations/{conversation_id}", response_model=ConversationResponse)

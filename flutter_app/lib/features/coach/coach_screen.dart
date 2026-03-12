@@ -3,13 +3,24 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme.dart';
 import '../../core/api_service.dart';
+import '../focus_lock/focus_lock_service.dart';
+import '../focus_lock/focus_lock_models.dart';
 
 class _Message {
   final int id;
   final bool isUser;
   final String text;
+  // When set, shows lock action buttons below this message
+  final LockSuggestion? lockSuggestion;
+  bool lockSuggestionDismissed;
 
-  const _Message({required this.id, required this.isUser, required this.text});
+  _Message({
+    required this.id,
+    required this.isUser,
+    required this.text,
+    this.lockSuggestion,
+    this.lockSuggestionDismissed = false,
+  });
 }
 
 class CoachScreen extends StatefulWidget {
@@ -483,7 +494,40 @@ class _MessagesList extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 16),
           child: msg.isUser
               ? _UserBubble(text: msg.text)
-              : _AiBubble(text: msg.text),
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _AiBubble(text: msg.text),
+                    // Lock action buttons — shown when AI suggests locking
+                    if (msg.lockSuggestion != null &&
+                        msg.lockSuggestion!.ask &&
+                        !msg.lockSuggestionDismissed)
+                      _LockActionButtons(
+                        suggestion: msg.lockSuggestion!,
+                        onTap: (durationMinutes) async {
+                          setState(() => msg.lockSuggestionDismissed = true);
+                          final lock = await FocusLockService.activateLock(
+                            apps: msg.lockSuggestion!.apps,
+                            durationMinutes: durationMinutes,
+                          );
+                          if (lock != null && mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Locked for $durationMinutes minutes.',
+                                  style: GoogleFonts.dmSans(),
+                                ),
+                                backgroundColor: AppColors.primary,
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          }
+                        },
+                        onDismiss: () =>
+                            setState(() => msg.lockSuggestionDismissed = true),
+                      ),
+                  ],
+                ),
         );
       },
     );
@@ -831,6 +875,121 @@ class _InputBarState extends State<_InputBar> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ── Lock action buttons ───────────────────────────────────────────────────────
+
+class _LockActionButtons extends StatelessWidget {
+  final LockSuggestion suggestion;
+  final Function(int durationMinutes) onTap;
+  final VoidCallback onDismiss;
+
+  const _LockActionButtons({
+    required this.suggestion,
+    required this.onTap,
+    required this.onDismiss,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 38, top: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Ask message
+          if (suggestion.askMessage.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                suggestion.askMessage,
+                style: GoogleFonts.dmSans(
+                  fontSize: 13,
+                  color: AppColors.mutedForeground,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ),
+          // Action buttons row
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _LockBtn(
+                label: "Lock ${suggestion.suggestedDurationMinutes} min",
+                isPrimary: true,
+                onTap: () => onTap(suggestion.suggestedDurationMinutes),
+              ),
+              _LockBtn(
+                label: "Lock 1 hour",
+                isPrimary: false,
+                onTap: () => onTap(60),
+              ),
+              _LockBtn(
+                label: "Not now",
+                isPrimary: false,
+                isDestructive: false,
+                isDismiss: true,
+                onTap: onDismiss,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LockBtn extends StatelessWidget {
+  final String label;
+  final bool isPrimary;
+  final bool isDestructive;
+  final bool isDismiss;
+  final VoidCallback onTap;
+
+  const _LockBtn({
+    required this.label,
+    required this.isPrimary,
+    this.isDestructive = false,
+    this.isDismiss = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        decoration: BoxDecoration(
+          gradient: isPrimary
+              ? const LinearGradient(
+                  colors: [Color(0xFF1F2860), Color(0xFF3A3590)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
+              : null,
+          color: isPrimary ? null : AppColors.card,
+          borderRadius: BorderRadius.circular(20),
+          border: isPrimary
+              ? null
+              : Border.all(color: AppColors.border),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.dmSans(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: isPrimary
+                ? Colors.white
+                : isDismiss
+                    ? AppColors.mutedForeground
+                    : AppColors.foreground,
+          ),
+        ),
       ),
     );
   }

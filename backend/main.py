@@ -8,7 +8,7 @@ import time
 
 from app.core.config import settings
 from app.core.limiter import limiter
-from app.api import auth, focus, habits, progress, ai, reflections, notifications, usage
+from app.api import auth, focus, habits, progress, ai, reflections, notifications, usage, subscriptions, focus_lock
 from app.api.deps import router as users_router
 
 logging.basicConfig(level=logging.INFO)
@@ -58,6 +58,8 @@ app.include_router(ai.router, prefix="/ai", tags=["ai"])
 app.include_router(reflections.router, prefix="/reflections", tags=["reflections"])
 app.include_router(notifications.router, prefix="/notifications", tags=["notifications"])
 app.include_router(usage.router, prefix="/usage", tags=["usage"])
+app.include_router(subscriptions.router, prefix="/subscriptions", tags=["subscriptions"])
+app.include_router(focus_lock.router, prefix="/focus/lock", tags=["focus-lock"])
 
 
 @app.get("/health")

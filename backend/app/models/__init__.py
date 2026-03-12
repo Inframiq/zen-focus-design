@@ -7,9 +7,10 @@ from app.models.ai_conversation import AIConversation, AIMessage
 from app.models.reflection import Reflection
 from app.models.refresh_token import RefreshToken
 from app.models.notification_preferences import NotificationPreferences
+from app.models.subscription import Subscription
 
 __all__ = [
     "User", "FocusSession", "Habit", "HabitLog", "AttentionScore",
     "AIConversation", "AIMessage", "Reflection", "RefreshToken",
-    "NotificationPreferences",
+    "NotificationPreferences", "Subscription",
 ]

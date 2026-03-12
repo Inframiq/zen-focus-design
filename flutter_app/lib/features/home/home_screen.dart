@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme.dart';
 import '../../widgets/monk_card.dart';
+import '../focus_lock/focus_lock_service.dart';
+import '../focus_lock/focus_lock_models.dart';
+import '../focus_lock/focus_lock_banner.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -18,6 +21,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   late final AnimationController _streakController;
   late final AnimationController _disciplineController;
 
+  ActiveLock? _activeLock;
+
   @override
   void initState() {
     super.initState();
@@ -25,6 +30,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       vsync: this,
       duration: const Duration(milliseconds: 700),
     )..forward();
+    _checkActiveLock();
     _scoreRingController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1500),
@@ -41,12 +47,18 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     Future.delayed(const Duration(milliseconds: 300), () {
       if (mounted) _scoreRingController.forward();
     });
+
     Future.delayed(const Duration(milliseconds: 500), () {
       if (mounted) _streakController.forward();
     });
     Future.delayed(const Duration(milliseconds: 1000), () {
       if (mounted) _disciplineController.forward();
     });
+  }
+
+  Future<void> _checkActiveLock() async {
+    final lock = await FocusLockService.getActiveLock();
+    if (mounted) setState(() => _activeLock = lock);
   }
 
   @override
@@ -67,6 +79,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           padding: const EdgeInsets.only(bottom: 100),
           children: [
             _GreetingHeader(animation: _fadeController),
+            // Focus Lock banner — shown when a lock is active
+            if (_activeLock != null && _activeLock!.isActive)
+              FocusLockBanner(
+                lock: _activeLock!,
+                onUnlock: () => setState(() => _activeLock = null),
+              ),
             _ProgressIndicators(
               scoreAnim: _scoreRingController,
               streakAnim: _streakController,

@@ -47,6 +47,115 @@ class ApiService {
     }
   }
 
+  // ─── Focus Lock ─────────────────────────────────────────────────────────────
+
+  static Future<Map<String, dynamic>?> createLock({
+    required List<String> apps,
+    required int durationMinutes,
+  }) async {
+    try {
+      final token = await AuthStorage.getToken();
+      if (token == null) return null;
+      final res = await _dio.post(
+        '/focus/lock',
+        data: {'apps': apps, 'duration_minutes': durationMinutes},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      return res.data as Map<String, dynamic>;
+    } on DioException {
+      return null;
+    }
+  }
+
+  static Future<Map<String, dynamic>?> getActiveLock() async {
+    try {
+      final token = await AuthStorage.getToken();
+      if (token == null) return null;
+      final res = await _dio.get(
+        '/focus/lock/active',
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      return res.data as Map<String, dynamic>?;
+    } on DioException {
+      return null;
+    }
+  }
+
+  static Future<void> unlockEarly({String? reason}) async {
+    try {
+      final token = await AuthStorage.getToken();
+      if (token == null) return;
+      await _dio.delete(
+        '/focus/lock/active',
+        data: {'reason': reason},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+    } on DioException {/* silent */}
+  }
+
+  // ─── Subscriptions ──────────────────────────────────────────────────────────
+
+  static Future<Map<String, dynamic>?> getMySubscription() async {
+    try {
+      final token = await AuthStorage.getToken();
+      if (token == null) return null;
+      final res = await _dio.get(
+        '/subscriptions/me',
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      return res.data as Map<String, dynamic>;
+    } on DioException {
+      return null;
+    }
+  }
+
+  static Future<List<dynamic>?> getPlans() async {
+    try {
+      final res = await _dio.get('/subscriptions/plans');
+      return res.data as List<dynamic>;
+    } on DioException {
+      return null;
+    }
+  }
+
+  static Future<Map<String, dynamic>?> subscribe(
+    String planType, {
+    String? paymentProvider,
+    String? paymentProviderId,
+  }) async {
+    try {
+      final token = await AuthStorage.getToken();
+      if (token == null) return null;
+      final res = await _dio.post(
+        '/subscriptions/subscribe',
+        data: {
+          'plan_type': planType,
+          if (paymentProvider != null) 'payment_provider': paymentProvider,
+          if (paymentProviderId != null) 'payment_provider_id': paymentProviderId,
+        },
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      return res.data as Map<String, dynamic>;
+    } on DioException {
+      return null;
+    }
+  }
+
+  static Future<Map<String, dynamic>?> cancelSubscription() async {
+    try {
+      final token = await AuthStorage.getToken();
+      if (token == null) return null;
+      final res = await _dio.post(
+        '/subscriptions/cancel',
+        data: <String, dynamic>{},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      return res.data as Map<String, dynamic>;
+    } on DioException {
+      return null;
+    }
+  }
+
   // ─── User ───────────────────────────────────────────────────────────────────
 
   static Future<Map<String, dynamic>?> getMe() async {
