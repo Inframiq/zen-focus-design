@@ -134,8 +134,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authProvider).user;
-    final displayName = user?['display_name'] as String? ?? 'Bharath';
-    final email       = user?['email']        as String? ?? '';
+    final displayName = (user?['display_name'] as String?)?.isNotEmpty == true
+        ? user!['display_name'] as String
+        : (user?['email'] as String? ?? '').split('@').first;
+    final email = user?['email'] as String? ?? '';
+    final joinedDate = user?['created_at'] as String?;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -298,15 +301,69 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
             // ── Sign out ───────────────────────────────────────────────────
             _fade(delay: 0.24, child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: TextButton(
-                onPressed: () => ref.read(authProvider.notifier).logout(),
-                child: Text('Sign Out', style: GoogleFonts.dmSans(
-                  fontSize: 14, fontWeight: FontWeight.w500, color: Colors.redAccent,
-                )),
+              child: GestureDetector(
+                onTap: () => _confirmLogout(context),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  decoration: BoxDecoration(
+                    color: Colors.redAccent.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.redAccent.withOpacity(0.25)),
+                  ),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    const Icon(Icons.logout_rounded, size: 18, color: Colors.redAccent),
+                    const SizedBox(width: 8),
+                    Text('Sign Out', style: GoogleFonts.dmSans(
+                      fontSize: 15, fontWeight: FontWeight.w600, color: Colors.redAccent,
+                    )),
+                  ]),
+                ),
+              ),
+            )),
+
+            const SizedBox(height: 12),
+            // App version
+            _fade(delay: 0.26, child: Center(
+              child: Text(
+                'AI Monk · v1.0.0',
+                style: GoogleFonts.dmSans(fontSize: 11, color: AppColors.mutedForeground),
               ),
             )),
           ],
         ),
+      ),
+    );
+  }
+
+  void _confirmLogout(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: AppColors.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Sign Out?', style: GoogleFonts.dmSerifDisplay(
+          fontSize: 18, color: AppColors.foreground,
+        )),
+        content: Text(
+          'Your progress and habits are saved. You can sign back in any time.',
+          style: GoogleFonts.dmSans(fontSize: 14, color: AppColors.mutedForeground, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Cancel', style: GoogleFonts.dmSans(
+              color: AppColors.primary, fontWeight: FontWeight.w600,
+            )),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              ref.read(authProvider.notifier).logout();
+            },
+            child: Text('Sign Out', style: GoogleFonts.dmSans(color: Colors.redAccent)),
+          ),
+        ],
       ),
     );
   }

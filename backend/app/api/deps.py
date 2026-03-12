@@ -78,12 +78,19 @@ async def get_current_user(
         payload = decode_supabase_token(token)
         supabase_uid: str = payload.get("sub", "")
         email: str = payload.get("email", "")
+        # Supabase stores signup metadata under user_metadata claim
+        user_meta: dict = payload.get("user_metadata") or {}
+        display_name: str | None = (
+            user_meta.get("display_name")
+            or user_meta.get("full_name")
+            or user_meta.get("name")
+        )
         if not supabase_uid:
             raise credentials_exc
     except JWTError:
         raise credentials_exc
 
-    return await _get_or_create_profile(db, supabase_uid, email)
+    return await _get_or_create_profile(db, supabase_uid, email, display_name)
 
 
 # ── /users routes ─────────────────────────────────────────────────────────────

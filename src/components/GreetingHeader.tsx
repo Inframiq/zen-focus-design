@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useAuth } from "@/lib/auth-context";
 
 const getGreeting = () => {
   const hour = new Date().getHours();
@@ -11,6 +12,17 @@ const getGreeting = () => {
 
 const GreetingHeader = () => {
   const { text, sub } = getGreeting();
+  const { user } = useAuth();
+
+  // Derive display name: user_metadata.display_name > email prefix > fallback
+  const displayName =
+    (user?.user_metadata?.display_name as string) ||
+    (user?.email?.split("@")[0] ?? "");
+
+  // Capitalise first letter
+  const name = displayName
+    ? displayName.charAt(0).toUpperCase() + displayName.slice(1)
+    : "There";
 
   return (
     <motion.div
@@ -23,7 +35,7 @@ const GreetingHeader = () => {
         {text}
       </p>
       <h1 className="font-display text-[2.6rem] leading-tight text-foreground mt-0.5">
-        Bharath
+        {name}
       </h1>
       <p className="text-sm text-muted-foreground mt-1 font-body">{sub}</p>
     </motion.div>

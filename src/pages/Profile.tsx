@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { User, Shield, Bell, Lock, ChevronRight, Sparkles, Check, MessageCircle, TrendingUp, Zap, X } from "lucide-react";
+import { User, Shield, Bell, Lock, ChevronRight, Sparkles, Check, MessageCircle, TrendingUp, Zap, X, LogOut } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import { useAuth } from "@/lib/auth-context";
 
 const disciplineModes = [
   { id: "gentle",   label: "Gentle",   desc: "Soft reminders, flexible scheduling" },
@@ -34,6 +35,7 @@ const MOCK_RENEWAL = "Apr 12, 2026";
 
 const Profile = () => {
   const navigate = useNavigate();
+  const { user, signOut } = useAuth();
   const [mode, setMode] = useState("balanced");
   const [isPro, setIsPro] = useState(MOCK_IS_PRO);
   const [aiUsed] = useState(MOCK_AI_USED);
@@ -45,6 +47,18 @@ const Profile = () => {
   const fadeUp = { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 } };
   const aiRemaining = MOCK_AI_LIMIT - aiUsed;
   const depleted = aiRemaining <= 0;
+
+  // Real user data from Supabase
+  const displayName =
+    (user?.user_metadata?.display_name as string) ||
+    user?.email?.split("@")[0] ||
+    "User";
+  const email = user?.email ?? "";
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/auth");
+  };
 
   return (
     <div className="min-h-screen gradient-surface max-w-md mx-auto pb-28">
@@ -65,8 +79,8 @@ const Profile = () => {
                 <User className="w-6 h-6 text-primary-foreground" />
               </div>
               <div className="flex-1">
-                <p className="font-display text-lg text-foreground">Bharath</p>
-                <p className="text-xs text-muted-foreground font-body">bharath@example.com</p>
+                <p className="font-display text-lg text-foreground">{displayName}</p>
+                <p className="text-xs text-muted-foreground font-body">{email}</p>
               </div>
               <ChevronRight className="w-4 h-4 text-muted-foreground" />
             </CardContent>
@@ -255,6 +269,23 @@ const Profile = () => {
             </CardContent>
           </Card>
         </motion.div>
+
+        {/* ── Sign out ── */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25 }}
+          className="px-5 mt-5"
+        >
+          <button
+            onClick={handleSignOut}
+            className="w-full flex items-center justify-center gap-2.5 py-4 rounded-2xl font-body text-sm font-semibold text-red-500 border border-red-200 bg-red-50/60 hover:bg-red-50 transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+            Sign Out
+          </button>
+        </motion.div>
+
       </div>
 
       {/* ── Upgrade sheet ── */}

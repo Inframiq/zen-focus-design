@@ -1,21 +1,23 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme.dart';
 import '../../widgets/monk_card.dart';
+import '../../providers/home_provider.dart';
 import '../focus_lock/focus_lock_service.dart';
 import '../focus_lock/focus_lock_models.dart';
 import '../focus_lock/focus_lock_banner.dart';
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
+class _HomeScreenState extends ConsumerState<HomeScreen> with TickerProviderStateMixin {
   late final AnimationController _fadeController;
   late final AnimationController _scoreRingController;
   late final AnimationController _streakController;
@@ -72,28 +74,57 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    final homeAsync = ref.watch(homeDataProvider);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: 100),
-          children: [
-            _GreetingHeader(animation: _fadeController),
-            // Focus Lock banner — shown when a lock is active
-            if (_activeLock != null && _activeLock!.isActive)
-              FocusLockBanner(
-                lock: _activeLock!,
-                onUnlock: () => setState(() => _activeLock = null),
+        child: homeAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, __) => Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.wifi_off_rounded, color: AppColors.mutedForeground, size: 40),
+              const SizedBox(height: 12),
+              Text('Could not load data', style: GoogleFonts.dmSans(color: AppColors.mutedForeground)),
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: () => ref.invalidate(homeDataProvider),
+                child: const Text('Retry'),
               ),
-            _ProgressIndicators(
-              scoreAnim: _scoreRingController,
-              streakAnim: _streakController,
+            ]),
+          ),
+          data: (home) => RefreshIndicator(
+            onRefresh: () async => ref.invalidate(homeDataProvider),
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 100),
+              children: [
+                _GreetingHeader(animation: _fadeController, displayName: home.displayName),
+                if (_activeLock != null && _activeLock!.isActive)
+                  FocusLockBanner(
+                    lock: _activeLock!,
+                    onUnlock: () => setState(() => _activeLock = null),
+                  ),
+                _ProgressIndicators(
+                  scoreAnim: _scoreRingController,
+                  streakAnim: _streakController,
+                  score: home.score,
+                  streak: home.currentStreak,
+                  weeklyAverage: home.weeklyAverage,
+                ),
+                _FocusMissionCard(animation: _fadeController),
+                _AttentionLadder(
+                  animation: _fadeController,
+                  currentLevel: home.currentLevel['level'] as int? ?? 1,
+                ),
+                _MonkThoughtSection(animation: _fadeController),
+                _DisciplineTracker(
+                  animation: _disciplineController,
+                  habitsCompleted: home.habitsCompleted,
+                  habitsTotal: home.habitsTotal,
+                ),
+              ],
             ),
-            _FocusMissionCard(animation: _fadeController),
-            _AttentionLadder(animation: _fadeController),
-            _MonkThoughtSection(animation: _fadeController),
-            _DisciplineTracker(animation: _disciplineController),
-          ],
+          ),
         ),
       ),
     );
@@ -104,7 +135,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
 class _GreetingHeader extends StatelessWidget {
   final AnimationController animation;
-  const _GreetingHeader({required this.animation});
+  final String displayName;
+  const _GreetingHeader({required this.animation, required this.displayName});
 
   static Map<String, String> _getGreeting() {
     final hour = DateTime.now().hour;
@@ -118,6 +150,11 @@ class _GreetingHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final greeting = _getGreeting();
+    // Capitalise first letter of display name
+    final name = displayName.isNotEmpty
+        ? displayName[0].toUpperCase() + displayName.substring(1)
+        : displayName;
+
     return FadeTransition(
       opacity: animation,
       child: SlideTransition(
@@ -141,7 +178,7 @@ class _GreetingHeader extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'Bharath',
+                name,
                 style: GoogleFonts.dmSerifDisplay(
                   fontSize: 42,
                   color: AppColors.foreground,
@@ -169,13 +206,20 @@ class _GreetingHeader extends StatelessWidget {
 class _ProgressIndicators extends StatelessWidget {
   final AnimationController scoreAnim;
   final AnimationController streakAnim;
+  final int score;
+  final int streak;
+  final double weeklyAverage;
 
-  const _ProgressIndicators({required this.scoreAnim, required this.streakAnim});
+  const _ProgressIndicators({
+    required this.scoreAnim,
+    required this.streakAnim,
+    required this.score,
+    required this.streak,
+    required this.weeklyAverage,
+  });
 
   @override
   Widget build(BuildContext context) {
-    const score = 72;
-    const streak = 7;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -590,17 +634,26 @@ class _LevelData {
   });
 }
 
-const _levels = [
-  _LevelData(level: 5, label: '5 min deep reading', unlocked: false, current: false),
-  _LevelData(level: 4, label: '3 min sustained focus', unlocked: false, current: false),
-  _LevelData(level: 3, label: '2 min reading', unlocked: false, current: true),
-  _LevelData(level: 2, label: '1 min breathing', unlocked: true, current: false),
-  _LevelData(level: 1, label: '30 sec focus', unlocked: true, current: false),
+const _levelLabels = {
+  1: '30 sec focus',
+  2: '1 min breathing',
+  3: '2 min reading',
+  4: '3 min sustained focus',
+  5: '5 min deep reading',
+};
+
+List<_LevelData> _buildLevels(int currentLevel) => [
+  _LevelData(level: 5, label: _levelLabels[5]!, unlocked: currentLevel >= 5, current: currentLevel == 5),
+  _LevelData(level: 4, label: _levelLabels[4]!, unlocked: currentLevel >= 4, current: currentLevel == 4),
+  _LevelData(level: 3, label: _levelLabels[3]!, unlocked: currentLevel >= 3, current: currentLevel == 3),
+  _LevelData(level: 2, label: _levelLabels[2]!, unlocked: currentLevel >= 2, current: currentLevel == 2),
+  _LevelData(level: 1, label: _levelLabels[1]!, unlocked: currentLevel >= 1, current: currentLevel == 1),
 ];
 
 class _AttentionLadder extends StatelessWidget {
   final AnimationController animation;
-  const _AttentionLadder({required this.animation});
+  final int currentLevel;
+  const _AttentionLadder({required this.animation, this.currentLevel = 1});
 
   @override
   Widget build(BuildContext context) {
@@ -645,7 +698,7 @@ class _AttentionLadder extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'Level 3',
+                        'Level $currentLevel',
                         style: GoogleFonts.dmSerifDisplay(
                           fontSize: 24,
                           color: AppColors.foreground,
@@ -680,7 +733,7 @@ class _AttentionLadder extends StatelessWidget {
 
               // Progress strip
               Row(
-                children: _levels.reversed.map((l) {
+                children: _buildLevels(currentLevel).reversed.map((l) {
                   return Expanded(
                     child: Container(
                       height: 6,
@@ -700,7 +753,7 @@ class _AttentionLadder extends StatelessWidget {
               const SizedBox(height: 16),
 
               // Level rows
-              ..._levels.asMap().entries.map((entry) {
+              ..._buildLevels(currentLevel).asMap().entries.map((entry) {
                 final l = entry.value;
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -941,7 +994,13 @@ const _disciplineItems = [
 
 class _DisciplineTracker extends StatelessWidget {
   final AnimationController animation;
-  const _DisciplineTracker({required this.animation});
+  final int habitsCompleted;
+  final int habitsTotal;
+  const _DisciplineTracker({
+    required this.animation,
+    this.habitsCompleted = 0,
+    this.habitsTotal = 4,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -974,7 +1033,10 @@ class _DisciplineTracker extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            ..._disciplineItems.asMap().entries.map((entry) {
+            ...[
+              _DisciplineItem(icon: Icons.psychology_rounded, label: 'Habits Done', value: habitsCompleted, total: habitsTotal, unit: '', isDistraction: false),
+              ..._disciplineItems.skip(1),
+            ].asMap().entries.map((entry) {
               final i = entry.key;
               final item = entry.value;
               final isComplete = item.total != null && item.value == item.total;
