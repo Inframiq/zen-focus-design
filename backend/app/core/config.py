@@ -1,7 +1,11 @@
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import field_validator, Field
 from typing import List
 import os
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv(os.path.join(os.path.dirname(__file__), "../../.env"))
 
 
 class Settings(BaseSettings):
@@ -34,12 +38,18 @@ class Settings(BaseSettings):
     APP_PORT: int = 8000
     CORS_ORIGINS: List[str] = Field(default=["http://localhost:3000", "http://localhost:8080"])
 
-    # Removed validator temporarily to debug the issue
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, v):
+        if isinstance(v, str):
+            return [origin.strip() for origin in v.split(",")]
+        return v
 
-    class Config:
-        env_file = ".env"
-        case_sensitive = True
-        extra = "allow"
+    model_config = SettingsConfigDict(
+        env_file=os.path.join(os.path.dirname(__file__), "../../.env"),
+        case_sensitive=True,
+        extra="allow"
+    )
 
 
 # Create settings instance
