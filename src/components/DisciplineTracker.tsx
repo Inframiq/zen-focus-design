@@ -1,13 +1,37 @@
 import { motion } from "framer-motion";
 import { Brain, CheckCircle2, Zap } from "lucide-react";
+import type { HomeStats } from "@/hooks/use-home-stats";
 
-const items = [
-  { icon: Brain,        label: "Focus Sessions", value: 3, total: 4,   unit: "",   isDistraction: false },
-  { icon: CheckCircle2, label: "Habits Done",    value: 5, total: 5,   unit: "",   isDistraction: false },
-  { icon: Zap,          label: "Distractions",  value: 2, total: null, unit: "today", isDistraction: true  },
-];
+const DisciplineTracker = ({ stats }: { stats: HomeStats }) => {
+  const { focusSessionsToday, dailyFocusGoal, habitsDoneToday, totalHabits } = stats;
 
-const DisciplineTracker = () => {
+  const items = [
+    {
+      icon: Brain,
+      label: "Focus Sessions",
+      value: focusSessionsToday,
+      total: dailyFocusGoal,
+      unit: "",
+      isDistraction: false,
+    },
+    {
+      icon: CheckCircle2,
+      label: "Habits Done",
+      value: habitsDoneToday,
+      total: totalHabits || 0,
+      unit: "",
+      isDistraction: false,
+    },
+    {
+      icon: Zap,
+      label: "Distractions",
+      value: 0,
+      total: null,
+      unit: "today",
+      isDistraction: true,
+    },
+  ];
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -22,7 +46,7 @@ const DisciplineTracker = () => {
       <div className="flex flex-col gap-4">
         {items.map((item, i) => {
           const Icon = item.icon;
-          const isComplete = item.total !== null && item.value === item.total;
+          const isComplete = item.total !== null && item.total > 0 && item.value === item.total;
           const pct = item.total ? (item.value / item.total) * 100 : null;
 
           return (
@@ -51,7 +75,7 @@ const DisciplineTracker = () => {
                   <span className={`text-xs font-semibold font-body ${
                     isComplete ? "text-accent" : item.isDistraction ? "text-muted-foreground" : "text-foreground"
                   }`}>
-                    {item.total
+                    {item.total !== null
                       ? `${item.value} / ${item.total}`
                       : `${item.value} ${item.unit}`}
                   </span>

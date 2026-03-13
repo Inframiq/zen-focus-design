@@ -51,7 +51,7 @@ const HabitTracker = () => {
             transition={{ delay: i * 0.08 }}
           >
             <Card
-              className={`border-border shadow-card cursor-pointer transition-all duration-300 ${
+              className={`border-border shadow-card transition-all duration-300 ${
                 habit.completed ? "bg-primary/5 border-primary/20" : "bg-card/80"
               }`}
               onClick={() => toggleHabit(habit.id)}

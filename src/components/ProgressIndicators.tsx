@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
-import { Flame, TrendingUp } from "lucide-react";
+import { Flame, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import type { HomeStats } from "@/hooks/use-home-stats";
 
 const CircularProgress = ({ value }: { value: number }) => {
   const size = 96;
@@ -33,9 +34,16 @@ const CircularProgress = ({ value }: { value: number }) => {
   );
 };
 
-const ProgressIndicators = () => {
-  const score = 72;
-  const streak = 7;
+const ProgressIndicators = ({ stats }: { stats: HomeStats }) => {
+  const { attentionScore, scoreDelta, streak } = stats;
+
+  const DeltaIcon = scoreDelta > 0 ? TrendingUp : scoreDelta < 0 ? TrendingDown : Minus;
+  const deltaColor = scoreDelta > 0 ? "text-accent" : scoreDelta < 0 ? "text-red-400" : "text-muted-foreground";
+  const deltaLabel = scoreDelta > 0
+    ? `+${scoreDelta} from yesterday`
+    : scoreDelta < 0
+    ? `${scoreDelta} from yesterday`
+    : "Same as yesterday";
 
   return (
     <motion.div
@@ -46,18 +54,18 @@ const ProgressIndicators = () => {
     >
       {/* Score hero card */}
       <div className="rounded-3xl bg-card shadow-card px-6 py-5 flex items-center gap-5">
-        <CircularProgress value={score} />
+        <CircularProgress value={attentionScore} />
         <div className="flex-1 min-w-0">
           <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium font-body">
             Attention Score
           </p>
           <div className="flex items-end gap-1 mt-0.5">
-            <span className="font-display text-5xl text-foreground leading-none">{score}</span>
+            <span className="font-display text-5xl text-foreground leading-none">{attentionScore}</span>
             <span className="text-sm text-muted-foreground mb-1.5 font-body">/ 100</span>
           </div>
           <div className="flex items-center gap-1.5 mt-2">
-            <TrendingUp className="h-3 w-3 text-accent flex-shrink-0" />
-            <span className="text-xs text-accent font-semibold font-body">+5 from yesterday</span>
+            <DeltaIcon className={`h-3 w-3 flex-shrink-0 ${deltaColor}`} />
+            <span className={`text-xs font-semibold font-body ${deltaColor}`}>{deltaLabel}</span>
           </div>
         </div>
       </div>
@@ -70,17 +78,19 @@ const ProgressIndicators = () => {
         className="flex items-center gap-4 rounded-2xl bg-accent/10 border border-accent/20 px-5 py-3.5"
       >
         <motion.div
-          animate={{ scale: [1, 1.15, 1] }}
+          animate={streak > 0 ? { scale: [1, 1.15, 1] } : {}}
           transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
           className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/25 flex-shrink-0"
         >
-          <Flame className="h-5 w-5 text-accent" />
+          <Flame className={`h-5 w-5 ${streak > 0 ? "text-accent" : "text-muted-foreground"}`} />
         </motion.div>
         <div>
           <p className="text-sm font-semibold text-foreground font-body leading-snug">
-            {streak}-day streak
+            {streak > 0 ? `${streak}-day streak` : "Start your streak"}
           </p>
-          <p className="text-xs text-muted-foreground font-body">Keep the fire alive</p>
+          <p className="text-xs text-muted-foreground font-body">
+            {streak > 0 ? "Keep the fire alive" : "Complete a focus session today"}
+          </p>
         </div>
         <div className="ml-auto flex gap-1.5">
           {Array.from({ length: 7 }).map((_, i) => (

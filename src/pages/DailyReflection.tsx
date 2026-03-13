@@ -37,7 +37,7 @@ const DailyReflection = () => {
                   key={d.id}
                   whileTap={{ scale: 0.97 }}
                   onClick={() => setSelected(d.id)}
-                  className="flex flex-col items-center gap-2 p-5 rounded-2xl bg-card border border-border shadow-card hover:shadow-soft transition-shadow"
+                  className="flex flex-col items-center gap-2 p-5 rounded-2xl bg-card border border-border shadow-card active:shadow-soft transition-shadow"
                 >
                   <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center text-muted-foreground">
                     {d.icon}

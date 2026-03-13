@@ -54,7 +54,7 @@ const PillSelect = ({
         className={`px-4 py-2 rounded-full text-sm font-body font-medium transition-all ${
           value === opt.id
             ? "bg-primary text-white shadow-soft"
-            : "bg-card border border-border text-foreground hover:border-primary/30"
+            : "bg-card border border-border text-foreground active:border-primary/50"
         }`}
       >
         {opt.label}
@@ -91,6 +91,7 @@ export default function Onboarding() {
       const token = session?.access_token;
       if (token) {
         await saveProfile(token, {
+          display_name: session.user?.user_metadata?.display_name || null,
           age: form.age ? parseInt(form.age) : null,
           gender: form.gender || null,
           occupation: form.occupation || null,

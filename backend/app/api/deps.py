@@ -111,3 +111,19 @@ async def update_me(
     await db.commit()
     await db.refresh(current_user)
     return current_user
+
+
+@router.delete("/me", status_code=204)
+async def delete_me(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    user_id = str(current_user.id)
+    await db.delete(current_user)
+    await db.commit()
+    # Delete from Supabase Auth (best-effort)
+    try:
+        from app.core.supabase import supabase_client
+        supabase_client.auth.admin.delete_user(user_id)
+    except Exception:
+        pass

@@ -1,8 +1,11 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Pause, Play, Square, Plus, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate, useLocation } from "react-router-dom";
+import { useAuth } from "@/lib/auth-context";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8001";
 
 interface SessionState {
   duration?: number;  // seconds
@@ -12,6 +15,7 @@ interface SessionState {
 const FocusSession = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { session } = useAuth();
   const state = (location.state as SessionState) ?? {};
 
   const totalSecs = state.duration ?? 25 * 60;
@@ -22,6 +26,25 @@ const FocusSession = () => {
   const [isRunning, setIsRunning] = useState(true);
   const [isFinished, setIsFinished] = useState(false);
   const [ambientMode, setAmbientMode] = useState(true);
+  const savedRef = useRef(false);
+
+  const saveSession = useCallback(async (actualDuration: number) => {
+    if (savedRef.current) return;
+    savedRef.current = true;
+    const token = session?.access_token;
+    if (!token) return;
+    try {
+      await fetch(`${API_URL}/focus/sessions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          planned_duration: totalSecs,
+          actual_duration: actualDuration,
+          distraction_count: 0,
+        }),
+      });
+    } catch (_) {}
+  }, [session, totalSecs]);
 
   useEffect(() => {
     if (!isRunning || remaining <= 0) return;
@@ -30,6 +53,7 @@ const FocusSession = () => {
         if (prev <= 1) {
           setIsRunning(false);
           setIsFinished(true);
+          saveSession(totalSeconds);   // timer ran to completion
           return 0;
         }
         return prev - 1;
@@ -49,10 +73,12 @@ const FocusSession = () => {
   }, []);
 
   const handleFinish = useCallback(() => {
+    const elapsed = totalSeconds - remaining;
     setIsRunning(false);
     setIsFinished(true);
     setRemaining(0);
-  }, []);
+    saveSession(elapsed);   // user manually ended
+  }, [totalSeconds, remaining, saveSession]);
 
   return (
     <div className="min-h-screen gradient-surface max-w-md mx-auto relative flex flex-col items-center justify-center overflow-hidden">
@@ -60,7 +86,7 @@ const FocusSession = () => {
       {/* Back button */}
       <button
         onClick={() => navigate(-1)}
-        className="absolute top-12 left-5 flex items-center gap-1.5 text-muted-foreground text-sm font-body hover:text-foreground transition-colors z-20"
+        className="absolute top-12 left-5 flex items-center gap-1.5 text-muted-foreground text-sm font-body active:text-foreground transition-colors z-20"
       >
         <ArrowLeft className="w-4 h-4" />
         Back
@@ -208,7 +234,7 @@ const FocusSession = () => {
 
         <button
           onClick={() => setAmbientMode(!ambientMode)}
-          className="mt-8 text-xs text-muted-foreground font-body opacity-60 hover:opacity-100 transition-opacity"
+          className="mt-8 text-xs text-muted-foreground font-body opacity-60 active:opacity-100 transition-opacity"
         >
           {ambientMode ? "Ambient On" : "Ambient Off"}
         </button>

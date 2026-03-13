@@ -1,15 +1,23 @@
 import { motion } from "framer-motion";
 import { Lock, Check } from "lucide-react";
 
-const levels = [
-  { level: 5, label: "5 min deep reading",    unlocked: false, current: false },
-  { level: 4, label: "3 min sustained focus", unlocked: false, current: false },
-  { level: 3, label: "2 min reading",         unlocked: false, current: true  },
-  { level: 2, label: "1 min breathing",       unlocked: true,  current: false },
-  { level: 1, label: "30 sec focus",          unlocked: true,  current: false },
+const LEVELS = [
+  { level: 5, label: "5 min deep reading"    },
+  { level: 4, label: "3 min sustained focus" },
+  { level: 3, label: "2 min reading"         },
+  { level: 2, label: "1 min breathing"       },
+  { level: 1, label: "30 sec focus"          },
 ];
 
-const AttentionLadder = () => {
+const AttentionLadder = ({ currentLevel }: { currentLevel: number }) => {
+  const levels = LEVELS.map((l) => ({
+    ...l,
+    current:  l.level === currentLevel,
+    unlocked: l.level < currentLevel,
+  }));
+
+  const nextLevel = LEVELS.find((l) => l.level === currentLevel + 1);
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -23,12 +31,14 @@ const AttentionLadder = () => {
           <p className="text-[10px] font-medium tracking-widest uppercase text-muted-foreground font-body">
             Attention Ladder
           </p>
-          <p className="font-display text-2xl text-foreground mt-0.5">Level 3</p>
+          <p className="font-display text-2xl text-foreground mt-0.5">Level {currentLevel}</p>
         </div>
-        <div className="text-right">
-          <p className="text-[10px] text-muted-foreground font-body uppercase tracking-wide">Next up</p>
-          <p className="text-xs font-semibold text-accent font-body">2 min reading</p>
-        </div>
+        {nextLevel && (
+          <div className="text-right">
+            <p className="text-[10px] text-muted-foreground font-body uppercase tracking-wide">Next up</p>
+            <p className="text-xs font-semibold text-accent font-body">{nextLevel.label}</p>
+          </div>
+        )}
       </div>
 
       {/* Progress strip */}

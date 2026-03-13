@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/lib/auth-context";
+import { supabase } from "@/lib/supabase";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8001";
 import {
@@ -179,6 +180,10 @@ const AccountDetails = () => {
             daily_focus_goal: draft.daily_focus_goal ? parseInt(draft.daily_focus_goal) : null,
           }),
         });
+        // Sync display_name back to Supabase user_metadata so Profile page stays in sync
+        if (draft.displayName) {
+          await supabase.auth.updateUser({ data: { display_name: draft.displayName } });
+        }
         setInfo(draft);
       } catch (_) {}
     }
@@ -186,13 +191,50 @@ const AccountDetails = () => {
     setEditingPersonal(false);
   };
 
-  const savePassword = () => {
-    if (passwords.next && passwords.next === passwords.confirm) {
-      setPasswordSaved(true);
-      setPasswords({ current: "", next: "", confirm: "" });
-      setShowPasswordForm(false);
-      setTimeout(() => setPasswordSaved(false), 3000);
+  const deleteAccount = async () => {
+    if (!window.confirm("Are you sure you want to delete your account? This cannot be undone.")) return;
+    const token = session?.access_token;
+    if (token) {
+      try {
+        await fetch(`${API_URL}/users/me`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch (_) {}
     }
+    await supabase.auth.signOut();
+    navigate("/auth");
+  };
+
+  const [passwordError, setPasswordError] = useState("");
+
+  const savePassword = async () => {
+    if (!passwords.next || passwords.next !== passwords.confirm) return;
+    if (passwords.next.length < 8) {
+      setPasswordError("Password must be at least 8 characters.");
+      return;
+    }
+    setPasswordError("");
+    // Re-authenticate with current password first
+    const { data: userData } = await supabase.auth.getUser();
+    const email = userData.user?.email ?? "";
+    const { error: signInErr } = await supabase.auth.signInWithPassword({
+      email,
+      password: passwords.current,
+    });
+    if (signInErr) {
+      setPasswordError("Current password is incorrect.");
+      return;
+    }
+    const { error: updateErr } = await supabase.auth.updateUser({ password: passwords.next });
+    if (updateErr) {
+      setPasswordError(updateErr.message);
+      return;
+    }
+    setPasswordSaved(true);
+    setPasswords({ current: "", next: "", confirm: "" });
+    setShowPasswordForm(false);
+    setTimeout(() => setPasswordSaved(false), 3000);
   };
 
   return (
@@ -375,7 +417,7 @@ const AccountDetails = () => {
                 </div>
                 <div className="text-left">
                   <p className="text-sm font-body text-foreground font-medium">Change Password</p>
-                  <p className="text-xs text-muted-foreground font-body">Last changed 30 days ago</p>
+                  <p className="text-xs text-muted-foreground font-body">Update your account password</p>
                 </div>
               </div>
               <motion.div animate={{ rotate: showPasswordForm ? 90 : 0 }} transition={{ duration: 0.2 }}>
@@ -454,6 +496,9 @@ const AccountDetails = () => {
                       )}
                     </div>
 
+                    {passwordError && (
+                      <p className="text-[11px] text-red-500 font-body">{passwordError}</p>
+                    )}
                     <button
                       onClick={savePassword}
                       disabled={!passwords.current || !passwords.next || passwords.next !== passwords.confirm}
@@ -582,7 +627,10 @@ const AccountDetails = () => {
 
         {/* ── Danger zone ── */}
         <motion.div {...fadeUp(0.22)}>
-          <button className="w-full text-center text-sm text-muted-foreground font-body py-2 hover:text-red-500 transition-colors">
+          <button
+            onClick={deleteAccount}
+            className="w-full text-center text-sm text-muted-foreground font-body py-2 active:text-red-500 transition-colors"
+          >
             Delete Account
           </button>
         </motion.div>

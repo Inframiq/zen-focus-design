@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { User, Shield, Bell, Lock, ChevronRight, Sparkles, Check, MessageCircle, TrendingUp, Zap, X, LogOut } from "lucide-react";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8001";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/lib/auth-context";
@@ -35,7 +37,7 @@ const MOCK_RENEWAL = "Apr 12, 2026";
 
 const Profile = () => {
   const navigate = useNavigate();
-  const { user, signOut } = useAuth();
+  const { user, session, signOut } = useAuth();
   const [mode, setMode] = useState("balanced");
   const [isPro, setIsPro] = useState(MOCK_IS_PRO);
   const [aiUsed] = useState(MOCK_AI_USED);
@@ -43,13 +45,24 @@ const Profile = () => {
   const [notifications, setNotifications] = useState({
     morning: true, evening: true, focus: false,
   });
+  const [dbDisplayName, setDbDisplayName] = useState<string | null>(null);
 
   const fadeUp = { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 } };
   const aiRemaining = MOCK_AI_LIMIT - aiUsed;
   const depleted = aiRemaining <= 0;
 
-  // Real user data from Supabase
+  // Load display_name from backend DB so edits in AccountDetails are reflected here
+  useEffect(() => {
+    const token = session?.access_token;
+    if (!token) return;
+    fetch(`${API_URL}/users/me`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => { if (data?.display_name) setDbDisplayName(data.display_name); })
+      .catch(() => {});
+  }, [session]);
+
   const displayName =
+    dbDisplayName ||
     (user?.user_metadata?.display_name as string) ||
     user?.email?.split("@")[0] ||
     "User";
@@ -71,7 +84,7 @@ const Profile = () => {
         {/* ── User card ── */}
         <motion.div {...fadeUp} transition={{ delay: 0.05 }}>
           <Card
-            className="border-border bg-card/80 shadow-card cursor-pointer active:scale-[0.99] transition-transform"
+            className="border-border bg-card/80 shadow-card active:scale-[0.99] transition-transform"
             onClick={() => navigate("/account")}
           >
             <CardContent className="p-5 flex items-center gap-4">
@@ -279,7 +292,7 @@ const Profile = () => {
         >
           <button
             onClick={handleSignOut}
-            className="w-full flex items-center justify-center gap-2.5 py-4 rounded-2xl font-body text-sm font-semibold text-red-500 border border-red-200 bg-red-50/60 hover:bg-red-50 transition-colors"
+            className="w-full flex items-center justify-center gap-2.5 py-4 rounded-2xl font-body text-sm font-semibold text-red-500 border border-red-200 bg-red-50/60 active:bg-red-100 transition-colors"
           >
             <LogOut className="w-4 h-4" />
             Sign Out
