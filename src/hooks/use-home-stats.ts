@@ -1,6 +1,12 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
 
+export interface LadderTask {
+  level: number;
+  duration: number;
+  label: string;
+}
+
 export interface HomeStats {
   attentionScore: number;
   scoreDelta: number;
@@ -10,6 +16,9 @@ export interface HomeStats {
   habitsDoneToday: number;
   totalHabits: number;
   currentLevel: number;
+  ladderTasks: LadderTask[];
+  tasksDoneToday: number;
+  ladderCompleteToday: boolean;
 }
 
 const DEFAULT: HomeStats = {
@@ -21,6 +30,15 @@ const DEFAULT: HomeStats = {
   habitsDoneToday: 0,
   totalHabits: 0,
   currentLevel: 1,
+  ladderTasks: [
+    { level: 1, duration: 30, label: "30 sec breathing warmup" },
+    { level: 2, duration: 60, label: "1 min light focus" },
+    { level: 3, duration: 120, label: "2 min reading" },
+    { level: 4, duration: 180, label: "3 min sustained focus" },
+    { level: 5, duration: 300, label: "5 min deep focus" },
+  ],
+  tasksDoneToday: 0,
+  ladderCompleteToday: false,
 };
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8001";
@@ -29,6 +47,9 @@ export function useHomeStats() {
   const { session } = useAuth();
   const [stats, setStats] = useState<HomeStats>(DEFAULT);
   const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const refetch = () => setRefreshKey((k) => k + 1);
 
   useEffect(() => {
     const token = session?.access_token;
@@ -47,12 +68,15 @@ export function useHomeStats() {
             habitsDoneToday: data.habits_done_today ?? 0,
             totalHabits: data.total_habits ?? 0,
             currentLevel: data.current_level ?? 1,
+            ladderTasks: data.ladder_tasks ?? DEFAULT.ladderTasks,
+            tasksDoneToday: data.tasks_done_today ?? 0,
+            ladderCompleteToday: data.ladder_complete_today ?? false,
           });
         }
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [session]);
+  }, [session, refreshKey]);
 
-  return { stats, loading };
+  return { stats, loading, refetch };
 }

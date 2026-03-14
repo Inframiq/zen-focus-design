@@ -147,7 +147,8 @@ class UnlockRequest(BaseModel):
     reason: str | None = None
 
 @app.post("/focus/lock", status_code=201)
-async def create_lock(body: LockRequest):
+async def create_lock(body: LockRequest, authorization: str = Header(...)):
+    await _decode_user_id(authorization)
     global _dev_lock
     from datetime import timedelta
     now = datetime.utcnow()
@@ -165,7 +166,8 @@ async def create_lock(body: LockRequest):
     return _dev_lock
 
 @app.get("/focus/lock/active")
-async def get_active_lock():
+async def get_active_lock(authorization: str = Header(...)):
+    await _decode_user_id(authorization)
     if _dev_lock is None:
         return None
     from datetime import datetime as dt
@@ -176,13 +178,76 @@ async def get_active_lock():
     return _dev_lock if remaining > 0 else None
 
 @app.delete("/focus/lock/active")
-async def unlock_early(body: UnlockRequest):
+async def unlock_early(body: UnlockRequest, authorization: str = Header(...)):
+    await _decode_user_id(authorization)
     global _dev_lock
     if _dev_lock:
         _dev_lock["unlocked_early"] = True
         _dev_lock["unlock_reason"] = body.reason
         _dev_lock["is_active"] = False
     return _dev_lock
+
+
+class UnlockValidationRequest(BaseModel):
+    reason: str
+    locked_apps: list[str] = []
+    minutes_elapsed: int = 0
+    duration_minutes: int = 0
+
+
+@app.post("/focus/lock/validate-unlock")
+async def validate_unlock(body: UnlockValidationRequest, authorization: str = Header(...)):
+    """Ask Claude if the user's reason justifies unlocking early."""
+    import re
+    await _decode_user_id(authorization)
+    import anthropic as _anthropic
+
+    apps_str = ", ".join(body.locked_apps) if body.locked_apps else "distracting apps"
+    elapsed_str = f"{body.minutes_elapsed} minute{'s' if body.minutes_elapsed != 1 else ''}" if body.minutes_elapsed else "a short while"
+    total_str = f"{body.duration_minutes} minute{'s' if body.duration_minutes != 1 else ''}"
+
+    client = _anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY", ""))
+    msg = client.messages.create(
+        model="claude-haiku-4-5-20251001",
+        max_tokens=200,
+        system="""You are a calm, discerning monk who helps users guard their focus.
+A user voluntarily locked distracting apps and now wants to unlock early.
+
+APPROVE if the reason shows: genuine emergency, urgent work or study need, family/health situation, legitimate learning purpose, or clear self-awareness about the need.
+
+DECLINE if the reason shows: boredom, habit, vague curiosity, FOMO, no real reason, "just quickly", or minimal reflection.
+
+Respond ONLY with valid JSON in this exact format:
+{"approved": true, "message": "your warm 1-2 sentence response"}
+or
+{"approved": false, "message": "your warm 1-2 sentence response"}
+
+Be compassionate but honest. If declining, gently remind them why they set the lock.""",
+        messages=[{
+            "role": "user",
+            "content": (
+                f"The user locked {apps_str} for {total_str}. "
+                f"They have been locked for {elapsed_str} and want to unlock early.\n\n"
+                f"Their reason: \"{body.reason}\""
+            ),
+        }],
+    )
+
+    text = msg.content[0].text.strip()
+    try:
+        match = re.search(r'\{[^}]+\}', text, re.DOTALL)
+        if match:
+            result = json.loads(match.group())
+            return {
+                "approved": bool(result.get("approved", False)),
+                "message": str(result.get("message", "")),
+            }
+    except Exception:
+        pass
+    return {
+        "approved": False,
+        "message": "You set this lock with a reason. Sit with the discomfort a little longer — it will pass.",
+    }
 
 
 class SaveSessionRequest(BaseModel):
@@ -333,7 +398,7 @@ async def get_progress(authorization: str = Header(...)):
 
         # --- Current level ---
         total_sessions = len(sessions)
-        level = 5 if total_sessions >= 50 else 4 if total_sessions >= 25 else 3 if total_sessions >= 10 else 2 if total_sessions >= 3 else 1
+        level = 5 if total_sessions >= 25 else 4 if total_sessions >= 10 else 3 if total_sessions >= 3 else 2 if total_sessions >= 1 else 1
 
     return {
         "daily": daily,
@@ -352,27 +417,67 @@ async def get_stats(authorization: str = Header(...)):
     headers = _service_headers()
 
     def calc_streak(sessions):
+        """Streak counts only days where ALL 5 ladder tasks were completed (5+ sessions)."""
         if not sessions: return 0
-        today_d = datetime.now(timezone.utc).date()
-        days = set()
+        from collections import defaultdict
+        day_counts: dict = defaultdict(int)
         for s in sessions:
             try:
                 dt = datetime.fromisoformat(s["started_at"].replace("Z", "+00:00"))
-                days.add(dt.date())
+                day_counts[dt.date()] += 1
             except Exception:
                 pass
+        today_d = datetime.now(timezone.utc).date()
         streak, d = 0, today_d
-        while d in days:
+        while day_counts.get(d, 0) >= 5:
             streak += 1
             d -= timedelta(days=1)
         return streak
 
     def get_level(n):
-        if n >= 50: return 5
-        if n >= 25: return 4
-        if n >= 10: return 3
-        if n >= 3:  return 2
+        if n >= 25: return 5
+        if n >= 10: return 4
+        if n >= 3:  return 3
+        if n >= 1:  return 2
         return 1
+
+    def compute_ladder(goal_hours: float, streak_days: int) -> list:
+        """
+        Generates 5 daily attention tasks that grow compound-daily toward the user's focus goal.
+        Based on Phillippa Lally (2010) habit formation research: avg 66 days.
+        ~4% daily compound growth is below conscious perception but 10x in 66 days.
+        """
+        TARGET_DAYS = 66
+        goal_secs = max(1800, int(goal_hours * 3600))  # minimum 30 min goal
+        seeds = [30, 60, 120, 180, 300]
+        weights = [0.04, 0.08, 0.17, 0.25, 0.46]
+        targets = [max(seed, int(goal_secs * w)) for seed, w in zip(seeds, weights)]
+        labels = ["breathing warmup", "light focus", "reading", "sustained focus", "deep focus"]
+
+        def fmt(secs: int, activity: str) -> str:
+            if secs < 60:
+                return f"{secs} sec {activity}"
+            m, s = divmod(secs, 60)
+            return f"{m} min {activity}" if s == 0 else f"{m}m {s}s {activity}"
+
+        d = min(streak_days, TARGET_DAYS)
+        tasks = []
+        for i, (seed, target, label) in enumerate(zip(seeds, targets, labels)):
+            if target <= seed:
+                duration = seed
+            else:
+                growth = (target / seed) ** (d / TARGET_DAYS)
+                duration = int(seed * growth)
+                duration = max(seed, min(target, duration))
+            # Round to sensible increments
+            if duration < 60:
+                duration = max(10, round(duration / 10) * 10)
+            elif duration < 300:
+                duration = max(30, round(duration / 15) * 15)
+            else:
+                duration = round(duration / 30) * 30
+            tasks.append({"level": i + 1, "duration": duration, "label": fmt(duration, label)})
+        return tasks
 
     async with httpx.AsyncClient() as client:
         # User profile
@@ -382,7 +487,7 @@ async def get_stats(authorization: str = Header(...)):
 
         # Completed focus sessions
         sr = await client.get(
-            f"{_REST}/focus_sessions?user_id=eq.{user_id}&status=eq.%22completed%22&select=id,started_at",
+            f"{_REST}/focus_sessions?user_id=eq.{user_id}&status=eq.%22completed%22&select=id,started_at,actual_duration",
             headers=headers)
         all_sessions = sr.json() if sr.status_code == 200 else []
         today_sessions = [s for s in all_sessions if s.get("started_at", "").startswith(today)]
@@ -405,21 +510,70 @@ async def get_stats(authorization: str = Header(...)):
         today_score = scores[0].get("total_score", 0) if scores else 0
         yesterday_score = scores[1].get("total_score", 0) if len(scores) > 1 else 0
 
+        streak = calc_streak(all_sessions)
+        ladder = compute_ladder(goal_hours=float(daily_goal), streak_days=streak)
+        tasks_done_today = min(len(today_sessions), 5)
+
         return {
             "attention_score": today_score,
             "score_delta": today_score - yesterday_score,
-            "streak": calc_streak(all_sessions),
-            "focus_sessions_today": len(today_sessions),
+            "streak": streak,
+            "focus_sessions_today": tasks_done_today,
             "daily_focus_goal": daily_goal,
             "habits_done_today": len(habit_logs),
             "total_habits": len(habits),
             "current_level": get_level(len(all_sessions)),
+            "ladder_tasks": ladder,
+            "tasks_done_today": tasks_done_today,
+            "ladder_complete_today": tasks_done_today >= 5,
         }
 
 
 @app.get("/health")
 async def health():
     return {"status": "ok", "model": "claude-sonnet-4-5"}
+
+
+@app.get("/ai/nudge")
+async def get_nudge(
+    app: str = "social media",
+    minutes: int = 10,
+    count: int = 1,
+    authorization: str = Header(...),
+):
+    """Generate an escalating motivational nudge based on screen time duration."""
+    await _decode_user_id(authorization)
+    import anthropic as _anthropic
+
+    if count <= 1:
+        urgency = "gentle"
+        instruction = "A soft, curious observation. Make them aware without judgment."
+    elif count == 2:
+        urgency = "direct"
+        instruction = "More direct. Name what's happening — autopilot scrolling. Still warm."
+    elif count == 3:
+        urgency = "firm"
+        instruction = "Firm and grounded. Ask if this is how they want to spend their time right now."
+    else:
+        urgency = "urgent"
+        instruction = "Cut through the noise. Short, powerful, makes them pause."
+
+    suggest_lock = count >= 2
+
+    client = _anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY", ""))
+    msg = client.messages.create(
+        model="claude-haiku-4-5-20251001",
+        max_tokens=60,
+        system=(
+            f"You generate {urgency} screen-time nudge messages. "
+            f"The user has been on {app} for {minutes} minutes — this is nudge #{count}. "
+            f"{instruction} "
+            "Max 12 words. No emojis. No hashtags. Present tense. Return ONLY the message."
+        ),
+        messages=[{"role": "user", "content": "Generate nudge."}],
+    )
+    text = msg.content[0].text.strip().strip('"').strip("'")
+    return {"message": text, "suggest_lock": suggest_lock, "nudge_count": count}
 
 
 @app.get("/ai/thought")

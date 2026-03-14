@@ -1,7 +1,8 @@
 import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/auth-context";
 import { useHomeStats } from "@/hooks/use-home-stats";
+import { useFocusLock } from "@/hooks/use-focus-lock";
 import GreetingHeader from "@/components/GreetingHeader";
 import ProgressIndicators from "@/components/ProgressIndicators";
 import FocusMissionCard from "@/components/FocusMissionCard";
@@ -9,13 +10,20 @@ import AttentionLadder from "@/components/AttentionLadder";
 import MonkThought from "@/components/MonkThought";
 import DisciplineTracker from "@/components/DisciplineTracker";
 import QuickFocusFAB from "@/components/QuickFocusFAB";
+import FocusLockBanner from "@/components/FocusLockBanner";
+import SocialMediaGuard from "@/components/SocialMediaGuard";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8001";
 
 const Index = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { session } = useAuth();
-  const { stats } = useHomeStats();
+  const { stats, refetch } = useHomeStats();
+  const { lock, fetchLock, validateUnlock, unlockEarly } = useFocusLock();
+
+  // Refetch stats every time we land on home (e.g. returning from a completed session)
+  useEffect(() => { refetch(); }, [location.key]);
 
   useEffect(() => {
     const token = session?.access_token;
@@ -29,10 +37,19 @@ const Index = () => {
   return (
     <div className="min-h-screen gradient-surface max-w-md mx-auto relative pb-28">
       <GreetingHeader />
+      {lock && (
+        <FocusLockBanner
+          lock={lock}
+          onUnlocked={fetchLock}
+          validateUnlock={validateUnlock}
+          unlockEarly={unlockEarly}
+        />
+      )}
       <ProgressIndicators stats={stats} />
-      <FocusMissionCard currentLevel={stats.currentLevel} />
-      <AttentionLadder currentLevel={stats.currentLevel} />
+      <FocusMissionCard tasks={stats.ladderTasks} tasksDoneToday={stats.tasksDoneToday} ladderCompleteToday={stats.ladderCompleteToday} />
+      <AttentionLadder tasks={stats.ladderTasks} tasksDoneToday={stats.tasksDoneToday} streak={stats.streak} />
       <MonkThought />
+      <SocialMediaGuard />
       <DisciplineTracker stats={stats} />
       <QuickFocusFAB />
     </div>

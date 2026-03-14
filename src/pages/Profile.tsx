@@ -7,12 +7,14 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8001";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/lib/auth-context";
+import { useDiscipline, DISCIPLINE_CONFIG, DisciplineMode } from "@/lib/discipline-context";
+import { useToast } from "@/hooks/use-toast";
 
-const disciplineModes = [
-  { id: "gentle",   label: "Gentle",   desc: "Soft reminders, flexible scheduling" },
-  { id: "balanced", label: "Balanced", desc: "Consistent nudges, moderate goals" },
-  { id: "strict",   label: "Strict",   desc: "Strong accountability, daily commitments" },
-];
+const disciplineModes = (Object.keys(DISCIPLINE_CONFIG) as DisciplineMode[]).map((id) => ({
+  id,
+  label: DISCIPLINE_CONFIG[id].label,
+  desc: DISCIPLINE_CONFIG[id].desc,
+}));
 
 const proFeatures = [
   { icon: MessageCircle, label: "Unlimited AI Coaching" },
@@ -38,7 +40,9 @@ const MOCK_RENEWAL = "Apr 12, 2026";
 const Profile = () => {
   const navigate = useNavigate();
   const { user, session, signOut } = useAuth();
-  const [mode, setMode] = useState("balanced");
+  const { mode, changesUsedToday, canChange, changeMode } = useDiscipline();
+  const { toast } = useToast();
+  const MAX_DAILY = 2;
   const [isPro, setIsPro] = useState(MOCK_IS_PRO);
   const [aiUsed] = useState(MOCK_AI_USED);
   const [showUpgradeSheet, setShowUpgradeSheet] = useState(false);
@@ -221,21 +225,67 @@ const Profile = () => {
         <motion.div {...fadeUp} transition={{ delay: 0.12 }}>
           <Card className="border-border bg-card/80 shadow-card">
             <CardContent className="p-5">
-              <div className="flex items-center gap-2 mb-4">
-                <Shield className="w-4 h-4 text-primary" />
-                <h3 className="font-display text-base text-foreground">Discipline Mode</h3>
+              <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-primary" />
+                  <h3 className="font-display text-base text-foreground">Discipline Mode</h3>
+                </div>
+                <span className="text-[11px] font-body font-medium"
+                  style={{ color: canChange ? "hsl(var(--muted-foreground))" : "hsl(15 65% 40%)" }}>
+                  {canChange
+                    ? `${MAX_DAILY - changesUsedToday} change${MAX_DAILY - changesUsedToday !== 1 ? "s" : ""} left today`
+                    : "Locked until tomorrow"}
+                </span>
               </div>
+              <p className="text-[11px] text-muted-foreground font-body mb-4">
+                Affects Screen Guard nudge frequency. Max {MAX_DAILY} changes per day.
+              </p>
               <div className="space-y-2">
-                {disciplineModes.map((m) => (
-                  <button key={m.id} onClick={() => setMode(m.id)}
-                    className={`w-full text-left p-3 rounded-xl transition-all font-body text-sm ${
-                      mode === m.id ? "bg-primary/10 border border-primary/30" : "bg-muted/50 border border-transparent"
-                    }`}
-                  >
-                    <p className={`font-medium ${mode === m.id ? "text-primary" : "text-foreground"}`}>{m.label}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">{m.desc}</p>
-                  </button>
-                ))}
+                {disciplineModes.map((m) => {
+                  const isActive = mode === m.id;
+                  const cfg = DISCIPLINE_CONFIG[m.id as DisciplineMode];
+                  return (
+                    <button
+                      key={m.id}
+                      disabled={!canChange && !isActive}
+                      onClick={() => {
+                        if (isActive) return;
+                        const ok = changeMode(m.id as DisciplineMode);
+                        if (!ok) {
+                          toast({
+                            title: "Limit reached",
+                            description: "You can only change discipline mode twice per day.",
+                            variant: "destructive",
+                          });
+                        }
+                      }}
+                      className={`w-full text-left p-3.5 rounded-xl transition-all font-body text-sm ${
+                        isActive
+                          ? "border"
+                          : !canChange
+                          ? "bg-muted/30 border border-transparent opacity-50"
+                          : "bg-muted/50 border border-transparent active:opacity-75"
+                      }`}
+                      style={isActive ? {
+                        background: `${cfg.color}14`,
+                        borderColor: `${cfg.color}45`,
+                      } : undefined}
+                    >
+                      <div className="flex items-center justify-between">
+                        <p className="font-medium" style={{ color: isActive ? cfg.color : undefined }}>
+                          {m.label}
+                        </p>
+                        {isActive && (
+                          <span className="text-[10px] font-semibold uppercase tracking-wide font-body"
+                            style={{ color: cfg.color }}>
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-0.5">{m.desc}</p>
+                    </button>
+                  );
+                })}
               </div>
             </CardContent>
           </Card>

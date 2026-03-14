@@ -1,18 +1,24 @@
 import { motion } from "framer-motion";
-import { Play, Clock, Zap } from "lucide-react";
+import { Play, Clock, Zap, CheckCircle2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { LadderTask } from "@/hooks/use-home-stats";
 
-const LEVEL_MISSIONS = [
-  { level: 1, title: "30-sec focus",          duration: 30,  label: "30 seconds" },
-  { level: 2, title: "1-min breathing",        duration: 60,  label: "1 minute"  },
-  { level: 3, title: "2-min reading",          duration: 120, label: "2 minutes" },
-  { level: 4, title: "3-min sustained focus",  duration: 180, label: "3 minutes" },
-  { level: 5, title: "5-min deep reading",     duration: 300, label: "5 minutes" },
-];
+interface FocusMissionCardProps {
+  tasks: LadderTask[];
+  tasksDoneToday: number;
+  ladderCompleteToday: boolean;
+}
 
-const FocusMissionCard = ({ currentLevel }: { currentLevel: number }) => {
+const FocusMissionCard = ({ tasks, tasksDoneToday, ladderCompleteToday }: FocusMissionCardProps) => {
   const navigate = useNavigate();
-  const mission = LEVEL_MISSIONS[Math.min(currentLevel, 5) - 1] ?? LEVEL_MISSIONS[0];
+  const activeTask = tasks[tasksDoneToday] ?? null;
+
+  const formatDuration = (secs: number) => {
+    if (secs < 60) return `${secs} seconds`;
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return s === 0 ? `${m} minute${m > 1 ? "s" : ""}` : `${m}m ${s}s`;
+  };
 
   return (
     <motion.div
@@ -40,32 +46,55 @@ const FocusMissionCard = ({ currentLevel }: { currentLevel: number }) => {
           </p>
         </div>
 
-        <h2 className="font-display text-[1.6rem] leading-snug text-white mb-2">
-          {mission.title}
-        </h2>
-
-        <div className="flex items-center gap-2 text-white/45 mb-6">
-          <Clock className="h-3.5 w-3.5" />
-          <span className="text-xs font-body">{mission.label} · Level {mission.level}</span>
-        </div>
-
-        <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.97 }}
-          onClick={() => navigate("/focus", { state: { duration: mission.duration, title: mission.title } })}
-          className="w-full flex items-center justify-center gap-3 rounded-2xl py-4 text-sm font-semibold font-body"
-          style={{
-            background: "rgba(255,255,255,0.13)",
-            color: "white",
-            backdropFilter: "blur(8px)",
-            border: "1px solid rgba(255,255,255,0.2)",
-          }}
-        >
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20">
-            <Play className="h-3.5 w-3.5 text-white" fill="white" />
-          </div>
-          Begin Session
-        </motion.button>
+        {ladderCompleteToday ? (
+          <>
+            <h2 className="font-display text-[1.6rem] leading-snug text-white mb-2">
+              All 5 done!
+            </h2>
+            <div className="flex items-center gap-2 text-white/45 mb-6">
+              <CheckCircle2 className="h-3.5 w-3.5 text-accent" />
+              <span className="text-xs font-body text-accent">Day complete — streak continues</span>
+            </div>
+            <div
+              className="w-full flex items-center justify-center gap-3 rounded-2xl py-4 text-sm font-semibold font-body"
+              style={{
+                background: "rgba(255,255,255,0.08)",
+                color: "rgba(255,255,255,0.5)",
+                border: "1px solid rgba(255,255,255,0.12)",
+              }}
+            >
+              Come back tomorrow
+            </div>
+          </>
+        ) : activeTask ? (
+          <>
+            <h2 className="font-display text-[1.6rem] leading-snug text-white mb-2">
+              {activeTask.label}
+            </h2>
+            <div className="flex items-center gap-2 text-white/45 mb-6">
+              <Clock className="h-3.5 w-3.5" />
+              <span className="text-xs font-body">
+                {formatDuration(activeTask.duration)} · Task {tasksDoneToday + 1} of 5
+              </span>
+            </div>
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              onClick={() => navigate("/focus", { state: { duration: activeTask.duration, title: activeTask.label } })}
+              className="w-full flex items-center justify-center gap-3 rounded-2xl py-4 text-sm font-semibold font-body"
+              style={{
+                background: "rgba(255,255,255,0.13)",
+                color: "white",
+                backdropFilter: "blur(8px)",
+                border: "1px solid rgba(255,255,255,0.2)",
+              }}
+            >
+              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20">
+                <Play className="h-3.5 w-3.5 text-white" fill="white" />
+              </div>
+              Begin Session
+            </motion.button>
+          </>
+        ) : null}
       </div>
     </motion.div>
   );

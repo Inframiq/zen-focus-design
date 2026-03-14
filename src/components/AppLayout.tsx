@@ -1,5 +1,7 @@
 import { Outlet, useLocation } from "react-router-dom";
 import BottomNav from "./BottomNav";
+import NudgeBanner from "./NudgeBanner";
+import AppSwitchGuard from "./AppSwitchGuard";
 
 const hideNavRoutes = ["/reflection"];
 
@@ -9,6 +11,8 @@ const AppLayout = () => {
 
   return (
     <>
+      <AppSwitchGuard />
+      <NudgeBanner />
       <Outlet />
       {!hideNav && <BottomNav />}
     </>

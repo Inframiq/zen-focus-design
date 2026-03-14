@@ -4,6 +4,8 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/lib/auth-context";
+import { ScreenTimeProvider } from "@/lib/screen-time-context";
+import { DisciplineProvider } from "@/lib/discipline-context";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import AppLayout from "@/components/AppLayout";
 import Index from "./pages/Index.tsx";
@@ -14,6 +16,7 @@ import HabitTracker from "./pages/HabitTracker.tsx";
 import DailyReflection from "./pages/DailyReflection.tsx";
 import Profile from "./pages/Profile.tsx";
 import AccountDetails from "./pages/AccountDetails.tsx";
+import FocusLockPage from "./pages/FocusLock.tsx";
 import Auth from "./pages/Auth.tsx";
 import Onboarding from "./pages/Onboarding.tsx";
 import ResetPassword from "./pages/ResetPassword.tsx";
@@ -24,6 +27,8 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
+      <DisciplineProvider>
+      <ScreenTimeProvider>
       <TooltipProvider>
         <Toaster />
         <Sonner />
@@ -45,6 +50,7 @@ const App = () => (
               <Route path="/progress" element={<Progress />} />
               <Route path="/habits" element={<HabitTracker />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/lock" element={<FocusLockPage />} />
             </Route>
             <Route
               path="/reflection"
@@ -67,6 +73,8 @@ const App = () => (
           </Routes>
         </BrowserRouter>
       </TooltipProvider>
+      </ScreenTimeProvider>
+      </DisciplineProvider>
     </AuthProvider>
   </QueryClientProvider>
 );
