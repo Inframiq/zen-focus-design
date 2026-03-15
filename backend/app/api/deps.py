@@ -118,12 +118,23 @@ async def delete_me(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    import logging
+    logger = logging.getLogger(__name__)
+
     user_id = str(current_user.id)
-    await db.delete(current_user)
-    await db.commit()
-    # Delete from Supabase Auth (best-effort)
+
+    # Delete from Supabase Auth FIRST — this is what prevents re-signup with the same email.
+    # If this fails, abort so the user can retry; don't leave a Supabase ghost account.
     try:
         from app.core.supabase import supabase_client
         supabase_client.auth.admin.delete_user(user_id)
-    except Exception:
-        pass
+    except Exception as e:
+        logger.error(f"Failed to delete Supabase auth user {user_id}: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Could not remove account from auth provider. Please try again.",
+        )
+
+    # Supabase deletion succeeded — now remove from local DB
+    await db.delete(current_user)
+    await db.commit()

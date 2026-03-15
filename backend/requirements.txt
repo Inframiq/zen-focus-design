@@ -7,7 +7,7 @@ pydantic==2.9.2
 pydantic-settings==2.6.0
 python-jose[cryptography]==3.3.0
 supabase==2.10.0
-aioredis==2.0.1
+redis[asyncio]>=5.0.0
 celery[redis]==5.4.0
 firebase-admin==6.5.0
 openai==1.54.0

@@ -104,17 +104,23 @@ const billingHistory = [
 
 const AccountDetails = () => {
   const navigate = useNavigate();
-  const { session } = useAuth();
+  const { session, user } = useAuth();
 
-  const emptyInfo: PersonalInfo = {
-    displayName: "", email: "", gender: "", age: "",
+  const sessionDefaults = (): PersonalInfo => ({
+    displayName:
+      (user?.user_metadata?.display_name as string) ||
+      (user?.user_metadata?.full_name as string) ||
+      user?.email?.split("@")[0] ||
+      "",
+    email: user?.email || session?.user?.email || "",
+    gender: "", age: "",
     occupation: "", work_start_time: "09:00", work_end_time: "17:00", daily_focus_goal: "2",
-  };
+  });
 
-  const [info, setInfo] = useState<PersonalInfo>(emptyInfo);
+  const [info, setInfo] = useState<PersonalInfo>(sessionDefaults);
   const [loading, setLoading] = useState(true);
   const [editingPersonal, setEditingPersonal] = useState(false);
-  const [draft, setDraft] = useState(emptyInfo);
+  const [draft, setDraft] = useState(sessionDefaults);
   const [saving, setSaving] = useState(false);
 
   // Password state
@@ -126,8 +132,9 @@ const AccountDetails = () => {
 
   const isPro = false;
 
-  // Load real user data from API
+  // Load real user data from API and merge on top of session defaults
   useEffect(() => {
+    const base = sessionDefaults();
     const load = async () => {
       const token = session?.access_token;
       if (!token) { setLoading(false); return; }
@@ -138,8 +145,8 @@ const AccountDetails = () => {
         if (res.ok) {
           const data = await res.json();
           const loaded: PersonalInfo = {
-            displayName: data.display_name || "",
-            email: data.email || "",
+            displayName: data.display_name || base.displayName,
+            email: data.email || base.email,
             gender: data.gender || "",
             age: data.age ? String(data.age) : "",
             occupation: data.occupation || "",
@@ -196,12 +203,21 @@ const AccountDetails = () => {
     const token = session?.access_token;
     if (token) {
       try {
-        await fetch(`${API_URL}/users/me`, {
+        const res = await fetch(`${API_URL}/users/me`, {
           method: "DELETE",
           headers: { Authorization: `Bearer ${token}` },
         });
-      } catch (_) {}
+        if (!res.ok && res.status !== 204) {
+          const body = await res.json().catch(() => ({}));
+          alert(body.detail || "Failed to delete account. Please try again.");
+          return;
+        }
+      } catch (_) {
+        alert("Network error. Please check your connection and try again.");
+        return;
+      }
     }
+    // Sign out locally regardless — clears the Supabase session cookie/token
     await supabase.auth.signOut();
     navigate("/auth");
   };

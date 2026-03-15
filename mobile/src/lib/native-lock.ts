@@ -68,6 +68,36 @@ export async function deactivateNativeLock(): Promise<void> {
   }
 }
 
+// ── Distraction Count ─────────────────────────────────────────────────────────
+
+/**
+ * Get the number of social media app opens today.
+ * Android: counted by AccessibilityService on every foreground switch (no lock needed).
+ * iOS: counted by ShieldActionExtension each time user hits a shield (lock required).
+ */
+export async function getDistractionCount(): Promise<number> {
+  try {
+    if (Platform.OS === "android" && AccessibilityServiceModule) {
+      return await AccessibilityServiceModule.getDistractionCount();
+    }
+    if (Platform.OS === "ios" && FamilyControlsModule) {
+      return await FamilyControlsModule.getDistractionCount();
+    }
+  } catch {}
+  return 0;
+}
+
+export async function resetDistractionCount(): Promise<void> {
+  try {
+    if (Platform.OS === "android" && AccessibilityServiceModule) {
+      await AccessibilityServiceModule.resetDistractionCount();
+    }
+    if (Platform.OS === "ios" && FamilyControlsModule) {
+      await FamilyControlsModule.resetDistractionCount();
+    }
+  } catch {}
+}
+
 // ── iOS Authorization ─────────────────────────────────────────────────────────
 
 export async function requestFamilyControlsAuth(): Promise<boolean> {

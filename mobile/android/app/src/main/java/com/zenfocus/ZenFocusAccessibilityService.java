@@ -8,12 +8,17 @@ import android.view.accessibility.AccessibilityEvent;
 
 import org.json.JSONArray;
 
+import java.text.SimpleDateFormat;
+import java.util.Arrays;
+import java.util.Date;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
 /**
- * Detects when a locked app comes to foreground.
- * When detected, launches MonkGateService to show the full-screen overlay.
+ * Detects when a social media app comes to foreground.
+ * Always counts social media opens as distractions (no lock required).
+ * When a lock is active, also shows the MonkGate overlay.
  */
 public class ZenFocusAccessibilityService extends AccessibilityService {
 
@@ -21,6 +26,22 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
     private static final String KEY_LOCKED_APPS = "locked_apps";
     private static final String KEY_LOCK_ACTIVE = "lock_active";
     private static final String KEY_ENDS_AT = "lock_ends_at";
+    private static final String KEY_DISTRACTION_COUNT = "distraction_count";
+    private static final String KEY_DISTRACTION_DATE  = "distraction_date";
+
+    // All social media packages we always track
+    private static final Set<String> SOCIAL_PACKAGES = new HashSet<>(Arrays.asList(
+        "com.instagram.android",
+        "com.google.android.youtube",
+        "com.twitter.android",
+        "com.zhiliaoapp.musically",
+        "com.reddit.frontpage",
+        "com.facebook.katana",
+        "com.snapchat.android",
+        "com.linkedin.android"
+    ));
+
+    private String lastTrackedPkg = "";
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
@@ -30,18 +51,26 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
         if (packageName == null) return;
 
         String pkg = packageName.toString();
-
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+
+        // ── Always track social media opens as distractions ──────────────────
+        if (SOCIAL_PACKAGES.contains(pkg) && !pkg.equals(lastTrackedPkg)) {
+            lastTrackedPkg = pkg;
+            incrementDailyDistraction(prefs);
+        } else if (!SOCIAL_PACKAGES.contains(pkg)) {
+            // Reset so re-opening same app after leaving counts again
+            lastTrackedPkg = "";
+        }
+
+        // ── Monk Gate overlay (only when lock is active) ─────────────────────
         boolean lockActive = prefs.getBoolean(KEY_LOCK_ACTIVE, false);
         if (!lockActive) return;
 
-        // Check if lock has expired
         String endsAtStr = prefs.getString(KEY_ENDS_AT, null);
         if (endsAtStr != null) {
             try {
                 long endsAt = Long.parseLong(endsAtStr);
                 if (System.currentTimeMillis() > endsAt) {
-                    // Lock expired — clear it
                     prefs.edit()
                         .putBoolean(KEY_LOCK_ACTIVE, false)
                         .remove(KEY_LOCKED_APPS)
@@ -56,12 +85,21 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
         Set<String> lockedPackages = getLockedPackages(lockedAppsJson);
 
         if (lockedPackages.contains(pkg)) {
-            // User opened a locked app — show the Monk Gate overlay
             Intent intent = new Intent(this, MonkGateService.class);
             intent.putExtra("blocked_package", pkg);
             intent.putExtra("ends_at", endsAtStr);
             startService(intent);
         }
+    }
+
+    private void incrementDailyDistraction(SharedPreferences prefs) {
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        String storedDate = prefs.getString(KEY_DISTRACTION_DATE, "");
+        int count = storedDate.equals(today) ? prefs.getInt(KEY_DISTRACTION_COUNT, 0) : 0;
+        prefs.edit()
+            .putString(KEY_DISTRACTION_DATE, today)
+            .putInt(KEY_DISTRACTION_COUNT, count + 1)
+            .apply();
     }
 
     @Override

@@ -130,4 +130,38 @@ public class AccessibilityServiceModule extends ReactContextBaseJavaModule {
             promise.reject("ERROR", e.getMessage());
         }
     }
+
+    /** Return today's social media open count (resets at midnight automatically). */
+    @ReactMethod
+    public void getDistractionCount(Promise promise) {
+        try {
+            SharedPreferences prefs = getReactApplicationContext()
+                .getSharedPreferences(PREFS_NAME, 0);
+            String today = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+                .format(new java.util.Date());
+            String storedDate = prefs.getString("distraction_date", "");
+            int count = storedDate.equals(today) ? prefs.getInt("distraction_count", 0) : 0;
+            promise.resolve(count);
+        } catch (Exception e) {
+            promise.resolve(0);
+        }
+    }
+
+    /** Reset today's distraction count to zero. */
+    @ReactMethod
+    public void resetDistractionCount(Promise promise) {
+        try {
+            String today = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+                .format(new java.util.Date());
+            getReactApplicationContext()
+                .getSharedPreferences(PREFS_NAME, 0)
+                .edit()
+                .putString("distraction_date", today)
+                .putInt("distraction_count", 0)
+                .apply();
+            promise.resolve(true);
+        } catch (Exception e) {
+            promise.reject("ERROR", e.getMessage());
+        }
+    }
 }

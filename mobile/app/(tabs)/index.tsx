@@ -1,10 +1,11 @@
-import React from "react";
-import { View, Text, ScrollView, TouchableOpacity } from "react-native";
+import React, { useEffect, useState, useCallback } from "react";
+import { View, Text, ScrollView, TouchableOpacity, AppState } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useAuth } from "@/lib/auth-context";
 import { useFocusLock } from "@/hooks/use-focus-lock";
 import FocusLockBanner from "@/components/FocusLockBanner";
+import { getDistractionCount } from "@/lib/native-lock";
 
 const QUICK_ACTIONS = [
   { label: "Focus Session", emoji: "🧘", route: "/focus" },
@@ -17,6 +18,21 @@ export default function HomeScreen() {
   const { user } = useAuth();
   const { lock } = useFocusLock();
   const router = useRouter();
+  const [distractionCount, setDistractionCount] = useState(0);
+
+  const refreshDistractions = useCallback(async () => {
+    const count = await getDistractionCount();
+    setDistractionCount(count);
+  }, []);
+
+  // Refresh count on mount and every time the app comes to foreground
+  useEffect(() => {
+    refreshDistractions();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") refreshDistractions();
+    });
+    return () => sub.remove();
+  }, [refreshDistractions]);
 
   const firstName = user?.user_metadata?.full_name?.split(" ")[0] ?? "Friend";
   const hour = new Date().getHours();
@@ -76,6 +92,29 @@ export default function HomeScreen() {
               </TouchableOpacity>
             ))}
           </View>
+        </View>
+
+        {/* Distraction count */}
+        <View className="mx-5 mb-5 rounded-3xl p-5 flex-row items-center justify-between"
+          style={{ backgroundColor: "#1E1F35", borderWidth: 1, borderColor: "#2A2B45" }}>
+          <View className="flex-row items-center gap-3">
+            <View className="w-10 h-10 rounded-2xl items-center justify-center"
+              style={{ backgroundColor: "#2A2B45" }}>
+              <Text className="text-base">⚡</Text>
+            </View>
+            <Text className="text-white text-sm" style={{ fontFamily: "DMSans_500Medium" }}>
+              Distractions
+            </Text>
+          </View>
+          <Text
+            className="text-sm font-semibold"
+            style={{
+              fontFamily: "DMSans_500Medium",
+              color: distractionCount === 0 ? "#6B6B8A" : "#E8A838",
+            }}
+          >
+            {distractionCount} today
+          </Text>
         </View>
 
         {/* Daily intention card */}

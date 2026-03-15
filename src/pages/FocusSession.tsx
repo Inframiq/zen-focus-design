@@ -7,27 +7,98 @@ import { useAuth } from "@/lib/auth-context";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8001";
 
+// ─── Session persistence ───────────────────────────────────────────────────────
+// Uses sessionStorage so state survives tab switches within the same browser
+// session, but NOT across fresh page loads or new route navigations.
+
+const STORE_KEY = "zen_focus_active_v1";
+
+interface StoredSession {
+  sessionTitle: string;
+  totalSecs: number;
+  remaining: number;
+  hasStarted: boolean;
+  isRunning: boolean;
+  ambientMode: boolean;
+  savedAtMs: number; // epoch ms — used to calculate drift when tab was hidden
+}
+
+function loadStored(title: string, totalSecs: number): StoredSession | null {
+  try {
+    const raw = sessionStorage.getItem(STORE_KEY);
+    if (!raw) return null;
+    const s: StoredSession = JSON.parse(raw);
+    // Only restore if this is the same session (title + duration match)
+    if (s.sessionTitle !== title || s.totalSecs !== totalSecs) return null;
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+function persistSession(s: StoredSession) {
+  try { sessionStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch { /* ignore */ }
+}
+
+function clearStored() {
+  try { sessionStorage.removeItem(STORE_KEY); } catch { /* ignore */ }
+}
+
+// ─── Component ────────────────────────────────────────────────────────────────
+
 interface SessionState {
-  duration?: number;  // seconds
+  duration?: number;
   title?: string;
 }
 
 const FocusSession = () => {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const navigate   = useNavigate();
+  const location   = useLocation();
   const { session } = useAuth();
-  const state = (location.state as SessionState) ?? {};
+  const routeState = (location.state as SessionState) ?? {};
 
-  const totalSecs = state.duration ?? 25 * 60;
-  const sessionTitle = state.title ?? "Focus Session";
+  const totalSecsFromRoute = routeState.duration ?? 25 * 60;
+  const sessionTitle       = routeState.title    ?? "Focus Session";
 
-  const [totalSeconds, setTotalSeconds] = useState(totalSecs);
-  const [remaining, setRemaining] = useState(totalSecs);
-  const [isRunning, setIsRunning] = useState(true);
-  const [isFinished, setIsFinished] = useState(false);
-  const [ambientMode, setAmbientMode] = useState(true);
+  // ── Initialise from sessionStorage if this is a tab-switch return ──────────
+  const restored = loadStored(sessionTitle, totalSecsFromRoute);
+
+  const [totalSeconds, setTotalSeconds] = useState<number>(
+    restored ? restored.totalSecs : totalSecsFromRoute
+  );
+
+  const [remaining, setRemaining] = useState<number>(() => {
+    if (!restored) return totalSecsFromRoute;
+    // If the timer was running while away, subtract elapsed wall-clock time
+    if (restored.isRunning && restored.hasStarted) {
+      const drift = (Date.now() - restored.savedAtMs) / 1000;
+      return Math.max(0, restored.remaining - drift);
+    }
+    return restored.remaining;
+  });
+
+  const [hasStarted,  setHasStarted]  = useState<boolean>(restored?.hasStarted  ?? false);
+  const [isRunning,   setIsRunning]   = useState<boolean>(restored?.isRunning   ?? false);
+  const [ambientMode, setAmbientMode] = useState<boolean>(restored?.ambientMode ?? true);
+  const [isFinished,  setIsFinished]  = useState<boolean>(false);
+
   const savedRef = useRef(false);
 
+  // ── Persist state on every meaningful change ───────────────────────────────
+  useEffect(() => {
+    if (isFinished) { clearStored(); return; }
+    persistSession({
+      sessionTitle,
+      totalSecs: totalSeconds,
+      remaining,
+      hasStarted,
+      isRunning,
+      ambientMode,
+      savedAtMs: Date.now(),
+    });
+  }, [remaining, isRunning, hasStarted, ambientMode, totalSeconds, isFinished]);
+
+  // ── Save session to backend ────────────────────────────────────────────────
   const saveSession = useCallback(async (actualDuration: number) => {
     if (savedRef.current) return;
     savedRef.current = true;
@@ -38,14 +109,15 @@ const FocusSession = () => {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
-          planned_duration: totalSecs,
-          actual_duration: actualDuration,
-          distraction_count: 0,
+          planned_duration:   totalSecsFromRoute,
+          actual_duration:    actualDuration,
+          distraction_count:  0,
         }),
       });
     } catch (_) {}
-  }, [session, totalSecs]);
+  }, [session, totalSecsFromRoute]);
 
+  // ── Countdown tick ─────────────────────────────────────────────────────────
   useEffect(() => {
     if (!isRunning || remaining <= 0) return;
     const interval = setInterval(() => {
@@ -53,7 +125,8 @@ const FocusSession = () => {
         if (prev <= 1) {
           setIsRunning(false);
           setIsFinished(true);
-          saveSession(totalSeconds);   // timer ran to completion
+          clearStored();
+          saveSession(totalSeconds);
           return 0;
         }
         return prev - 1;
@@ -62,14 +135,25 @@ const FocusSession = () => {
     return () => clearInterval(interval);
   }, [isRunning, remaining]);
 
-  const minutes = Math.floor(remaining / 60);
-  const seconds = remaining % 60;
-  const progress = 1 - remaining / totalSeconds;
+  // ── Derived display values ─────────────────────────────────────────────────
+  const minutes      = Math.floor(remaining / 60);
+  const seconds      = remaining % 60;
+  const progress     = 1 - remaining / totalSeconds;
   const circumference = 2 * Math.PI * 140;
 
+  // ── Handlers ──────────────────────────────────────────────────────────────
+  const handleStart = useCallback(() => {
+    setHasStarted(true);
+    setIsRunning(true);
+  }, []);
+
+  const handlePauseResume = useCallback(() => {
+    setIsRunning((r) => !r);
+  }, []);
+
   const handleExtend = useCallback(() => {
-    setTotalSeconds((prev) => prev + 5 * 60);
-    setRemaining((prev) => prev + 5 * 60);
+    setTotalSeconds((p) => p + 5 * 60);
+    setRemaining((p) => p + 5 * 60);
   }, []);
 
   const handleFinish = useCallback(() => {
@@ -77,9 +161,11 @@ const FocusSession = () => {
     setIsRunning(false);
     setIsFinished(true);
     setRemaining(0);
-    saveSession(elapsed);   // user manually ended
+    clearStored();
+    saveSession(elapsed);
   }, [totalSeconds, remaining, saveSession]);
 
+  // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div className="min-h-screen gradient-surface max-w-md mx-auto relative flex flex-col items-center justify-center overflow-hidden">
 
@@ -92,8 +178,8 @@ const FocusSession = () => {
         Back
       </button>
 
-      {/* Ambient breathing background */}
-      {ambientMode && (
+      {/* Ambient breathing background — only while actively running */}
+      {ambientMode && isRunning && (
         <motion.div
           className="absolute inset-0 opacity-30"
           animate={{
@@ -156,10 +242,13 @@ const FocusSession = () => {
                 variant="outline"
                 className="w-full rounded-2xl font-body"
                 onClick={() => {
+                  savedRef.current = false;
+                  clearStored();
                   setIsFinished(false);
-                  setRemaining(totalSecs);
-                  setTotalSeconds(totalSecs);
-                  setIsRunning(true);
+                  setHasStarted(false);
+                  setIsRunning(false);
+                  setRemaining(totalSecsFromRoute);
+                  setTotalSeconds(totalSecsFromRoute);
                 }}
               >
                 Start Again
@@ -179,6 +268,7 @@ const FocusSession = () => {
           {sessionTitle}
         </motion.p>
 
+        {/* Ring + time */}
         <div className="relative w-72 h-72 flex items-center justify-center">
           <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 300 300">
             <circle cx="150" cy="150" r="140" fill="none"
@@ -201,43 +291,66 @@ const FocusSession = () => {
               {String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}
             </motion.p>
             <p className="text-muted-foreground text-sm mt-2 font-body">
-              {isRunning ? "Stay present" : "Paused"}
+              {!hasStarted ? "Ready to begin" : isRunning ? "Stay present" : "Paused"}
             </p>
           </div>
         </div>
 
-        {/* Controls */}
+        {/* ── Controls ── */}
         <div className="flex items-center gap-4 mt-10">
-          <Button variant="outline" size="lg"
-            className="rounded-full w-14 h-14 border-border bg-card/50"
-            onClick={() => setIsRunning(!isRunning)}
-          >
-            {isRunning ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
-          </Button>
-
-          <Button size="lg"
-            className="rounded-full w-14 h-14 gradient-primary text-primary-foreground"
-            onClick={handleFinish}
-          >
-            <Square className="w-5 h-5" />
-          </Button>
-
-          {totalSecs >= 5 * 60 && (
-            <Button variant="outline" size="lg"
-              className="rounded-full h-14 px-5 border-border bg-card/50 text-sm font-body"
-              onClick={handleExtend}
+          {!hasStarted ? (
+            /* Pre-start: single Start button */
+            <Button
+              size="lg"
+              className="rounded-full h-14 px-8 gradient-primary text-primary-foreground font-body text-base font-semibold"
+              onClick={handleStart}
             >
-              <Plus className="w-4 h-4 mr-1" /> 5m
+              <Play className="w-5 h-5 mr-2" />
+              Start
             </Button>
+          ) : (
+            /* In-session: pause / stop / +5m */
+            <>
+              <Button
+                variant="outline" size="lg"
+                className="rounded-full w-14 h-14 border-border bg-card/50"
+                onClick={handlePauseResume}
+              >
+                {isRunning
+                  ? <Pause className="w-5 h-5" />
+                  : <Play  className="w-5 h-5" />}
+              </Button>
+
+              <Button
+                size="lg"
+                className="rounded-full w-14 h-14 gradient-primary text-primary-foreground"
+                onClick={handleFinish}
+              >
+                <Square className="w-5 h-5" />
+              </Button>
+
+              {totalSecsFromRoute >= 5 * 60 && (
+                <Button
+                  variant="outline" size="lg"
+                  className="rounded-full h-14 px-5 border-border bg-card/50 text-sm font-body"
+                  onClick={handleExtend}
+                >
+                  <Plus className="w-4 h-4 mr-1" /> 5m
+                </Button>
+              )}
+            </>
           )}
         </div>
 
-        <button
-          onClick={() => setAmbientMode(!ambientMode)}
-          className="mt-8 text-xs text-muted-foreground font-body opacity-60 active:opacity-100 transition-opacity"
-        >
-          {ambientMode ? "Ambient On" : "Ambient Off"}
-        </button>
+        {/* Ambient toggle — only while session is running */}
+        {isRunning && (
+          <button
+            onClick={() => setAmbientMode((a) => !a)}
+            className="mt-8 text-xs text-muted-foreground font-body opacity-60 active:opacity-100 transition-opacity"
+          >
+            {ambientMode ? "Ambient On" : "Ambient Off"}
+          </button>
+        )}
       </div>
     </div>
   );

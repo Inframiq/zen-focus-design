@@ -11,7 +11,29 @@ import { useAuth } from "@/lib/auth-context";
 import { useDiscipline, DISCIPLINE_CONFIG, DisciplineMode } from "@/lib/discipline-context";
 
 const STORAGE_KEY = "zen_screen_guard";
+const DISTRACTION_KEY = "zen_distraction_count_v1";
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8001";
+
+export function incrementDistractionCount() {
+  const today = new Date().toISOString().split("T")[0];
+  try {
+    const raw = localStorage.getItem(DISTRACTION_KEY);
+    const stored = raw ? JSON.parse(raw) : null;
+    const count = stored?.date === today ? stored.count + 1 : 1;
+    localStorage.setItem(DISTRACTION_KEY, JSON.stringify({ date: today, count }));
+    window.dispatchEvent(new CustomEvent("zen_distraction_updated"));
+  } catch {}
+}
+
+export function readDistractionCount(): number {
+  const today = new Date().toISOString().split("T")[0];
+  try {
+    const raw = localStorage.getItem(DISTRACTION_KEY);
+    if (!raw) return 0;
+    const stored = JSON.parse(raw);
+    return stored.date === today ? stored.count : 0;
+  } catch { return 0; }
+}
 
 /**
  * Build an escalating schedule based on discipline mode.

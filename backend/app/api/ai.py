@@ -2,7 +2,7 @@ import uuid
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-import aioredis
+from redis.asyncio import Redis
 
 from app.core.database import get_db
 from app.core.redis import get_redis
@@ -23,7 +23,7 @@ async def chat(
     body: ChatRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    redis: aioredis.Redis = Depends(get_redis),
+    redis: Redis = Depends(get_redis),
     usage: dict = Depends(check_ai_message_limit),  # enforces free tier daily cap
 ):
     accept = request.headers.get("accept", "")

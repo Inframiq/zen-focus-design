@@ -1,5 +1,4 @@
 import ManagedSettings
-import UIKit
 
 /**
  * ShieldAction extension — handles button taps on the iOS shield screen.
@@ -13,16 +12,15 @@ class ShieldActionExtension: ShieldActionDelegate {
     override func handle(action: ShieldAction,
                          for application: ApplicationToken,
                          completionHandler: @escaping (ShieldActionResponse) -> Void) {
+        // Every shield hit = user tried to open a social media app = distraction
+        incrementDistractionCount()
+
         switch action {
         case .primaryButtonPressed:
             // Open Zen Focus to the lock/reflection screen
-            // Deep link via URL scheme
-            if let url = URL(string: "zenfocus://lock") {
-                DispatchQueue.main.async {
-                    // Extensions can't open URLs directly; post to host app via UserDefaults
-                    UserDefaults(suiteName: "group.com.zenfocus.app")?
-                        .set("lock", forKey: "pending_navigation")
-                }
+            DispatchQueue.main.async {
+                UserDefaults(suiteName: "group.com.zenfocus.app")?
+                    .set("lock", forKey: "pending_navigation")
             }
             completionHandler(.defer) // Keep shield up until unlock happens
 
@@ -32,6 +30,15 @@ class ShieldActionExtension: ShieldActionDelegate {
         @unknown default:
             completionHandler(.defer)
         }
+    }
+
+    private func incrementDistractionCount() {
+        let defaults = UserDefaults(suiteName: "group.com.zenfocus.app")
+        let today = ISO8601DateFormatter().string(from: Date()).prefix(10).description
+        let storedDate = defaults?.string(forKey: "distraction_date") ?? ""
+        let count = storedDate == today ? (defaults?.integer(forKey: "distraction_count") ?? 0) : 0
+        defaults?.set(today, forKey: "distraction_date")
+        defaults?.set(count + 1, forKey: "distraction_count")
     }
 
     override func handle(action: ShieldAction,

@@ -12,6 +12,7 @@ import DisciplineTracker from "@/components/DisciplineTracker";
 import QuickFocusFAB from "@/components/QuickFocusFAB";
 import FocusLockBanner from "@/components/FocusLockBanner";
 import SocialMediaGuard from "@/components/SocialMediaGuard";
+import DistractionLogger from "@/components/DistractionLogger";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8001";
 
@@ -50,6 +51,7 @@ const Index = () => {
       <AttentionLadder tasks={stats.ladderTasks} tasksDoneToday={stats.tasksDoneToday} streak={stats.streak} />
       <MonkThought />
       <SocialMediaGuard />
+      <DistractionLogger />
       <DisciplineTracker stats={stats} />
       <QuickFocusFAB />
     </div>

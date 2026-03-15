@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
-import aioredis
+from redis.asyncio import Redis
 
 from app.core.database import get_db
 from app.core.redis import get_redis
@@ -27,7 +27,7 @@ async def get_my_subscription(
     current_user: User = Depends(get_current_user),
     sub: Subscription | None = Depends(get_subscription),
     db: AsyncSession = Depends(get_db),
-    redis: aioredis.Redis = Depends(get_redis),
+    redis: Redis = Depends(get_redis),
 ):
     data = await subscription_service.build_subscription_response(sub, current_user.id, redis)
     return data
@@ -38,7 +38,7 @@ async def subscribe(
     body: SubscribeRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    redis: aioredis.Redis = Depends(get_redis),
+    redis: Redis = Depends(get_redis),
 ):
     """
     Activate a Pro subscription for the current user.
@@ -63,7 +63,7 @@ async def cancel_subscription(
     body: CancelRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    redis: aioredis.Redis = Depends(get_redis),
+    redis: Redis = Depends(get_redis),
 ):
     """
     Cancel at period end. The subscription remains active until end_date.
@@ -79,7 +79,7 @@ async def restore_subscription(
     current_user: User = Depends(get_current_user),
     sub: Subscription | None = Depends(get_subscription),
     db: AsyncSession = Depends(get_db),
-    redis: aioredis.Redis = Depends(get_redis),
+    redis: Redis = Depends(get_redis),
 ):
     """
     Re-activate a cancelled subscription before end_date passes.

@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-import aioredis
+from redis.asyncio import Redis
 
 from app.models.subscription import Subscription
 from app.core.features import FREE_AI_DAILY_LIMIT
@@ -88,7 +88,7 @@ async def cancel_subscription(db: AsyncSession, user_id: uuid.UUID) -> Subscript
     return sub
 
 
-async def get_ai_usage_today(user_id: uuid.UUID, redis: aioredis.Redis) -> int:
+async def get_ai_usage_today(user_id: uuid.UUID, redis: Redis) -> int:
     """Returns number of AI messages sent today."""
     from datetime import date
     today = date.today().isoformat()
@@ -100,7 +100,7 @@ async def get_ai_usage_today(user_id: uuid.UUID, redis: aioredis.Redis) -> int:
 async def build_subscription_response(
     sub: Subscription | None,
     user_id: uuid.UUID,
-    redis: aioredis.Redis,
+    redis: Redis,
 ) -> dict:
     used = await get_ai_usage_today(user_id, redis)
 

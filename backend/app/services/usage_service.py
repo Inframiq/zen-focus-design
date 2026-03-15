@@ -3,7 +3,7 @@ from datetime import date, datetime, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
-import aioredis
+from redis.asyncio import Redis
 
 from app.models.screen_time import ScreenTimeReport, AppUsageEntry
 from app.models.ai_conversation import AIConversation, AIMessage
@@ -16,7 +16,7 @@ INTERVENTION_COOLDOWN_SECONDS = 1200  # 20 minutes
 
 async def process_usage_report(
     db: AsyncSession,
-    redis: aioredis.Redis,
+    redis: Redis,
     user_id: uuid.UUID,
     payload: UsageReportRequest,
     discipline_mode: str,

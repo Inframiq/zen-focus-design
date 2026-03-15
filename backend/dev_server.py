@@ -720,15 +720,31 @@ async def update_me(request: Request, authorization: str = Header(...)):
 
 @app.delete("/users/me", status_code=204)
 async def delete_me(authorization: str = Header(...)):
+    import logging
+    logger = logging.getLogger("delete_me")
+
     user_id = await _decode_user_id(authorization)
     headers = _service_headers()
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        # Delete profile row (ON DELETE CASCADE cleans related rows)
-        await client.delete(f"{_REST}/users?id=eq.{user_id}", headers=headers)
-        # Delete Supabase Auth user — hard delete from auth.users
-        r = await client.delete(f"{_AUTH_ADMIN}/users/{user_id}", headers=headers)
-        if r.status_code not in (200, 204):
-            raise HTTPException(status_code=500, detail="Failed to delete account")
+
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            # 1. Delete Supabase Auth user first — this is what allows re-signup with the same email
+            auth_r = await client.delete(f"{_AUTH_ADMIN}/users/{user_id}", headers=headers)
+            logger.info(f"Supabase auth delete status: {auth_r.status_code} — {auth_r.text[:200]}")
+            if auth_r.status_code not in (200, 204):
+                raise HTTPException(
+                    status_code=502,
+                    detail=f"Failed to remove auth account (Supabase returned {auth_r.status_code}). Please try again.",
+                )
+
+            # 2. Delete profile row (cascade removes related rows)
+            await client.delete(f"{_REST}/users?id=eq.{user_id}", headers=headers)
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"delete_me error for {user_id}: {e}")
+        raise HTTPException(status_code=502, detail="Could not reach auth provider. Check your connection and try again.")
 
 
 if __name__ == "__main__":

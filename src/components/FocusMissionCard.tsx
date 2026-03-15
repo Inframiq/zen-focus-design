@@ -88,8 +88,8 @@ const FocusMissionCard = ({ tasks, tasksDoneToday, ladderCompleteToday }: FocusM
                 border: "1px solid rgba(255,255,255,0.2)",
               }}
             >
-              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20">
-                <Play className="h-3.5 w-3.5 text-white" fill="white" />
+              <div className="flex h-7 w-7 items-center justify-center rounded-full" style={{ background: "rgba(255,255,255,0.15)", boxShadow: "inset 0 1.5px 0 rgba(255,255,255,0.45), inset 0 -1px 0 rgba(0,0,0,0.1), 0 2px 6px rgba(0,0,0,0.18)" }}>
+                <Play className="h-3.5 w-3.5 text-white drop-shadow-sm" fill="white" />
               </div>
               Begin Session
             </motion.button>

@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
 if TYPE_CHECKING:
-    import aioredis  # only used in type hints — not imported at runtime
+    from redis.asyncio import Redis as aioredis  # only used in type hints — not imported at runtime
 
 from app.core.database import get_db
 from app.core.redis import get_redis
@@ -137,7 +137,7 @@ async def require_pro(
 async def check_ai_message_limit(
     current_user: User = Depends(get_current_user),
     sub: Subscription | None = Depends(get_subscription),
-    redis: aioredis.Redis = Depends(get_redis),
+    redis: Redis = Depends(get_redis),
 ) -> dict:
     """
     Returns {"is_pro": bool, "used": int, "limit": int | None}.
@@ -170,7 +170,7 @@ async def check_ai_message_limit(
     return {"is_pro": False, "used": used, "limit": FREE_AI_DAILY_LIMIT}
 
 
-async def increment_ai_message_count(user_id: str, redis: aioredis.Redis):
+async def increment_ai_message_count(user_id: str, redis: Redis):
     """Call this after a successful AI message to track daily usage."""
     from datetime import date, datetime, timezone
     import calendar

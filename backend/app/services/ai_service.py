@@ -6,7 +6,7 @@ from typing import AsyncGenerator
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-import aioredis
+from redis.asyncio import Redis
 
 from app.models.ai_conversation import AIConversation, AIMessage
 from app.models.attention_score import AttentionScore
@@ -40,7 +40,7 @@ async def get_or_create_conversation(
 
 
 async def get_behavior_context(
-    db: AsyncSession, user_id: uuid.UUID, redis: aioredis.Redis
+    db: AsyncSession, user_id: uuid.UUID, redis: Redis
 ) -> dict | None:
     cache_key = f"behavior:{user_id}"
     cached = await redis.get(cache_key)
@@ -80,7 +80,7 @@ async def stream_chat(
     user_id: uuid.UUID,
     message: str,
     conversation_id: uuid.UUID | None,
-    redis: aioredis.Redis,
+    redis: Redis,
 ) -> AsyncGenerator[str, None]:
     conv = await get_or_create_conversation(db, user_id, conversation_id)
     await db.commit()

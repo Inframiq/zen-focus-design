@@ -1,9 +1,52 @@
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Brain, CheckCircle2, Zap } from "lucide-react";
 import type { HomeStats } from "@/hooks/use-home-stats";
+import { readDistractionCount } from "@/lib/screen-time-context";
+
+function readHabitStatsFromStorage(): { done: number; total: number } {
+  try {
+    const raw = localStorage.getItem("zen_habits_v1");
+    if (!raw) return { done: 0, total: 0 };
+    const state = JSON.parse(raw) as { habits: { status?: string; completed?: boolean }[]; lastResetDate: string };
+    const today = new Date().toISOString().split("T")[0];
+    if (state.lastResetDate !== today) return { done: 0, total: state.habits.length };
+    return {
+      done: state.habits.filter((h) => (h.status ? h.status === "done" : !!h.completed)).length,
+      total: state.habits.length,
+    };
+  } catch {
+    return { done: 0, total: 0 };
+  }
+}
 
 const DisciplineTracker = ({ stats }: { stats: HomeStats }) => {
-  const { focusSessionsToday, dailyFocusGoal, habitsDoneToday, totalHabits } = stats;
+  const { focusSessionsToday, dailyFocusGoal } = stats;
+  const [localHabits, setLocalHabits] = useState(() => readHabitStatsFromStorage());
+  const [distractionCount, setDistractionCount] = useState(() => readDistractionCount());
+
+  useEffect(() => {
+    const refresh = () => setLocalHabits(readHabitStatsFromStorage());
+    window.addEventListener("zen_habits_updated", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.removeEventListener("zen_habits_updated", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+
+  useEffect(() => {
+    const refresh = () => setDistractionCount(readDistractionCount());
+    window.addEventListener("zen_distraction_updated", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.removeEventListener("zen_distraction_updated", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+
+  const habitsDoneToday = localHabits.total > 0 ? localHabits.done : stats.habitsDoneToday;
+  const totalHabits = localHabits.total > 0 ? localHabits.total : stats.totalHabits;
 
   const items = [
     {
@@ -25,7 +68,7 @@ const DisciplineTracker = ({ stats }: { stats: HomeStats }) => {
     {
       icon: Zap,
       label: "Distractions",
-      value: 0,
+      value: distractionCount,
       total: null,
       unit: "today",
       isDistraction: true,
@@ -57,14 +100,14 @@ const DisciplineTracker = ({ stats }: { stats: HomeStats }) => {
               transition={{ delay: 1.0 + i * 0.1 }}
               className="flex items-center gap-4"
             >
-              <div className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl ${
+              <div className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl transition-all duration-300 ${
                 isComplete
-                  ? "bg-accent/20"
+                  ? "icon-emboss-accent"
                   : item.isDistraction
-                  ? "bg-muted"
-                  : "bg-primary/10"
+                  ? "icon-emboss"
+                  : "icon-emboss-primary"
               }`}>
-                <Icon className={`h-4.5 w-4.5 ${
+                <Icon className={`h-4.5 w-4.5 drop-shadow-sm ${
                   isComplete ? "text-accent" : item.isDistraction ? "text-muted-foreground" : "text-primary"
                 }`} style={{ height: "18px", width: "18px" }} />
               </div>

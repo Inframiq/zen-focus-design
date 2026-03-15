@@ -80,9 +80,9 @@ const ProgressIndicators = ({ stats }: { stats: HomeStats }) => {
         <motion.div
           animate={streak > 0 ? { scale: [1, 1.15, 1] } : {}}
           transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/25 flex-shrink-0"
+          className={`flex h-9 w-9 items-center justify-center rounded-full flex-shrink-0 ${streak > 0 ? "icon-emboss-accent" : "icon-emboss"}`}
         >
-          <Flame className={`h-5 w-5 ${streak > 0 ? "text-accent" : "text-muted-foreground"}`} />
+          <Flame className={`h-5 w-5 drop-shadow-sm ${streak > 0 ? "text-accent" : "text-muted-foreground"}`} />
         </motion.div>
         <div>
           <p className="text-sm font-semibold text-foreground font-body leading-snug">

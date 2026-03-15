@@ -126,6 +126,28 @@ class FamilyControlsModule: NSObject {
         resolve(true)
     }
 
+    // MARK: - Distraction Count
+
+    /** Return today's distraction count. Resets automatically at midnight. */
+    @objc func getDistractionCount(_ resolve: RCTPromiseResolveBlock,
+                                    rejecter reject: RCTPromiseRejectBlock) {
+        let defaults = UserDefaults(suiteName: "group.com.zenfocus.app")
+        let today = ISO8601DateFormatter().string(from: Date()).prefix(10).description
+        let storedDate = defaults?.string(forKey: "distraction_date") ?? ""
+        let count = storedDate == today ? (defaults?.integer(forKey: "distraction_count") ?? 0) : 0
+        resolve(count)
+    }
+
+    /** Reset today's distraction count to zero. */
+    @objc func resetDistractionCount(_ resolve: RCTPromiseResolveBlock,
+                                      rejecter reject: RCTPromiseRejectBlock) {
+        let defaults = UserDefaults(suiteName: "group.com.zenfocus.app")
+        let today = ISO8601DateFormatter().string(from: Date()).prefix(10).description
+        defaults?.set(today, forKey: "distraction_date")
+        defaults?.set(0, forKey: "distraction_count")
+        resolve(true)
+    }
+
     // MARK: - RCT
 
     @objc static func requiresMainQueueSetup() -> Bool { false }
