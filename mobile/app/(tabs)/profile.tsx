@@ -7,10 +7,12 @@ import {
   Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import { useAuth } from "@/lib/auth-context";
 import { useDiscipline, DISCIPLINE_CONFIG, DisciplineMode } from "@/lib/discipline-context";
 
 export default function ProfileScreen() {
+  const router = useRouter();
   const { user, signOut } = useAuth();
   const { mode, changesLeft, changeMode } = useDiscipline();
 
@@ -128,6 +130,19 @@ export default function ProfileScreen() {
               );
             })}
           </View>
+        </View>
+
+        {/* Account settings */}
+        <View className="mx-5 mb-3">
+          <TouchableOpacity
+            onPress={() => router.push("/account")}
+            className="rounded-2xl py-4 px-5 flex-row items-center justify-between border border-[#2A2B45]"
+            style={{ backgroundColor: "#1E1F35" }}
+            activeOpacity={0.7}
+          >
+            <Text className="text-white text-sm" style={{ fontFamily: "DMSans_500Medium" }}>Account Settings</Text>
+            <Text className="text-[#6B6B8A]">›</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Sign out */}

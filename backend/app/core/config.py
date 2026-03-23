@@ -10,14 +10,15 @@ load_dotenv(os.path.join(os.path.dirname(__file__), "../../.env"))
 
 class Settings(BaseSettings):
     # ── Supabase ──────────────────────────────────────────────────────────────
-    SUPABASE_URL: str = "https://vjvtjxbgyaeqyumcdfkg.supabase.co"
-    SUPABASE_ANON_KEY: str = "test"
-    SUPABASE_SERVICE_ROLE_KEY: str = "test"
-    SUPABASE_JWT_SECRET: str = "test-secret"
+    # No defaults — must be set via environment / .env file
+    SUPABASE_URL: str
+    SUPABASE_ANON_KEY: str
+    SUPABASE_SERVICE_ROLE_KEY: str
+    SUPABASE_JWT_SECRET: str
 
     # ── Database (Supabase PostgreSQL) ────────────────────────────────────────
-    DATABASE_URL: str = "postgresql+asyncpg://postgres:password@localhost:5432/postgres"
-    DATABASE_URL_SYNC: str = "postgresql://postgres:password@localhost:5432/postgres"
+    DATABASE_URL: str
+    DATABASE_URL_SYNC: str
 
     # ── Redis ─────────────────────────────────────────────────────────────────
     REDIS_URL: str = "redis://localhost:6379/0"
@@ -27,7 +28,7 @@ class Settings(BaseSettings):
     # ── AI ────────────────────────────────────────────────────────────────────
     AI_PROVIDER: str = "anthropic"
     OPENAI_API_KEY: str = ""
-    ANTHROPIC_API_KEY: str = ""
+    ANTHROPIC_API_KEY: str
 
     # ── Firebase ──────────────────────────────────────────────────────────────
     FIREBASE_CREDENTIALS_PATH: str = "./firebase-credentials.json"

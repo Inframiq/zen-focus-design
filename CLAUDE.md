@@ -23,28 +23,36 @@ npx expo build          # EAS production build
 ```
 mobile/
 ├── app/                        # Expo Router pages (file-based routing)
-│   ├── (tabs)/                 # Bottom-tab screens
-│   │   ├── index.tsx           # Home / dashboard
-│   │   ├── focus.tsx           # Focus session
-│   │   ├── coach.tsx           # AI Monk coach
-│   │   ├── progress.tsx        # Progress & stats
-│   │   └── profile.tsx         # User profile
-│   ├── (auth)/login.tsx        # Auth screen
-│   ├── _layout.tsx             # Root layout
+│   ├── (tabs)/                 # Bottom-tab screens (Home, Focus, Coach, Habits, Progress, Profile)
+│   │   ├── _layout.tsx         # Tab navigator (6 tabs)
+│   │   ├── index.tsx           # Home / dashboard + distraction count
+│   │   ├── focus.tsx           # Focus session timer + extend/complete
+│   │   ├── coach.tsx           # AI Monk coach (persistent chat history)
+│   │   ├── habits.tsx          # Habit tracker (CRUD, calendar sync, nudge notifications)
+│   │   ├── progress.tsx        # Stats cards + 7-day habit history grid
+│   │   └── profile.tsx         # Discipline mode + account link + sign out
+│   ├── (auth)/
+│   │   ├── login.tsx           # Sign in / sign up + forgot password link
+│   │   └── forgot-password.tsx # Password reset via Supabase email
+│   ├── _layout.tsx             # Root layout (auth guard, onboarding check, notification tap handler)
+│   ├── account.tsx             # Account settings (edit name, change password, delete account)
 │   ├── lock.tsx                # Focus Lock screen
 │   ├── monk-gate.tsx           # Monk Gate overlay
+│   ├── onboarding.tsx          # 4-step onboarding wizard (age, occupation, work hours, focus goal)
 │   └── reflection.tsx          # Daily reflection
 ├── src/
 │   ├── components/             # Shared React Native components
+│   │   └── AppStateGuard.tsx
 │   ├── hooks/                  # Custom hooks (use-focus-lock, use-countdown, use-app-state)
 │   └── lib/                    # Core logic
 │       ├── api.ts              # Fetch wrapper (Bearer auth, EXPO_PUBLIC_API_URL)
 │       ├── native-lock.ts      # Bridge to Android/iOS native modules
-│       ├── auth-context.tsx    # Supabase auth
+│       ├── auth-context.tsx    # Supabase auth (session, user, signOut)
 │       ├── discipline-context.tsx
 │       ├── background-tasks.ts
 │       ├── notifications.ts
-│       └── storage.ts
+│       ├── storage.ts          # AsyncStorage wrapper + STORAGE_KEYS
+│       └── habits-storage.ts   # Habit state, daily reset, history snapshot, nudge scheduling
 ├── android/app/src/main/java/com/zenfocus/
 │   ├── ZenFocusAccessibilityService.java   # Detects foreground app changes; counts social media opens
 │   ├── AccessibilityServiceModule.java     # RN bridge: lock control, distraction count
@@ -88,6 +96,16 @@ Platform-agnostic TypeScript wrappers — always use these, never call `NativeMo
 - Storage keys: `distraction_count` (int) + `distraction_date` (yyyy-MM-dd string) in `SharedPreferences` (Android) / `UserDefaults(suiteName: "group.com.zenfocus.app")` (iOS).
 - The home screen reads this on mount and on every `AppState "active"` transition.
 
+## Habits System (`src/lib/habits-storage.ts`)
+
+- `Habit` type: `{ id, name, emoji, scheduledTime (HH:MM), nudgeBefore (10|15), duration (minutes), status, nudgeSent, answeredViaPopup, manualChangeUsed, calendarSync, calendarEventId, notificationId }`
+- Status lifecycle: `pending → active → asking → done | missed` — driven by 30s interval + AppState listener in `habits.tsx`
+- Daily reset: `loadHabits()` resets all statuses to `pending` on a new day
+- History: `saveHabits()` snapshots up to 30 days of `{ date → { habitId → done } }` in `HABITS_HISTORY`
+- Calendar sync: `expo-calendar` — creates/updates/deletes recurring daily events on the device calendar (works for both Apple Calendar and Google Calendar accounts synced to the device, no OAuth required)
+- Nudge notifications: `scheduleHabitNudge()` schedules a daily `CALENDAR` trigger notification `nudgeBefore` minutes before `scheduledTime`
+- Storage keys: `HABITS` (`zen_habits_v1`), `HABITS_HISTORY` (`zen_habits_history_v1`)
+
 ## Backend API
 
 Base URL: `process.env.EXPO_PUBLIC_API_URL` (default `http://localhost:8001`)
@@ -98,13 +116,33 @@ Key endpoints:
 - `DELETE /focus/lock/active` — unlock early `{ reason }`
 - `POST /focus/lock/validate-unlock` — AI coach evaluates unlock reason
 - `GET /focus/lock/history` — lock history
+- `POST /focus/sessions` — log completed focus session `{ duration_minutes }`
 - `POST /usage/report` — report screen time (platform, apps, window_minutes)
 - `GET /ai/nudge?app=&minutes=&count=` — AI nudge message
+- `GET /progress/stats` — `{ total_focus_minutes, streak_days, sessions_completed, locks_set }`
+- `PUT /users/me` — update profile `{ full_name, age, gender, occupation, work_start_time, work_end_time, daily_focus_goal, onboarding_complete }`
+- `DELETE /users/me` — delete account
+
+## Onboarding
+
+- `onboarding.tsx` — 4-step wizard shown once after first sign-up
+- Steps: About You (age + gender), Occupation, Work Hours (time pickers), Daily Focus Goal (1–6h grid)
+- Completion saves `ONBOARDING_DONE = true` to AsyncStorage and calls `PUT /users/me`
+- `_layout.tsx` checks `ONBOARDING_DONE` after auth and redirects to `/onboarding` if not set
+
+## Storage Keys (`src/lib/storage.ts` → `STORAGE_KEYS`)
+
+| Key | Purpose |
+|-----|---------|
+| `ONBOARDING_DONE` | Boolean — onboarding completed |
+| `HABITS` | `zen_habits_v1` — current habits state |
+| `HABITS_HISTORY` | `zen_habits_history_v1` — 30-day completion history |
+| `COACH_HISTORY` | `zen_coach_history` — last 60 AI coach messages |
 
 ## Design System
 
-- **Fonts:** DM Serif Display (headings), DM Sans (body) — loaded via `@expo-google-fonts`
-- **Colors:** Dark theme — `#0F0F1A` background, `#1E1F35` card, `#2A2B45` border, `#6B6B8A` muted text, `#E8A838` accent/gold
+- **Fonts:** DM Serif Display (headings), DM Sans (body) — `@expo-google-fonts/dm-serif-display`, `@expo-google-fonts/dm-sans`
+- **Colors:** Dark theme — `#0F0F1A` bg, `#1E1F35` card, `#2A2B45` border, `#6B6B8A` muted, `#5B5BD6` primary indigo, `#E8A838` accent/gold
 - **Styling:** NativeWind (Tailwind for React Native) — use `className` props
 - **Animations:** React Native Reanimated / Moti
 
@@ -114,6 +152,8 @@ Key endpoints:
 - All new shared components go in `mobile/src/components/`
 - Use `src/lib/native-lock.ts` for all native module calls — never `NativeModules` directly
 - Use `src/lib/api.ts` for all backend calls
+- Use `src/lib/habits-storage.ts` for all habit persistence — never access `HABITS`/`HABITS_HISTORY` keys directly
 - Shared UserDefaults suite name for iOS cross-extension state: `group.com.zenfocus.app`
 - Android SharedPreferences name: `ZenFocusPrefs`
 - Never add web-only APIs (`localStorage`, `window`, `document`, browser `fetch` polyfills, etc.)
+- Delete account uses a custom in-app `Modal` confirmation — never `window.confirm` or `Alert.alert` for destructive actions

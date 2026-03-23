@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   View,
   Text,
@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth-context";
 import { apiFetch } from "@/lib/api";
+import { storage, STORAGE_KEYS } from "@/lib/storage";
 
 interface Message {
   id: string;
@@ -26,19 +27,37 @@ const STARTERS = [
   "I need motivation",
 ];
 
+const INITIAL_MESSAGE: Message = {
+  id: "0",
+  role: "assistant",
+  content: "Namaste. I am your AI monk coach. How can I guide you toward clarity and focus today?",
+};
+
 export default function CoachScreen() {
   const { session } = useAuth();
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: "0",
-      role: "assistant",
-      content:
-        "Namaste. I am your AI monk coach. How can I guide you toward clarity and focus today?",
-    },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([INITIAL_MESSAGE]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const flatListRef = useRef<FlatList>(null);
+
+  // Load persisted history on mount
+  useEffect(() => {
+    storage.get<Message[]>(STORAGE_KEYS.COACH_HISTORY).then((saved) => {
+      if (saved && saved.length > 0) setMessages(saved);
+    });
+  }, []);
+
+  // Persist history whenever messages change (skip initial single-message state)
+  useEffect(() => {
+    if (messages.length > 1) {
+      storage.set(STORAGE_KEYS.COACH_HISTORY, messages.slice(-60));
+    }
+  }, [messages]);
+
+  const clearHistory = () => {
+    storage.remove(STORAGE_KEYS.COACH_HISTORY);
+    setMessages([INITIAL_MESSAGE]);
+  };
 
   const send = async (text: string) => {
     if (!text.trim() || loading || !session?.access_token) return;
@@ -96,19 +115,28 @@ export default function CoachScreen() {
         keyboardVerticalOffset={0}
       >
         {/* Header */}
-        <View className="px-5 pt-4 pb-3 border-b border-[#2A2B45]">
-          <Text
-            className="text-[#6B6B8A] text-xs uppercase tracking-widest mb-0.5"
-            style={{ fontFamily: "DMSans_500Medium" }}
-          >
-            Monk Mode
-          </Text>
-          <Text
-            className="text-white text-2xl"
-            style={{ fontFamily: "DMSerifDisplay_400Regular" }}
-          >
-            AI Coach
-          </Text>
+        <View className="px-5 pt-4 pb-3 border-b border-[#2A2B45] flex-row items-end justify-between">
+          <View>
+            <Text
+              className="text-[#6B6B8A] text-xs uppercase tracking-widest mb-0.5"
+              style={{ fontFamily: "DMSans_500Medium" }}
+            >
+              Monk Mode
+            </Text>
+            <Text
+              className="text-white text-2xl"
+              style={{ fontFamily: "DMSerifDisplay_400Regular" }}
+            >
+              AI Coach
+            </Text>
+          </View>
+          {messages.length > 1 && (
+            <TouchableOpacity onPress={clearHistory} className="pb-1">
+              <Text className="text-[#6B6B8A] text-xs" style={{ fontFamily: "DMSans_400Regular" }}>
+                Clear
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Messages */}

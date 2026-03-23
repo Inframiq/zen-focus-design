@@ -23,8 +23,9 @@ const LOCK_DURATIONS = [
 ];
 
 export default function NudgeBanner() {
-  const { currentNudge, nudgeCount, activeApp, dismissNudge, stopTracking } =
+  const { currentNudge, nudgeCount, activeApps, dismissNudge, stopTracking } =
     useScreenTime();
+  const activeAppLabel = activeApps.length === 1 ? activeApps[0] : `${activeApps.length} apps`;
   const { createLock } = useFocusLock();
 
   const [pickingDuration, setPickingDuration] = useState(false);
@@ -43,8 +44,8 @@ export default function NudgeBanner() {
 
   const handleLockConfirm = async (minutes: number) => {
     setLocking(true);
-    const appId = APP_IDS[activeApp] ?? activeApp.toLowerCase();
-    await createLock([appId], minutes);
+    const appIds = activeApps.map((a) => APP_IDS[a] ?? a.toLowerCase());
+    await createLock(appIds, minutes);
     setLocking(false);
     setLocked(true);
     stopTracking();
@@ -118,7 +119,7 @@ export default function NudgeBanner() {
                 >
                   <Check className="w-4 h-4 text-white" />
                   <p className="text-sm font-body font-semibold text-white">
-                    {activeApp} locked. Well done.
+                    {activeAppLabel} locked. Well done.
                   </p>
                 </motion.div>
               ) : pickingDuration ? (
@@ -129,7 +130,7 @@ export default function NudgeBanner() {
                     animate={{ opacity: 1, y: 0 }}
                   >
                     <p className="text-xs font-body text-white/70 mb-2.5">
-                      Lock {activeApp} for how long?
+                      Lock {activeAppLabel} for how long?
                     </p>
                     <div className="grid grid-cols-2 gap-2 mb-3">
                       {LOCK_DURATIONS.map((d) => (
@@ -180,7 +181,7 @@ export default function NudgeBanner() {
                         }}
                       >
                         <Lock className="w-3 h-3" />
-                        Lock {activeApp}
+                        Lock {activeAppLabel}
                       </motion.button>
                     )}
                     <motion.button

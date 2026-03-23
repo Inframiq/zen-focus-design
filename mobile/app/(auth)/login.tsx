@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useRouter } from "expo-router";
 import {
   View,
   Text,
@@ -13,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { supabase } from "@/lib/supabase";
 
 export default function LoginScreen() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSignUp, setIsSignUp] = useState(false);
@@ -116,6 +118,17 @@ export default function LoginScreen() {
                   : "No account? Sign up"}
               </Text>
             </TouchableOpacity>
+
+            {!isSignUp && (
+              <TouchableOpacity
+                onPress={() => router.push("/(auth)/forgot-password")}
+                className="py-2 items-center"
+              >
+                <Text className="text-[#6B6B8A] text-xs" style={{ fontFamily: "DMSans_400Regular" }}>
+                  Forgot password?
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

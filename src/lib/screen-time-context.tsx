@@ -35,12 +35,6 @@ export function readDistractionCount(): number {
   } catch { return 0; }
 }
 
-/**
- * Build an escalating schedule based on discipline mode.
- * - gentle:   decay 70%, floor 3 min — slow and patient
- * - balanced: decay 62%, floor 2 min — standard
- * - strict:   decay 50%, floor 1 min — aggressive
- */
 function buildIntervals(initialMins: number, mode: DisciplineMode): number[] {
   const { decay, floorMins } = DISCIPLINE_CONFIG[mode];
   const result: number[] = [];
@@ -49,7 +43,6 @@ function buildIntervals(initialMins: number, mode: DisciplineMode): number[] {
     result.push(cur * 60);
     cur = Math.max(floorMins, Math.round(cur * decay));
   }
-  // Keep repeating at floor indefinitely
   for (let i = 0; i < 14; i++) result.push(floorMins * 60);
   return result;
 }
@@ -62,13 +55,13 @@ export interface Nudge {
 
 interface ScreenTimeState {
   isTracking: boolean;
-  activeApp: string;
+  activeApps: string[];
   elapsedSeconds: number;
   nudgeCount: number;
-  intervals: number[]; // seconds, for display
+  intervals: number[];
   currentNudge: Nudge | null;
   notifPermission: NotificationPermission;
-  startTracking: (appName: string, initialNudgeMins: number) => void;
+  startTracking: (apps: string[], initialNudgeMins: number) => void;
   stopTracking: () => void;
   dismissNudge: () => void;
 }
@@ -82,7 +75,7 @@ export function ScreenTimeProvider({ children }: { children: ReactNode }) {
   disciplineModeRef.current = disciplineMode;
 
   const [isTracking, setIsTracking] = useState(false);
-  const [activeApp, setActiveApp] = useState("social media");
+  const [activeApps, setActiveApps] = useState<string[]>([]);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [nudgeCount, setNudgeCount] = useState(0);
@@ -96,9 +89,8 @@ export function ScreenTimeProvider({ children }: { children: ReactNode }) {
   const nudgeCountRef = useRef(0);
   const intervalsRef = useRef<number[]>(intervals);
   const startedAtRef = useRef<number | null>(null);
-  const activeAppRef = useRef("social media");
+  const activeAppsRef = useRef<string[]>([]);
 
-  // Request notification permission on mount
   useEffect(() => {
     if ("Notification" in window) {
       setNotifPermission(Notification.permission);
@@ -110,17 +102,16 @@ export function ScreenTimeProvider({ children }: { children: ReactNode }) {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (!saved) return;
     try {
-      const { startedAt: sa, appName, nudgeCount: nc, initialNudgeMins } =
-        JSON.parse(saved);
+      const { startedAt: sa, apps, nudgeCount: nc, initialNudgeMins } = JSON.parse(saved);
       if (sa && Date.now() - sa < 6 * 60 * 60 * 1000) {
         const ivs = buildIntervals(initialNudgeMins ?? 20, disciplineModeRef.current);
         intervalsRef.current = ivs;
         startedAtRef.current = sa;
-        activeAppRef.current = appName ?? "social media";
+        activeAppsRef.current = apps ?? [];
         nudgeCountRef.current = nc ?? 0;
         setIntervals(ivs);
         setStartedAt(sa);
-        setActiveApp(appName ?? "social media");
+        setActiveApps(apps ?? []);
         setNudgeCount(nc ?? 0);
         setIsTracking(true);
       } else {
@@ -131,17 +122,13 @@ export function ScreenTimeProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const scheduleNext = useCallback(
-    (afterCount: number) => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      const ivs = intervalsRef.current;
-      const nextSecs = ivs[Math.min(afterCount, ivs.length - 1)];
-      timerRef.current = setTimeout(fireNudge, nextSecs * 1000); // eslint-disable-line
-    },
-    [] // fireNudge defined below — will be stable via ref trick
-  );
+  const scheduleNext = useCallback((afterCount: number) => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    const ivs = intervalsRef.current;
+    const nextSecs = ivs[Math.min(afterCount, ivs.length - 1)];
+    timerRef.current = setTimeout(fireNudge, nextSecs * 1000); // eslint-disable-line
+  }, []);
 
-  // Use a ref so fireNudge can always call scheduleNext without stale closures
   const scheduleNextRef = useRef(scheduleNext);
   scheduleNextRef.current = scheduleNext;
 
@@ -156,21 +143,17 @@ export function ScreenTimeProvider({ children }: { children: ReactNode }) {
     const elapsedMins = startedAtRef.current
       ? Math.floor((Date.now() - startedAtRef.current) / 60000)
       : 0;
-    const app = activeAppRef.current;
+    const apps = activeAppsRef.current;
+    const appLabel = apps.length === 1 ? apps[0] : `${apps[0]} & ${apps.length - 1} more`;
 
-    // Persist updated count
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const obj = JSON.parse(saved);
-        localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({ ...obj, nudgeCount: count })
-        );
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...obj, nudgeCount: count }));
       }
     } catch {}
 
-    // Fetch AI nudge message
     let nudge: Nudge = {
       message: "You've been scrolling for a while. Is this time well spent?",
       suggest_lock: count >= 2,
@@ -178,16 +161,15 @@ export function ScreenTimeProvider({ children }: { children: ReactNode }) {
     };
     try {
       const r = await fetch(
-        `${API_URL}/ai/nudge?app=${encodeURIComponent(app)}&minutes=${elapsedMins}&count=${count}`,
+        `${API_URL}/ai/nudge?app=${encodeURIComponent(apps.join(", "))}&minutes=${elapsedMins}&count=${count}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (r.ok) nudge = await r.json();
     } catch {}
 
-    // Web Notification (background)
     if ("Notification" in window && Notification.permission === "granted") {
       const body = nudge.suggest_lock
-        ? `${nudge.message} — Want to lock ${app}?`
+        ? `${nudge.message} — Want to lock ${appLabel}?`
         : nudge.message;
       const notif = new Notification("Zen Focus · Screen Guard", {
         body,
@@ -198,17 +180,13 @@ export function ScreenTimeProvider({ children }: { children: ReactNode }) {
       notif.onclick = () => { window.focus(); notif.close(); };
     }
 
-    // In-app banner
     setCurrentNudge(nudge);
-
-    // Schedule next
     scheduleNextRef.current(count);
   }, [session]);
 
   const fireNudgeRef = useRef(fireNudge);
   fireNudgeRef.current = fireNudge;
 
-  // Elapsed ticker
   useEffect(() => {
     if (isTracking && startedAt) {
       elapsedRef.current = setInterval(() => {
@@ -218,7 +196,6 @@ export function ScreenTimeProvider({ children }: { children: ReactNode }) {
     return () => { if (elapsedRef.current) clearInterval(elapsedRef.current); };
   }, [isTracking, startedAt]);
 
-  // First nudge timer on tracking start
   useEffect(() => {
     if (isTracking && startedAt) {
       const alreadyElapsed = Math.floor((Date.now() - startedAt) / 1000);
@@ -229,45 +206,42 @@ export function ScreenTimeProvider({ children }: { children: ReactNode }) {
     return () => { if (timerRef.current) clearTimeout(timerRef.current); };
   }, [isTracking, startedAt]);
 
-  const startTracking = useCallback(
-    (appName: string, initialNudgeMins: number) => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      if (elapsedRef.current) clearInterval(elapsedRef.current);
+  const startTracking = useCallback((apps: string[], initialNudgeMins: number) => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    if (elapsedRef.current) clearInterval(elapsedRef.current);
 
-      const ivs = buildIntervals(initialNudgeMins, disciplineModeRef.current);
-      const now = Date.now();
+    const ivs = buildIntervals(initialNudgeMins, disciplineModeRef.current);
+    const now = Date.now();
 
-      intervalsRef.current = ivs;
-      startedAtRef.current = now;
-      activeAppRef.current = appName;
-      nudgeCountRef.current = 0;
+    intervalsRef.current = ivs;
+    startedAtRef.current = now;
+    activeAppsRef.current = apps;
+    nudgeCountRef.current = 0;
 
-      setIntervals(ivs);
-      setNudgeCount(0);
-      setCurrentNudge(null);
-      setStartedAt(now);
-      setActiveApp(appName);
-      setElapsedSeconds(0);
-      setIsTracking(true);
+    setIntervals(ivs);
+    setNudgeCount(0);
+    setCurrentNudge(null);
+    setStartedAt(now);
+    setActiveApps(apps);
+    setElapsedSeconds(0);
+    setIsTracking(true);
 
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ startedAt: now, appName, nudgeCount: 0, initialNudgeMins })
-      );
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ startedAt: now, apps, nudgeCount: 0, initialNudgeMins })
+    );
 
-      if ("Notification" in window && Notification.permission === "default") {
-        Notification.requestPermission().then((p) => setNotifPermission(p));
-      }
-    },
-    []
-  );
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission().then((p) => setNotifPermission(p));
+    }
+  }, []);
 
   const stopTracking = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
     if (elapsedRef.current) clearInterval(elapsedRef.current);
     nudgeCountRef.current = 0;
     startedAtRef.current = null;
-    activeAppRef.current = "social media";
+    activeAppsRef.current = [];
     setIsTracking(false);
     setStartedAt(null);
     setElapsedSeconds(0);
@@ -282,7 +256,7 @@ export function ScreenTimeProvider({ children }: { children: ReactNode }) {
     <ScreenTimeContext.Provider
       value={{
         isTracking,
-        activeApp,
+        activeApps,
         elapsedSeconds,
         nudgeCount,
         intervals,

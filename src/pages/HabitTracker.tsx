@@ -1,10 +1,19 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Plus, Bell, Clock, Check, Pencil, Trash2, X, Timer, ChevronDown, Play,
+  Plus, Bell, Clock, Check, Pencil, Trash2, X, Timer, ChevronDown, CalendarDays,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import {
+  type CalendarProvider,
+  addToAppleCalendar,
+  removeFromAppleCalendar,
+  updateAppleCalendarEvent,
+  createGoogleCalendarEvent,
+  updateGoogleCalendarEvent,
+  deleteGoogleCalendarEvent,
+} from "@/lib/calendar-sync";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -22,6 +31,8 @@ interface Habit {
   nudgeSent: boolean;
   answeredViaPopup: boolean;  // locked after popup answer
   manualChangeUsed: boolean;  // one manual override per day used
+  calendarSync?: CalendarProvider;
+  calendarUid?: string;           // ICS UID for Apple Calendar cancel
   // legacy compat
   completed?: boolean;
   completionAsked?: boolean;
@@ -123,12 +134,13 @@ const EMOJIS = ["📚", "🏋️", "🧘", "✍️", "🎯", "💧", "🌅", "�
 interface FormState {
   name: string; emoji: string; scheduledTime: string;
   nudgeBefore: 10 | 15; duration: number;
+  calendarSync: CalendarProvider;
 }
 
-const blankForm = (): FormState => ({ name: "", emoji: "📚", scheduledTime: "08:00", nudgeBefore: 10, duration: 20 });
+const blankForm = (): FormState => ({ name: "", emoji: "📚", scheduledTime: "08:00", nudgeBefore: 10, duration: 20, calendarSync: "none" });
 
 function habitToForm(h: Habit): FormState {
-  return { name: h.name, emoji: h.emoji, scheduledTime: h.scheduledTime, nudgeBefore: h.nudgeBefore, duration: h.duration };
+  return { name: h.name, emoji: h.emoji, scheduledTime: h.scheduledTime, nudgeBefore: h.nudgeBefore, duration: h.duration, calendarSync: h.calendarSync ?? "none" };
 }
 
 interface HabitFormProps { initial?: Habit; onSave: (f: FormState) => void; onCancel: () => void; }
@@ -354,6 +366,51 @@ const HabitForm = ({ initial, onSave, onCancel }: HabitFormProps) => {
             <div className="flex justify-between mt-1 px-0.5" style={{ fontSize: 10, color: TEXT_M, fontFamily: "DM Sans, sans-serif" }}>
               <span>1 min</span><span>1 hour</span><span>2 hours</span>
             </div>
+          </div>
+
+          {/* Calendar Sync */}
+          <div className="mt-6">
+            <div className="flex items-center gap-2 mb-2">
+              <CalendarDays style={{ width: 12, height: 12, color: TEXT_M }} />
+              <p className="font-body font-semibold" style={{ fontSize: 10, letterSpacing: "0.13em", textTransform: "uppercase", color: TEXT_M }}>
+                Sync to Calendar
+              </p>
+            </div>
+            <div className="flex gap-2">
+              {(["none", "apple", "google"] as const).map((opt) => {
+                const active = form.calendarSync === opt;
+                const label = opt === "none" ? "None" : opt === "apple" ? "🍎 Apple" : "🗓 Google";
+                return (
+                  <motion.button
+                    key={opt}
+                    whileTap={{ scale: 0.96 }}
+                    onClick={() => set("calendarSync", opt)}
+                    className="flex-1 font-body font-semibold"
+                    style={{
+                      height: 44, borderRadius: 14, fontSize: 12,
+                      color: active ? "#fff" : TEXT_B,
+                      transition: "all 0.18s ease",
+                      ...(active ? accentRaised : raised),
+                    }}
+                  >
+                    {label}
+                  </motion.button>
+                );
+              })}
+            </div>
+            <AnimatePresence>
+              {form.calendarSync !== "none" && (
+                <motion.p
+                  initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
+                  className="font-body overflow-hidden"
+                  style={{ fontSize: 11, color: TEXT_M, lineHeight: 1.5, marginTop: 8 }}
+                >
+                  {form.calendarSync === "apple"
+                    ? "An .ics file will download — open it to import into Apple Calendar. Deleting the habit downloads a cancel file to remove the event."
+                    : "Google Calendar will open in a new tab with the event pre-filled as a daily recurring event. To delete, remove it manually from Google Calendar."}
+                </motion.p>
+              )}
+            </AnimatePresence>
           </div>
 
         </div>{/* end scrollable */}
@@ -705,6 +762,12 @@ const HabitTracker = () => {
   const [showForm, setShowForm] = useState(false);
   const [editTarget, setEditTarget] = useState<Habit | null>(null);
   const [showPraise, setShowPraise] = useState(false);
+  const [calToast, setCalToast] = useState<string | null>(null);
+
+  const showCalToast = (msg: string) => {
+    setCalToast(msg);
+    setTimeout(() => setCalToast(null), 4000);
+  };
 
   const { habits } = state;
   const completedCount = habits.filter((h) => h.status === "done").length;
@@ -745,38 +808,131 @@ const HabitTracker = () => {
     });
   };
 
-  const addHabit = (form: FormState) => {
+  const addHabit = async (form: FormState) => {
+    const habitId = crypto.randomUUID();
+    const appleUid = form.calendarSync === "apple" ? (crypto.randomUUID() + "@zenfocus.app") : undefined;
+
     const h: Habit = {
-      id: crypto.randomUUID(), name: form.name.trim(), emoji: form.emoji,
+      id: habitId, name: form.name.trim(), emoji: form.emoji,
       scheduledTime: form.scheduledTime, nudgeBefore: form.nudgeBefore,
       duration: form.duration, status: "pending", nudgeSent: false,
       answeredViaPopup: false, manualChangeUsed: false,
+      calendarSync: form.calendarSync !== "none" ? form.calendarSync : undefined,
+      calendarUid: appleUid,
     };
+
     setState((prev) => ({ ...prev, habits: [...prev.habits, h].slice(0, 4) }));
     setShowForm(false);
+
+    if (form.calendarSync === "apple" && appleUid) {
+      addToAppleCalendar(appleUid, h.name, h.emoji, h.scheduledTime, h.duration, h.nudgeBefore);
+      showCalToast("📅 .ics downloaded — open it to add to Apple Calendar");
+    } else if (form.calendarSync === "google") {
+      try {
+        const eventId = await createGoogleCalendarEvent(h.name, h.emoji, h.scheduledTime, h.duration, h.nudgeBefore);
+        setState((prev) => ({
+          ...prev,
+          habits: prev.habits.map((hab) => hab.id === habitId ? { ...hab, calendarUid: eventId } : hab),
+        }));
+        showCalToast("🗓 Added to Google Calendar");
+      } catch {
+        showCalToast("❌ Could not sync to Google Calendar — check your Google account access");
+      }
+    }
   };
 
-  const updateHabit = (form: FormState) => {
+  const updateHabit = async (form: FormState) => {
     if (!editTarget) return;
+
+    const appleUid = form.calendarSync === "apple"
+      ? (editTarget.calendarUid ?? crypto.randomUUID() + "@zenfocus.app")
+      : undefined;
+
     setState((prev) => ({
       ...prev,
       habits: prev.habits.map((h) =>
         h.id === editTarget.id
-          ? { ...h, name: form.name.trim(), emoji: form.emoji, scheduledTime: form.scheduledTime, nudgeBefore: form.nudgeBefore, duration: form.duration }
+          ? {
+              ...h, name: form.name.trim(), emoji: form.emoji,
+              scheduledTime: form.scheduledTime, nudgeBefore: form.nudgeBefore,
+              duration: form.duration,
+              calendarSync: form.calendarSync !== "none" ? form.calendarSync : undefined,
+              calendarUid: appleUid,
+            }
           : h
       ),
     }));
     setEditTarget(null);
+
+    if (form.calendarSync === "apple" && appleUid) {
+      updateAppleCalendarEvent(appleUid, form.name.trim(), form.emoji, form.scheduledTime, form.duration, form.nudgeBefore);
+      showCalToast("📅 .ics downloaded — open it to update Apple Calendar");
+    } else if (form.calendarSync === "google") {
+      try {
+        if (editTarget.calendarUid) {
+          await updateGoogleCalendarEvent(editTarget.calendarUid, form.name.trim(), form.emoji, form.scheduledTime, form.duration, form.nudgeBefore);
+        } else {
+          // No event yet (e.g. provider just switched to google) — create one
+          const eventId = await createGoogleCalendarEvent(form.name.trim(), form.emoji, form.scheduledTime, form.duration, form.nudgeBefore);
+          setState((prev) => ({
+            ...prev,
+            habits: prev.habits.map((h) => h.id === editTarget.id ? { ...h, calendarUid: eventId } : h),
+          }));
+        }
+        showCalToast("🗓 Google Calendar updated");
+      } catch {
+        showCalToast("❌ Could not update Google Calendar");
+      }
+    }
   };
 
-  const deleteHabit = (id: string) => {
+  const deleteHabit = async (id: string) => {
+    const habit = state.habits.find((h) => h.id === id);
     setState((prev) => ({ ...prev, habits: prev.habits.filter((h) => h.id !== id) }));
+
+    if (!habit) return;
+    if (habit.calendarSync === "apple" && habit.calendarUid) {
+      removeFromAppleCalendar(habit.calendarUid, habit.name, habit.scheduledTime, habit.duration);
+      showCalToast("📅 Cancel .ics downloaded — open it to remove from Apple Calendar");
+    } else if (habit.calendarSync === "google" && habit.calendarUid) {
+      try {
+        await deleteGoogleCalendarEvent(habit.calendarUid);
+        showCalToast("🗓 Removed from Google Calendar");
+      } catch {
+        showCalToast("❌ Could not remove from Google Calendar");
+      }
+    }
   };
 
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
     <div className="min-h-screen max-w-md mx-auto pb-28" style={{ background: "hsl(var(--background))" }}>
+
+      {/* Calendar toast */}
+      <AnimatePresence>
+        {calToast && (
+          <motion.div
+            initial={{ opacity: 0, y: -16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -16 }}
+            className="fixed top-4 left-0 right-0 z-[70] flex justify-center px-5 pointer-events-none"
+          >
+            <div
+              className="flex items-center gap-2 font-body text-sm font-medium px-4 py-3 rounded-2xl shadow-lg"
+              style={{
+                background: "linear-gradient(135deg, #1a1f3c, #2d3260)",
+                color: "#e8eaff",
+                border: "1px solid rgba(99,102,241,0.3)",
+                maxWidth: 360,
+              }}
+            >
+              {calToast}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Header */}
       <div className="px-6 pt-10 pb-4">
         <div className="flex items-start justify-between">

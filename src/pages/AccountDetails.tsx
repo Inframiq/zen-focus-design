@@ -199,7 +199,6 @@ const AccountDetails = () => {
   };
 
   const deleteAccount = async () => {
-    if (!window.confirm("Are you sure you want to delete your account? This cannot be undone.")) return;
     const token = session?.access_token;
     if (token) {
       try {
@@ -222,6 +221,7 @@ const AccountDetails = () => {
     navigate("/auth");
   };
 
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [passwordError, setPasswordError] = useState("");
 
   const savePassword = async () => {
@@ -644,7 +644,7 @@ const AccountDetails = () => {
         {/* ── Danger zone ── */}
         <motion.div {...fadeUp(0.22)}>
           <button
-            onClick={deleteAccount}
+            onClick={() => setShowDeleteConfirm(true)}
             className="w-full text-center text-sm text-muted-foreground font-body py-2 active:text-red-500 transition-colors"
           >
             Delete Account
@@ -652,6 +652,52 @@ const AccountDetails = () => {
         </motion.div>
 
       </div>
+
+      {/* ── Delete confirmation modal ── */}
+      <AnimatePresence>
+        {showDeleteConfirm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm px-4 pb-8"
+            onClick={() => setShowDeleteConfirm(false)}
+          >
+            <motion.div
+              initial={{ y: 40, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 40, opacity: 0 }}
+              transition={{ type: "spring", damping: 24, stiffness: 260 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm rounded-3xl bg-card border border-border shadow-elevated p-6 space-y-4"
+            >
+              <div className="text-center space-y-2">
+                <div className="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center mx-auto">
+                  <Shield className="w-6 h-6 text-red-500" />
+                </div>
+                <h2 className="font-display text-lg text-foreground">Delete Account</h2>
+                <p className="text-sm text-muted-foreground font-body">
+                  Are you sure you want to delete your account? This cannot be undone and all your data will be permanently removed.
+                </p>
+              </div>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowDeleteConfirm(false)}
+                  className="flex-1 py-2.5 rounded-xl border border-border text-sm font-body font-medium text-foreground bg-muted/50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => { setShowDeleteConfirm(false); deleteAccount(); }}
+                  className="flex-1 py-2.5 rounded-xl text-sm font-body font-semibold text-white bg-red-500 transition-opacity active:opacity-80"
+                >
+                  Delete
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

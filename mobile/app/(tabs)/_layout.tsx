@@ -69,6 +69,14 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="habits"
+        options={{
+          tabBarIcon: ({ focused }) => (
+            <TabIcon focused={focused} emoji="✅" label="Habits" />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="progress"
         options={{
           tabBarIcon: ({ focused }) => (

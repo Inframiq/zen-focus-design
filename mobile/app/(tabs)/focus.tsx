@@ -7,6 +7,8 @@ import {
   Vibration,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "@/lib/auth-context";
+import { apiFetch } from "@/lib/api";
 
 const DURATIONS = [
   { label: "5 min", seconds: 300 },
@@ -21,10 +23,12 @@ const DURATIONS = [
 type SessionState = "idle" | "active" | "paused" | "done";
 
 export default function FocusScreen() {
+  const { session } = useAuth();
   const [selectedDuration, setSelectedDuration] = useState(1500);
   const [state, setState] = useState<SessionState>("idle");
   const [remaining, setRemaining] = useState(1500);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const startedAtRef = useRef<number>(0);
 
   useEffect(() => {
     if (state === "active") {
@@ -34,6 +38,14 @@ export default function FocusScreen() {
             clearInterval(intervalRef.current!);
             setState("done");
             Vibration.vibrate([0, 500, 200, 500]);
+            // Report session to backend
+            if (session?.access_token) {
+              const actualMins = Math.max(1, Math.round((Date.now() - startedAtRef.current) / 60000));
+              apiFetch("/focus/sessions", session.access_token, {
+                method: "POST",
+                body: JSON.stringify({ duration_minutes: actualMins }),
+              }).catch(() => {});
+            }
             return 0;
           }
           return r - 1;
@@ -46,8 +58,14 @@ export default function FocusScreen() {
   }, [state]);
 
   const start = () => {
+    startedAtRef.current = Date.now();
     setRemaining(selectedDuration);
     setState("active");
+  };
+
+  const extendFive = () => {
+    setRemaining((r) => r + 300);
+    setSelectedDuration((d) => d + 300);
   };
 
   const pause = () => setState("paused");
@@ -176,16 +194,28 @@ export default function FocusScreen() {
           )}
 
           {state === "active" && (
-            <TouchableOpacity
-              onPress={pause}
-              className="rounded-2xl py-4 items-center border border-[#2A2B45]"
-              style={{ backgroundColor: "#1E1F35" }}
-              activeOpacity={0.8}
-            >
-              <Text className="text-white font-semibold" style={{ fontFamily: "DMSans_600SemiBold" }}>
-                Pause
-              </Text>
-            </TouchableOpacity>
+            <View className="gap-3">
+              <TouchableOpacity
+                onPress={pause}
+                className="rounded-2xl py-4 items-center border border-[#2A2B45]"
+                style={{ backgroundColor: "#1E1F35" }}
+                activeOpacity={0.8}
+              >
+                <Text className="text-white font-semibold" style={{ fontFamily: "DMSans_600SemiBold" }}>
+                  Pause
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={extendFive}
+                className="rounded-2xl py-3 items-center border border-[#2A2B45]"
+                style={{ backgroundColor: "#16172A" }}
+                activeOpacity={0.7}
+              >
+                <Text className="text-[#6B6B8A] text-sm" style={{ fontFamily: "DMSans_500Medium" }}>
+                  + 5 min
+                </Text>
+              </TouchableOpacity>
+            </View>
           )}
 
           {state === "paused" && (

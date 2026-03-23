@@ -27,4 +27,7 @@ export const STORAGE_KEYS = {
   DISCIPLINE: "zen_discipline",
   ONBOARDING_DONE: "zen_onboarding_done",
   PROFILE: "zen_profile",
+  HABITS: "zen_habits_v1",
+  HABITS_HISTORY: "zen_habits_history_v1",
+  COACH_HISTORY: "zen_coach_history",
 };

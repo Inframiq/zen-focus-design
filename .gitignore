@@ -12,12 +12,28 @@ dist
 dist-ssr
 *.local
 
-# Environment variables (NEVER commit!)
+# Environment variables — NEVER commit these
 .env
 .env.local
 .env.*.local
+**/.env
+**/.env.local
+**/.env.production
+**/.env.staging
 backend/.env
 backend/.env.test
+mobile/.env
+mobile/.env.local
+
+# Credentials & secrets
+firebase-credentials.json
+**/firebase-credentials*.json
+**/*-credentials.json
+**/*-service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
 
 # Editor directories and files
 .vscode/*
