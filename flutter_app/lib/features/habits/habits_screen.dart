@@ -173,7 +173,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen>
                             height: 56,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: AppColors.accent.withOpacity(0.2),
+                              color: AppColors.accent.withValues(alpha: 0.2),
                             ),
                             child: const Center(
                               child: Text(
@@ -232,17 +232,17 @@ class _HabitCard extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: habit.completed
-              ? AppColors.primary.withOpacity(0.05)
+              ? AppColors.primary.withValues(alpha: 0.05)
               : AppColors.card,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: habit.completed
-                ? AppColors.primary.withOpacity(0.2)
+                ? AppColors.primary.withValues(alpha: 0.2)
                 : AppColors.border,
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF2D3570).withOpacity(0.05),
+              color: const Color(0xFF2D3570).withValues(alpha: 0.05),
               blurRadius: 12,
               offset: const Offset(0, 3),
             ),
@@ -309,7 +309,7 @@ class _HabitCard extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.accent.withOpacity(0.15),
+                  color: AppColors.accent.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(

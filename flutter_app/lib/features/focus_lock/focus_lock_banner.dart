@@ -103,7 +103,7 @@ class _FocusLockBannerState extends State<FocusLockBanner> {
         ),
         borderRadius: BorderRadius.circular(18),
         boxShadow: [BoxShadow(
-          color: const Color(0xFF2D3570).withOpacity(0.3),
+          color: const Color(0xFF2D3570).withValues(alpha: 0.3),
           blurRadius: 12, offset: const Offset(0, 4),
         )],
       ),
@@ -112,7 +112,7 @@ class _FocusLockBannerState extends State<FocusLockBanner> {
         Container(
           width: 36, height: 36,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.12),
+            color: Colors.white.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(10),
           ),
           child: const Icon(Icons.lock_rounded, size: 16, color: Colors.white),

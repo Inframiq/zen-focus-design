@@ -16,8 +16,6 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen>
     with SingleTickerProviderStateMixin {
   // Personal info
   bool _editingPersonal = false;
-  bool _loadingProfile  = true;
-  bool _savingProfile   = false;
 
   late TextEditingController _nameCtrl;
   late TextEditingController _emailCtrl;
@@ -35,7 +33,6 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen>
   final _currentPassCtrl = TextEditingController();
   final _newPassCtrl     = TextEditingController();
   final _confirmPassCtrl = TextEditingController();
-  bool _passwordSaved = false;
 
   late final AnimationController _animController;
 
@@ -68,10 +65,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen>
         _workStart = data['work_start_time'] as String? ?? '09:00';
         _workEnd   = data['work_end_time']   as String? ?? '17:00';
         _focusGoal = data['daily_focus_goal'] != null ? '${data['daily_focus_goal']}' : '2';
-        _loadingProfile = false;
       });
-    } else {
-      setState(() => _loadingProfile = false);
     }
   }
 
@@ -103,7 +97,6 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen>
   }
 
   Future<void> _savePersonal() async {
-    setState(() => _savingProfile = true);
     await ApiService.updateUser({
       'display_name': _nameCtrl.text.trim(),
       if (_ageCtrl.text.isNotEmpty) 'age': int.tryParse(_ageCtrl.text),
@@ -113,7 +106,6 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen>
       'work_end_time': _workEnd,
       if (_focusGoal.isNotEmpty) 'daily_focus_goal': int.tryParse(_focusGoal),
     });
-    setState(() => _savingProfile = false);
     if (mounted) {
       ref.read(authProvider.notifier).loadUser();
       setState(() => _editingPersonal = false);
@@ -125,15 +117,11 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen>
     if (_newPassCtrl.text == _confirmPassCtrl.text && _newPassCtrl.text.isNotEmpty) {
       setState(() {
         _showPasswordForm = false;
-        _passwordSaved = true;
         _currentPassCtrl.clear();
         _newPassCtrl.clear();
         _confirmPassCtrl.clear();
       });
       _showSnack('Password updated.');
-      Future.delayed(const Duration(seconds: 3), () {
-        if (mounted) setState(() => _passwordSaved = false);
-      });
     }
   }
 
@@ -292,7 +280,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen>
                               decoration: BoxDecoration(
                                 color: _gender == opt['id']
                                     ? AppColors.primary
-                                    : AppColors.muted.withOpacity(0.5),
+                                    : AppColors.muted.withValues(alpha: 0.5),
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(
                                   color: _gender == opt['id']
@@ -372,7 +360,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen>
                       Container(
                         width: 36, height: 36,
                         decoration: BoxDecoration(
-                          color: AppColors.muted.withOpacity(0.6),
+                          color: AppColors.muted.withValues(alpha: 0.6),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: const Icon(Icons.lock_outline_rounded,
@@ -462,7 +450,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen>
                     Container(
                       width: 36, height: 36,
                       decoration: BoxDecoration(
-                        color: AppColors.muted.withOpacity(0.6),
+                        color: AppColors.muted.withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Icon(Icons.security_rounded,
@@ -505,7 +493,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen>
                   Container(
                     width: double.infinity, padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: AppColors.muted.withOpacity(0.5),
+                      color: AppColors.muted.withValues(alpha: 0.5),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Row(children: [
@@ -542,7 +530,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen>
                     Container(
                       width: 36, height: 36,
                       decoration: BoxDecoration(
-                        color: AppColors.muted.withOpacity(0.6),
+                        color: AppColors.muted.withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Icon(Icons.credit_card_outlined,
@@ -640,11 +628,11 @@ class _Card extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.card.withOpacity(0.8),
+        color: AppColors.card.withValues(alpha: 0.8),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: AppColors.border),
         boxShadow: [BoxShadow(
-          color: const Color(0xFF2D3570).withOpacity(0.06),
+          color: const Color(0xFF2D3570).withValues(alpha: 0.06),
           blurRadius: 16, offset: const Offset(0, 4),
         )],
       ),
@@ -687,7 +675,7 @@ class _TimePickerTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         decoration: BoxDecoration(
-          color: AppColors.muted.withOpacity(0.5),
+          color: AppColors.muted.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppColors.border),
         ),
@@ -735,7 +723,7 @@ class _FieldRow extends StatelessWidget {
                 hintStyle: GoogleFonts.dmSans(fontSize: 13, color: AppColors.mutedForeground),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 filled: true,
-                fillColor: AppColors.muted.withOpacity(0.5),
+                fillColor: AppColors.muted.withValues(alpha: 0.5),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: AppColors.border),
@@ -746,7 +734,7 @@ class _FieldRow extends StatelessWidget {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: AppColors.primary.withOpacity(0.5)),
+                  borderSide: BorderSide(color: AppColors.primary.withValues(alpha: 0.5)),
                 ),
               ),
             )
@@ -782,7 +770,7 @@ class _PassField extends StatelessWidget {
         decoration: InputDecoration(
           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           filled: true,
-          fillColor: AppColors.muted.withOpacity(0.5),
+          fillColor: AppColors.muted.withValues(alpha: 0.5),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide(color: hasError ? Colors.redAccent : AppColors.border),
@@ -793,7 +781,7 @@ class _PassField extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: hasError ? Colors.redAccent : AppColors.primary.withOpacity(0.5)),
+            borderSide: BorderSide(color: hasError ? Colors.redAccent : AppColors.primary.withValues(alpha: 0.5)),
           ),
           suffixIcon: onToggle != null
               ? IconButton(

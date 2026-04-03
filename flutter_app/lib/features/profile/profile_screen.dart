@@ -138,7 +138,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
         ? user!['display_name'] as String
         : (user?['email'] as String? ?? '').split('@').first;
     final email = user?['email'] as String? ?? '';
-    final joinedDate = user?['created_at'] as String?;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -230,11 +229,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(14),
                             color: selected
-                                ? AppColors.primary.withOpacity(0.1)
-                                : AppColors.muted.withOpacity(0.5),
+                                ? AppColors.primary.withValues(alpha: 0.1)
+                                : AppColors.muted.withValues(alpha: 0.5),
                             border: Border.all(
                               color: selected
-                                  ? AppColors.primary.withOpacity(0.3)
+                                  ? AppColors.primary.withValues(alpha: 0.3)
                                   : Colors.transparent,
                             ),
                           ),
@@ -307,9 +306,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 15),
                   decoration: BoxDecoration(
-                    color: Colors.redAccent.withOpacity(0.08),
+                    color: Colors.redAccent.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.redAccent.withOpacity(0.25)),
+                    border: Border.all(color: Colors.redAccent.withValues(alpha: 0.25)),
                   ),
                   child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     const Icon(Icons.logout_rounded, size: 18, color: Colors.redAccent),
@@ -534,7 +533,7 @@ class _ProCard extends StatelessWidget {
       final dt = DateTime.parse(iso);
       const m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
       return '${m[dt.month - 1]} ${dt.day}, ${dt.year}';
-    } catch (_) { return iso ?? ''; }
+    } catch (_) { return iso; }
   }
 
   String get _renewalLine => sub.status == 'cancelled'
@@ -554,7 +553,7 @@ class _ProCard extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [BoxShadow(
-          color: const Color(0xFF2D3570).withOpacity(0.35),
+          color: Color(0xFF2D3570).withValues(alpha: 0.35),
           blurRadius: 20, offset: const Offset(0, 6),
         )],
       ),
@@ -754,7 +753,7 @@ class _StatusPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.2), borderRadius: BorderRadius.circular(10),
+        color: color.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(10),
       ),
       child: Text(label, style: GoogleFonts.dmSans(fontSize: 11, color: color)),
     );
@@ -817,11 +816,11 @@ class _SectionCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.card.withOpacity(0.8),
+        color: AppColors.card.withValues(alpha: 0.8),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: AppColors.border),
         boxShadow: [BoxShadow(
-          color: const Color(0xFF2D3570).withOpacity(0.06),
+          color: Color(0xFF2D3570).withValues(alpha: 0.06),
           blurRadius: 16, offset: const Offset(0, 4),
         )],
       ),
@@ -843,7 +842,7 @@ class _NotifRow extends StatelessWidget {
       children: [
         Text(label, style: GoogleFonts.dmSans(fontSize: 14, color: AppColors.foreground)),
         CupertinoSwitch(value: value, onChanged: onChanged,
-            activeColor: AppColors.primary, trackColor: AppColors.muted),
+            activeTrackColor: AppColors.primary, inactiveTrackColor: AppColors.muted),
       ],
     );
   }

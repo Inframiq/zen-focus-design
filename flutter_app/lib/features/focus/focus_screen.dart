@@ -179,7 +179,7 @@ class _FocusScreenState extends State<FocusScreen> with TickerProviderStateMixin
                         center: Alignment.center,
                         radius: 0.8,
                         colors: [
-                          AppColors.primary.withOpacity(_breathAnim.value),
+                          AppColors.primary.withValues(alpha: _breathAnim.value),
                           Colors.transparent,
                         ],
                       ),
@@ -298,7 +298,7 @@ class _FocusScreenState extends State<FocusScreen> with TickerProviderStateMixin
                     _ambientMode ? 'Ambient On' : 'Ambient Off',
                     style: GoogleFonts.dmSans(
                       fontSize: 12,
-                      color: AppColors.mutedForeground.withOpacity(0.6),
+                      color: AppColors.mutedForeground.withValues(alpha: 0.6),
                     ),
                   ),
                 ),
@@ -330,7 +330,7 @@ class _FocusScreenState extends State<FocusScreen> with TickerProviderStateMixin
                                 height: 80,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: AppColors.accent.withOpacity(0.2),
+                                  color: AppColors.accent.withValues(alpha: 0.2),
                                 ),
                                 child: Center(
                                   child: Text(
@@ -541,7 +541,7 @@ class _CircleButton extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: AppColors.card.withOpacity(0.5),
+          color: AppColors.card.withValues(alpha: 0.5),
           border: outlined
               ? Border.all(color: AppColors.border, width: 1.5)
               : null,

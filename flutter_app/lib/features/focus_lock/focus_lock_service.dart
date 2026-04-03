@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import '../../core/api_service.dart';
-import '../../core/auth_storage.dart';
 import 'focus_lock_models.dart';
 
 /// Flutter-side coordinator for Focus Lock.

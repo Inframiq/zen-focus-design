@@ -234,7 +234,7 @@ class _ProgressIndicators extends StatelessWidget {
               border: Border.all(color: AppColors.border),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF2D3570).withOpacity(0.06),
+                  color: const Color(0xFF2D3570).withValues(alpha: 0.06),
                   blurRadius: 16,
                   offset: const Offset(0, 4),
                 ),
@@ -315,10 +315,10 @@ class _ProgressIndicators extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               decoration: BoxDecoration(
-                color: AppColors.accent.withOpacity(0.1),
+                color: AppColors.accent.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: AppColors.accent.withOpacity(0.2),
+                  color: AppColors.accent.withValues(alpha: 0.2),
                 ),
               ),
               child: Row(
@@ -328,7 +328,7 @@ class _ProgressIndicators extends StatelessWidget {
                     height: 36,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.accent.withOpacity(0.25),
+                      color: AppColors.accent.withValues(alpha: 0.25),
                     ),
                     child: const Icon(
                       Icons.local_fire_department_rounded,
@@ -368,7 +368,7 @@ class _ProgressIndicators extends StatelessWidget {
                           shape: BoxShape.circle,
                           color: i < streak
                               ? AppColors.accent
-                              : AppColors.accent.withOpacity(0.2),
+                              : AppColors.accent.withValues(alpha: 0.2),
                         ),
                       );
                     }),
@@ -574,10 +574,10 @@ class _FocusMissionCard extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.13),
+                      color: Colors.white.withValues(alpha: 0.13),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: Colors.white.withOpacity(0.2),
+                        color: Colors.white.withValues(alpha: 0.2),
                       ),
                     ),
                     child: Row(
@@ -588,7 +588,7 @@ class _FocusMissionCard extends StatelessWidget {
                           height: 28,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Colors.white.withOpacity(0.2),
+                            color: Colors.white.withValues(alpha: 0.2),
                           ),
                           child: const Icon(
                             Icons.play_arrow_rounded,
@@ -672,7 +672,7 @@ class _AttentionLadder extends StatelessWidget {
             border: Border.all(color: AppColors.border),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF2D3570).withOpacity(0.06),
+                color: const Color(0xFF2D3570).withValues(alpha: 0.06),
                 blurRadius: 16,
                 offset: const Offset(0, 4),
               ),
@@ -743,7 +743,7 @@ class _AttentionLadder extends StatelessWidget {
                         color: l.current
                             ? AppColors.accent
                             : l.unlocked
-                                ? AppColors.primary.withOpacity(0.35)
+                                ? AppColors.primary.withValues(alpha: 0.35)
                                 : AppColors.border,
                       ),
                     ),
@@ -771,8 +771,8 @@ class _AttentionLadder extends StatelessWidget {
                       color: l.current
                           ? null
                           : l.unlocked
-                              ? AppColors.muted.withOpacity(0.6)
-                              : AppColors.muted.withOpacity(0.3),
+                              ? AppColors.muted.withValues(alpha: 0.6)
+                              : AppColors.muted.withValues(alpha: 0.3),
                     ),
                     child: Row(
                       children: [
@@ -782,10 +782,10 @@ class _AttentionLadder extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: l.current
-                                ? Colors.white.withOpacity(0.2)
+                                ? Colors.white.withValues(alpha: 0.2)
                                 : l.unlocked
-                                    ? AppColors.accent.withOpacity(0.25)
-                                    : AppColors.border.withOpacity(0.6),
+                                    ? AppColors.accent.withValues(alpha: 0.25)
+                                    : AppColors.border.withValues(alpha: 0.6),
                           ),
                           child: Center(
                             child: !l.unlocked && !l.current
@@ -825,7 +825,7 @@ class _AttentionLadder extends StatelessWidget {
                               fontSize: 9,
                               fontWeight: FontWeight.w600,
                               letterSpacing: 1.5,
-                              color: Colors.white.withOpacity(0.55),
+                              color: Colors.white.withValues(alpha: 0.55),
                             ),
                           ),
                         ],
@@ -876,7 +876,7 @@ class _MonkThoughtSection extends StatelessWidget {
                   '"',
                   style: GoogleFonts.dmSerifDisplay(
                     fontSize: 80,
-                    color: const Color(0xFFCFA043).withOpacity(0.2),
+                    color: const Color(0xFFCFA043).withValues(alpha: 0.2),
                     height: 1,
                   ),
                 ),
@@ -889,7 +889,7 @@ class _MonkThoughtSection extends StatelessWidget {
                       Container(
                         width: 20,
                         height: 1,
-                        color: Colors.white.withOpacity(0.2),
+                        color: Colors.white.withValues(alpha: 0.2),
                       ),
                       const SizedBox(width: 8),
                       Text(
@@ -898,7 +898,7 @@ class _MonkThoughtSection extends StatelessWidget {
                           fontSize: 10,
                           fontWeight: FontWeight.w500,
                           letterSpacing: 2,
-                          color: Colors.white.withOpacity(0.4),
+                          color: Colors.white.withValues(alpha: 0.4),
                         ),
                       ),
                     ],
@@ -918,7 +918,7 @@ class _MonkThoughtSection extends StatelessWidget {
                       Expanded(
                         child: Container(
                           height: 1,
-                          color: Colors.white.withOpacity(0.1),
+                          color: Colors.white.withValues(alpha: 0.1),
                         ),
                       ),
                       Padding(
@@ -928,14 +928,14 @@ class _MonkThoughtSection extends StatelessWidget {
                           style: GoogleFonts.dmSans(
                             fontSize: 9,
                             letterSpacing: 2,
-                            color: Colors.white.withOpacity(0.35),
+                            color: Colors.white.withValues(alpha: 0.35),
                           ),
                         ),
                       ),
                       Expanded(
                         child: Container(
                           height: 1,
-                          color: Colors.white.withOpacity(0.1),
+                          color: Colors.white.withValues(alpha: 0.1),
                         ),
                       ),
                     ],
@@ -1014,7 +1014,7 @@ class _DisciplineTracker extends StatelessWidget {
           border: Border.all(color: AppColors.border),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF2D3570).withOpacity(0.06),
+              color: const Color(0xFF2D3570).withValues(alpha: 0.06),
               blurRadius: 16,
               offset: const Offset(0, 4),
             ),
@@ -1091,10 +1091,10 @@ class _AnimatedDisciplineRow extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                   color: isComplete
-                      ? AppColors.accent.withOpacity(0.2)
+                      ? AppColors.accent.withValues(alpha: 0.2)
                       : item.isDistraction
                           ? AppColors.muted
-                          : AppColors.primary.withOpacity(0.1),
+                          : AppColors.primary.withValues(alpha: 0.1),
                 ),
                 child: Icon(
                   item.icon,
@@ -1147,7 +1147,7 @@ class _AnimatedDisciplineRow extends StatelessWidget {
                           minHeight: 6,
                           backgroundColor: AppColors.muted,
                           valueColor: AlwaysStoppedAnimation<Color>(
-                            isComplete ? AppColors.accent : AppColors.primary.withOpacity(0.6),
+                            isComplete ? AppColors.accent : AppColors.primary.withValues(alpha: 0.6),
                           ),
                         ),
                       ),

@@ -11,15 +11,13 @@ class _Message {
   final bool isUser;
   final String text;
   // When set, shows lock action buttons below this message
-  final LockSuggestion? lockSuggestion;
-  bool lockSuggestionDismissed;
+  final LockSuggestion? lockSuggestion = null;
+  bool lockSuggestionDismissed = false;
 
   _Message({
     required this.id,
     required this.isUser,
     required this.text,
-    this.lockSuggestion,
-    this.lockSuggestionDismissed = false,
   });
 }
 
@@ -64,14 +62,14 @@ class _CoachScreenState extends State<CoachScreen> with TickerProviderStateMixin
     ('Plan my day', Icons.calendar_today_outlined),
   ];
 
-  static const _initialMessage = _Message(
+  static final _initialMessage = _Message(
     id: 0,
     isUser: false,
     text:
         'Welcome back. I notice you\'ve been consistent this week. How are you feeling about your focus today?',
   );
 
-  static const _interventionMessage = _Message(
+  static final _interventionMessage = _Message(
     id: 0,
     isUser: false,
     text:
@@ -172,7 +170,6 @@ class _CoachScreenState extends State<CoachScreen> with TickerProviderStateMixin
 
     // Placeholder AI message that will be filled via typewriter
     final aiMsgId = DateTime.now().millisecondsSinceEpoch + 1;
-    String accumulatedText = '';
 
     try {
       final stream = ApiService.streamChat(
@@ -363,7 +360,7 @@ class _CoachHeader extends StatelessWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: AppColors.primary.withOpacity(0.3 * orbAnim.value),
+                          color: AppColors.primary.withValues(alpha: 0.3 * orbAnim.value),
                           width: 1,
                         ),
                       ),
@@ -421,7 +418,7 @@ class _CoachHeader extends StatelessWidget {
                     isThinking ? 'Reflecting\u2026' : 'Present',
                     style: GoogleFonts.dmSans(
                       fontSize: 11,
-                      color: Colors.white.withOpacity(0.65),
+                      color: Colors.white.withValues(alpha: 0.65),
                     ),
                   ),
                 ],
@@ -436,7 +433,7 @@ class _CoachHeader extends StatelessWidget {
 
 // ─── Messages List ───────────────────────────────────────────────────────────
 
-class _MessagesList extends StatelessWidget {
+class _MessagesList extends StatefulWidget {
   final List<_Message> messages;
   final bool isThinking;
   final AnimationController dotController;
@@ -450,30 +447,35 @@ class _MessagesList extends StatelessWidget {
   });
 
   @override
+  State<_MessagesList> createState() => _MessagesListState();
+}
+
+class _MessagesListState extends State<_MessagesList> {
+  @override
   Widget build(BuildContext context) {
     return ListView.builder(
-      controller: scrollController,
+      controller: widget.scrollController,
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-      itemCount: messages.length + (isThinking ? 1 : 0),
+      itemCount: widget.messages.length + (widget.isThinking ? 1 : 0),
       itemBuilder: (context, index) {
         // Thinking indicator
-        if (isThinking && index == messages.length) {
+        if (widget.isThinking && index == widget.messages.length) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 16),
             child: Row(
               children: [
                 _AiAvatar(),
                 const SizedBox(width: 10),
-                _ThinkingDots(controller: dotController),
+                _ThinkingDots(controller: widget.dotController),
               ],
             ),
           );
         }
 
-        final msg = messages[index];
+        final msg = widget.messages[index];
 
         // Initial AI message: centered quote style (no bubble)
-        if (!msg.isUser && index == 0 && messages.length == 1) {
+        if (!msg.isUser && index == 0 && widget.messages.length == 1) {
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 8),
             child: Center(
@@ -583,7 +585,7 @@ class _AiBubble extends StatelessWidget {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF2D3570).withOpacity(0.06),
+                  color: Color(0xFF2D3570).withValues(alpha: 0.06),
                   blurRadius: 10,
                   offset: const Offset(0, 2),
                 ),
@@ -675,7 +677,7 @@ class _ThinkingDots extends StatelessWidget {
                 margin: EdgeInsets.only(right: i < 2 ? 5 : 0),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.primary.withOpacity(0.3 + 0.7 * t),
+                  color: AppColors.primary.withValues(alpha: 0.3 + 0.7 * t),
                 ),
               );
             },
@@ -716,7 +718,7 @@ class _SuggestedPrompts extends StatelessWidget {
                 border: Border.all(color: AppColors.border),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF2D3570).withOpacity(0.05),
+                    color: Color(0xFF2D3570).withValues(alpha: 0.05),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
@@ -795,7 +797,7 @@ class _InputBarState extends State<_InputBar> {
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF2D3570).withOpacity(0.1),
+            color: Color(0xFF2D3570).withValues(alpha: 0.1),
             blurRadius: 20,
             offset: const Offset(0, 4),
           ),

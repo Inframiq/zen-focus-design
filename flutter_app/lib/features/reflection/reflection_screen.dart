@@ -187,7 +187,7 @@ class _ReflectionScreenState extends State<ReflectionScreen>
               height: 56,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.primary.withOpacity(0.1),
+                color: AppColors.primary.withValues(alpha: 0.1),
               ),
               child: const Icon(
                 Icons.nightlight_round,
@@ -233,7 +233,7 @@ class _ReflectionScreenState extends State<ReflectionScreen>
                       border: Border.all(color: AppColors.border),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF2D3570).withOpacity(0.05),
+                          color: const Color(0xFF2D3570).withValues(alpha: 0.05),
                           blurRadius: 10,
                           offset: const Offset(0, 3),
                         ),
@@ -293,7 +293,7 @@ class _ReflectionScreenState extends State<ReflectionScreen>
                   height: 64,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.accent.withOpacity(0.2),
+                    color: AppColors.accent.withValues(alpha: 0.2),
                   ),
                   child: const Center(
                     child: Text(

@@ -70,12 +70,12 @@ class _ProgressScreenState extends State<ProgressScreen>
         child: Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppColors.card.withOpacity(0.8),
+            color: AppColors.card.withValues(alpha: 0.8),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: AppColors.border),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF2D3570).withOpacity(0.06),
+                color: const Color(0xFF2D3570).withValues(alpha: 0.06),
                 blurRadius: 16,
                 offset: const Offset(0, 4),
               ),
@@ -256,8 +256,8 @@ class _ProgressScreenState extends State<ProgressScreen>
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
                                   colors: [
-                                    AppColors.primary.withOpacity(0.28),
-                                    AppColors.primary.withOpacity(0.0),
+                                    AppColors.primary.withValues(alpha: 0.28),
+                                    AppColors.primary.withValues(alpha: 0.0),
                                   ],
                                 ),
                               ),
