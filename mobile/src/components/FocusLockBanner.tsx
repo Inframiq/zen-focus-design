@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useFocusLock } from "@/hooks/use-focus-lock";
 import { useCountdown } from "@/hooks/use-countdown";
@@ -28,45 +29,123 @@ export default function FocusLockBanner() {
     <>
       <TouchableOpacity
         onPress={() => router.push("/lock")}
-        className="mx-5 mb-4 rounded-3xl overflow-hidden"
         style={{
-          backgroundColor: "hsl(15, 70%, 18%)",
+          marginHorizontal: 20,
+          marginBottom: 16,
+          borderRadius: 24,
+          overflow: "hidden",
+          shadowColor: "#2D0E00",
+          shadowOffset: { width: 0, height: 8 },
+          shadowOpacity: 0.3,
+          shadowRadius: 16,
+          elevation: 10,
         }}
-        activeOpacity={0.85}
+        activeOpacity={0.88}
       >
-        <View className="p-4">
-          <View className="flex-row items-center justify-between mb-2">
-            <Text className="text-white/50 text-[10px] uppercase tracking-widest">
+        <LinearGradient
+          colors={["hsl(15,70%,18%)", "hsl(25,62%,28%)"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={{ padding: 20 }}
+        >
+          {/* Warm glow */}
+          <View
+            style={{
+              position: "absolute",
+              top: -30,
+              right: -30,
+              width: 120,
+              height: 120,
+              borderRadius: 60,
+              backgroundColor: "rgba(197,155,53,0.15)",
+            }}
+          />
+
+          {/* Header row */}
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              marginBottom: 12,
+            }}
+          >
+            <Text
+              style={{
+                fontFamily: "DMSans_500Medium",
+                fontSize: 10,
+                color: "rgba(255,255,255,0.5)",
+                letterSpacing: 2,
+                textTransform: "uppercase",
+              }}
+            >
               🔒 Focus Lock Active
             </Text>
-            <Text className="text-white text-lg font-semibold">{countdown}</Text>
+            <Text
+              style={{
+                fontFamily: "DMSerifDisplay_400Regular",
+                fontSize: 20,
+                color: "#FFFFFF",
+              }}
+            >
+              {countdown}
+            </Text>
           </View>
 
-          <View className="flex-row flex-wrap gap-2 mb-3">
+          {/* Locked app chips */}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
             {lock.locked_apps.map((app) => (
               <View
                 key={app}
-                className="rounded-full px-3 py-1"
-                style={{ backgroundColor: "rgba(255,255,255,0.12)" }}
+                style={{
+                  borderRadius: 20,
+                  paddingHorizontal: 12,
+                  paddingVertical: 4,
+                  backgroundColor: "rgba(255,255,255,0.12)",
+                  borderWidth: 1,
+                  borderColor: "rgba(255,255,255,0.15)",
+                }}
               >
-                <Text className="text-white/80 text-xs">
+                <Text
+                  style={{
+                    fontFamily: "DMSans_400Regular",
+                    fontSize: 12,
+                    color: "rgba(255,255,255,0.8)",
+                  }}
+                >
                   {APP_ICONS[app] ?? "📱"} {app}
                 </Text>
               </View>
             ))}
           </View>
 
+          {/* Unlock button */}
           <TouchableOpacity
             onPress={(e) => {
               e.stopPropagation();
               setShowGate(true);
             }}
-            className="self-start rounded-xl px-4 py-2"
-            style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
+            style={{
+              alignSelf: "flex-start",
+              borderRadius: 14,
+              paddingHorizontal: 16,
+              paddingVertical: 8,
+              backgroundColor: "rgba(255,255,255,0.16)",
+              borderWidth: 1,
+              borderColor: "rgba(255,255,255,0.22)",
+            }}
           >
-            <Text className="text-white text-xs font-semibold">Unlock Early →</Text>
+            <Text
+              style={{
+                fontFamily: "DMSans_600SemiBold",
+                fontSize: 12,
+                color: "#FFFFFF",
+              }}
+            >
+              Unlock Early →
+            </Text>
           </TouchableOpacity>
-        </View>
+        </LinearGradient>
       </TouchableOpacity>
 
       {showGate && (

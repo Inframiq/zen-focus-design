@@ -3,7 +3,7 @@ import {
   View, Text, ScrollView, TouchableOpacity, TextInput,
   Modal, Platform, Alert, AppState,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import * as Calendar from "expo-calendar";
 import { useAuth } from "@/lib/auth-context";
@@ -14,6 +14,17 @@ import {
   scheduleHabitNudge, cancelHabitNudge, todayStr, nowHHMM,
 } from "@/lib/habits-storage";
 
+const C = {
+  bg: "#F8F6F3",
+  card: "#F5F0E8",
+  muted: "#EAE3DA",
+  mutedFg: "#6D6B80",
+  fg: "#171534",
+  primary: "#221B6B",
+  accent: "#C59B35",
+  border: "#E3DAD0",
+};
+
 const EMOJIS = ["📚","🏋️","🧘","✍️","🎯","💧","🌅","🎵","🏃","🍎","🛌","🧠","🎨","💊","🌿","🔥","⚡","🎯"];
 const NUDGE_OPTIONS: (10 | 15)[] = [10, 15];
 
@@ -22,7 +33,7 @@ function formatTime(hhmm: string) {
   return `${h % 12 || 12}:${String(m).padStart(2,"0")} ${h >= 12 ? "PM" : "AM"}`;
 }
 
-// ─── Calendar helpers ─────────────────────────────────────────────────────────
+// ─── Calendar helpers ──────────────────────────────────────────────────────────
 
 async function getOrCreateCalendar(): Promise<string | null> {
   try {
@@ -31,11 +42,10 @@ async function getOrCreateCalendar(): Promise<string | null> {
     const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
     const writable = calendars.find((c) => c.allowsModifications && c.type !== "birthday");
     if (writable) return writable.id;
-    // Create a new calendar
     const defaultCal = await Calendar.getDefaultCalendarAsync();
     const id = await Calendar.createCalendarAsync({
       title: "Zen Focus",
-      color: "#5B5BD6",
+      color: "#221B6B",
       entityType: Calendar.EntityTypes.EVENT,
       sourceId: defaultCal?.source?.id,
       source: defaultCal?.source ?? { isLocalAccount: true, name: "Zen Focus", type: "local" } as any,
@@ -68,9 +78,7 @@ async function addToCalendar(habit: Habit): Promise<string | undefined> {
 }
 
 async function removeFromCalendar(eventId: string): Promise<void> {
-  try {
-    await Calendar.deleteEventAsync(eventId, { futureEvents: true });
-  } catch {}
+  try { await Calendar.deleteEventAsync(eventId, { futureEvents: true }); } catch {}
 }
 
 async function updateInCalendar(eventId: string, habit: Habit): Promise<void> {
@@ -90,7 +98,7 @@ async function updateInCalendar(eventId: string, habit: Habit): Promise<void> {
   } catch {}
 }
 
-// ─── Form sheet ───────────────────────────────────────────────────────────────
+// ─── Form sheet ────────────────────────────────────────────────────────────────
 
 interface FormState {
   name: string;
@@ -126,39 +134,42 @@ function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
     const d = new Date(); d.setHours(h, m, 0, 0); return d;
   })();
 
-  return (
-    <View className="flex-1 bg-[#0F0F1A]">
-      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
-        <ScrollView
-          className="flex-1 px-5"
-          contentContainerStyle={{ paddingBottom: 24 }}
-          keyboardShouldPersistTaps="handled"
-        >
-          {/* Header */}
-          <View className="flex-row items-center justify-between pt-4 pb-6">
-            <Text className="text-white text-2xl" style={{ fontFamily: "DMSerifDisplay_400Regular" }}>
-              {initial ? "Edit Habit" : "New Habit"}
-            </Text>
-            <TouchableOpacity onPress={onCancel}>
-              <Text className="text-[#6B6B8A] text-sm" style={{ fontFamily: "DMSans_400Regular" }}>Cancel</Text>
-            </TouchableOpacity>
-          </View>
+  const insets = useSafeAreaInsets();
 
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+      {/* Header — fixed above scroll, clear of status bar */}
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16 }}>
+        <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 24, color: C.fg }}>
+          {initial ? "Edit Habit" : "New Habit"}
+        </Text>
+        <TouchableOpacity onPress={onCancel} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+          <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>Cancel</Text>
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView
+        style={{ flex: 1, paddingHorizontal: 20 }}
+        contentContainerStyle={{ paddingBottom: 24 }}
+        keyboardShouldPersistTaps="handled"
+      >
           {/* Emoji + Name */}
-          <Text className="text-[#6B6B8A] text-xs uppercase tracking-widest mb-2" style={{ fontFamily: "DMSans_500Medium" }}>Habit</Text>
-          <View className="flex-row gap-3 items-center mb-6">
+          <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, textTransform: "uppercase", letterSpacing: 2, marginBottom: 8 }}>Habit</Text>
+          <View style={{ flexDirection: "row", gap: 12, alignItems: "center", marginBottom: 24 }}>
             <TouchableOpacity
               onPress={() => setShowEmojiPicker((v) => !v)}
-              className="bg-[#1E1F35] rounded-2xl border border-[#2A2B45] items-center justify-center"
-              style={{ width: 56, height: 56 }}
+              style={{ width: 56, height: 56, backgroundColor: C.card, borderRadius: 18, borderWidth: 1.5, borderColor: C.border, alignItems: "center", justifyContent: "center" }}
             >
               <Text style={{ fontSize: 24 }}>{form.emoji}</Text>
             </TouchableOpacity>
             <TextInput
-              className="flex-1 bg-[#1E1F35] text-white rounded-2xl px-4 text-sm border border-[#2A2B45]"
-              style={{ height: 56, fontFamily: "DMSans_400Regular" }}
+              style={{
+                flex: 1, height: 56, backgroundColor: C.card, color: C.fg,
+                borderRadius: 18, paddingHorizontal: 16, fontSize: 14,
+                borderWidth: 1.5, borderColor: C.border, fontFamily: "DMSans_400Regular",
+              }}
               placeholder="e.g. Morning run"
-              placeholderTextColor="#6B6B8A"
+              placeholderTextColor={C.mutedFg}
               value={form.name}
               onChangeText={(v) => set("name", v)}
               maxLength={32}
@@ -167,13 +178,19 @@ function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
 
           {/* Emoji picker */}
           {showEmojiPicker && (
-            <View className="bg-[#1E1F35] rounded-2xl p-3 flex-row flex-wrap gap-2 mb-6 border border-[#2A2B45]">
+            <View style={{
+              backgroundColor: C.card, borderRadius: 18, padding: 12,
+              flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 24,
+              borderWidth: 1, borderColor: C.border,
+            }}>
               {EMOJIS.map((e) => (
                 <TouchableOpacity
                   key={e}
                   onPress={() => { set("emoji", e); setShowEmojiPicker(false); }}
-                  className="rounded-xl items-center justify-center"
-                  style={{ width: 40, height: 40, backgroundColor: form.emoji === e ? "#3B3B8F" : "transparent" }}
+                  style={{
+                    width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center",
+                    backgroundColor: form.emoji === e ? C.primary : "transparent",
+                  }}
                 >
                   <Text style={{ fontSize: 20 }}>{e}</Text>
                 </TouchableOpacity>
@@ -182,12 +199,12 @@ function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
           )}
 
           {/* Scheduled time */}
-          <Text className="text-[#6B6B8A] text-xs uppercase tracking-widest mb-2" style={{ fontFamily: "DMSans_500Medium" }}>Scheduled Time</Text>
+          <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, textTransform: "uppercase", letterSpacing: 2, marginBottom: 8 }}>Scheduled Time</Text>
           <TouchableOpacity
             onPress={() => setShowTimePicker(true)}
-            className="bg-[#1E1F35] rounded-2xl px-4 py-4 mb-6 border border-[#2A2B45]"
+            style={{ backgroundColor: C.card, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 16, marginBottom: 24, borderWidth: 1.5, borderColor: C.border }}
           >
-            <Text className="text-white text-sm" style={{ fontFamily: "DMSans_400Regular" }}>
+            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.fg }}>
               {formatTime(form.scheduledTime)}
             </Text>
           </TouchableOpacity>
@@ -208,20 +225,21 @@ function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
           )}
 
           {/* Nudge before */}
-          <Text className="text-[#6B6B8A] text-xs uppercase tracking-widest mb-2" style={{ fontFamily: "DMSans_500Medium" }}>Remind Me Before</Text>
-          <View className="flex-row gap-3 mb-6">
+          <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, textTransform: "uppercase", letterSpacing: 2, marginBottom: 8 }}>Remind Me Before</Text>
+          <View style={{ flexDirection: "row", gap: 12, marginBottom: 24 }}>
             {NUDGE_OPTIONS.map((n) => (
               <TouchableOpacity
                 key={n}
                 onPress={() => set("nudgeBefore", n)}
-                className="flex-1 rounded-2xl py-3 items-center border"
                 style={{
-                  borderColor: form.nudgeBefore === n ? "#5B5BD6" : "#2A2B45",
-                  backgroundColor: form.nudgeBefore === n ? "#3B3B8F" : "#1E1F35",
+                  flex: 1, borderRadius: 18, paddingVertical: 12, alignItems: "center",
+                  borderWidth: 1.5,
+                  borderColor: form.nudgeBefore === n ? C.primary : C.border,
+                  backgroundColor: form.nudgeBefore === n ? C.primary : C.card,
                 }}
                 activeOpacity={0.7}
               >
-                <Text style={{ color: form.nudgeBefore === n ? "white" : "#6B6B8A", fontFamily: "DMSans_500Medium", fontSize: 14 }}>
+                <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 14, color: form.nudgeBefore === n ? "#F5F0E8" : C.mutedFg }}>
                   {n} min
                 </Text>
               </TouchableOpacity>
@@ -229,23 +247,24 @@ function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
           </View>
 
           {/* Duration */}
-          <View className="flex-row items-center justify-between mb-2">
-            <Text className="text-[#6B6B8A] text-xs uppercase tracking-widest" style={{ fontFamily: "DMSans_500Medium" }}>Duration</Text>
-            <Text className="text-[#5B5BD6] text-sm font-semibold" style={{ fontFamily: "DMSans_600SemiBold" }}>{form.duration} min</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+            <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, textTransform: "uppercase", letterSpacing: 2 }}>Duration</Text>
+            <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 13, color: C.primary }}>{form.duration} min</Text>
           </View>
-          <View className="flex-row flex-wrap gap-2 mb-6">
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 24 }}>
             {[5, 10, 15, 20, 30, 45, 60, 90, 120].map((d) => (
               <TouchableOpacity
                 key={d}
                 onPress={() => set("duration", d)}
-                className="rounded-2xl px-3 py-2 border"
                 style={{
-                  borderColor: form.duration === d ? "#5B5BD6" : "#2A2B45",
-                  backgroundColor: form.duration === d ? "#3B3B8F" : "#1E1F35",
+                  borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8,
+                  borderWidth: 1.5,
+                  borderColor: form.duration === d ? C.primary : C.border,
+                  backgroundColor: form.duration === d ? C.primary : C.card,
                 }}
                 activeOpacity={0.7}
               >
-                <Text style={{ color: form.duration === d ? "white" : "#6B6B8A", fontSize: 12, fontFamily: "DMSans_500Medium" }}>
+                <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: form.duration === d ? "#F5F0E8" : C.mutedFg }}>
                   {d} min
                 </Text>
               </TouchableOpacity>
@@ -253,8 +272,8 @@ function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
           </View>
 
           {/* Calendar sync */}
-          <Text className="text-[#6B6B8A] text-xs uppercase tracking-widest mb-2" style={{ fontFamily: "DMSans_500Medium" }}>📅 Sync to Calendar</Text>
-          <View className="flex-row gap-2 mb-2">
+          <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, textTransform: "uppercase", letterSpacing: 2, marginBottom: 8 }}>📅 Sync to Calendar</Text>
+          <View style={{ flexDirection: "row", gap: 8, marginBottom: 8 }}>
             {(["none", "apple", "google"] as CalendarSync[]).map((opt) => {
               const label = opt === "none" ? "None" : opt === "apple" ? "🍎 Apple" : "🗓 Google";
               const active = form.calendarSync === opt;
@@ -262,14 +281,15 @@ function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
                 <TouchableOpacity
                   key={opt}
                   onPress={() => set("calendarSync", opt)}
-                  className="flex-1 rounded-2xl py-3 items-center border"
                   style={{
-                    borderColor: active ? "#5B5BD6" : "#2A2B45",
-                    backgroundColor: active ? "#3B3B8F" : "#1E1F35",
+                    flex: 1, borderRadius: 18, paddingVertical: 12, alignItems: "center",
+                    borderWidth: 1.5,
+                    borderColor: active ? C.primary : C.border,
+                    backgroundColor: active ? C.primary : C.card,
                   }}
                   activeOpacity={0.7}
                 >
-                  <Text style={{ color: active ? "white" : "#6B6B8A", fontSize: 12, fontFamily: "DMSans_500Medium" }}>
+                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: active ? "#F5F0E8" : C.mutedFg }}>
                     {label}
                   </Text>
                 </TouchableOpacity>
@@ -277,34 +297,37 @@ function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
             })}
           </View>
           {form.calendarSync !== "none" && (
-            <Text className="text-[#6B6B8A] text-xs mb-6 leading-5" style={{ fontFamily: "DMSans_400Regular" }}>
+            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, lineHeight: 18, marginBottom: 24 }}>
               {form.calendarSync === "apple"
                 ? "Creates a recurring daily event in your Apple Calendar."
-                : "Creates a recurring daily event in your Google Calendar (requires Google account on device)."}
+                : "Creates a recurring daily event in your Google Calendar."}
             </Text>
           )}
-        </ScrollView>
+      </ScrollView>
 
-        {/* Save button */}
-        <View className="px-5 pb-6">
-          <TouchableOpacity
-            onPress={() => valid && onSave(form)}
-            disabled={!valid}
-            className="rounded-2xl py-4 items-center"
-            style={{ backgroundColor: valid ? "#3B3B8F" : "#2A2B45" }}
-            activeOpacity={0.8}
-          >
-            <Text className="text-white font-semibold" style={{ fontFamily: "DMSans_600SemiBold" }}>
-              {initial ? "Save Changes" : "Add Habit"}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      {/* Save button */}
+      <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 }}>
+        <TouchableOpacity
+          onPress={() => valid && onSave(form)}
+          disabled={!valid}
+          style={{
+            borderRadius: 18, paddingVertical: 18, alignItems: "center",
+            backgroundColor: valid ? C.primary : C.muted,
+            shadowColor: valid ? C.primary : "transparent",
+            shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 12, elevation: valid ? 6 : 0,
+          }}
+          activeOpacity={0.85}
+        >
+          <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: valid ? "#F5F0E8" : C.mutedFg }}>
+            {initial ? "Save Changes" : "Add Habit"}
+          </Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
 
-// ─── Completion popup ─────────────────────────────────────────────────────────
+// ─── Completion popup ──────────────────────────────────────────────────────────
 
 interface CompletionPopupProps {
   habit: Habit;
@@ -314,35 +337,42 @@ interface CompletionPopupProps {
 function CompletionPopup({ habit, onAnswer }: CompletionPopupProps) {
   return (
     <Modal transparent animationType="fade">
-      <View className="flex-1 items-center justify-center px-6" style={{ backgroundColor: "rgba(0,0,0,0.7)" }}>
-        <View className="w-full rounded-3xl bg-[#1E1F35] border border-[#2A2B45] overflow-hidden">
-          <View className="h-1 w-full" style={{ backgroundColor: "#5B5BD6" }} />
-          <View className="p-7 items-center">
-            <View className="w-16 h-16 rounded-2xl bg-[#2A2B45] items-center justify-center mb-4">
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24, backgroundColor: "rgba(23,21,52,0.5)" }}>
+        <View style={{
+          width: "100%", borderRadius: 24, backgroundColor: C.card,
+          borderWidth: 1, borderColor: C.border, overflow: "hidden",
+          shadowColor: C.fg, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.15, shadowRadius: 24, elevation: 20,
+        }}>
+          <View style={{ height: 4, backgroundColor: C.primary }} />
+          <View style={{ padding: 28, alignItems: "center" }}>
+            <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: C.muted, alignItems: "center", justifyContent: "center", marginBottom: 16 }}>
               <Text style={{ fontSize: 32 }}>{habit.emoji}</Text>
             </View>
-            <Text className="text-white text-xl mb-1 text-center" style={{ fontFamily: "DMSerifDisplay_400Regular" }}>
+            <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 22, color: C.fg, marginBottom: 6, textAlign: "center" }}>
               {habit.name}
             </Text>
-            <Text className="text-[#6B6B8A] text-sm text-center mb-6 leading-6" style={{ fontFamily: "DMSans_400Regular" }}>
+            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg, textAlign: "center", lineHeight: 22, marginBottom: 24 }}>
               Your {habit.duration}-min session just ended.{"\n"}Did you complete it?
             </Text>
             <TouchableOpacity
               onPress={() => onAnswer(true)}
-              className="w-full rounded-2xl py-4 items-center mb-3"
-              style={{ backgroundColor: "#3B3B8F" }}
-              activeOpacity={0.8}
+              style={{
+                width: "100%", borderRadius: 18, paddingVertical: 16, alignItems: "center", marginBottom: 10,
+                backgroundColor: C.primary,
+                shadowColor: C.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 12, elevation: 6,
+              }}
+              activeOpacity={0.85}
             >
-              <Text className="text-white font-semibold" style={{ fontFamily: "DMSans_600SemiBold" }}>
+              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: "#F5F0E8" }}>
                 Yes, I completed it ✓
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => onAnswer(false)}
-              className="w-full rounded-2xl py-4 items-center bg-[#2A2B45]"
+              style={{ width: "100%", borderRadius: 18, paddingVertical: 16, alignItems: "center", backgroundColor: C.muted }}
               activeOpacity={0.7}
             >
-              <Text className="text-[#6B6B8A] font-medium" style={{ fontFamily: "DMSans_500Medium" }}>
+              <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 15, color: C.mutedFg }}>
                 Not this time
               </Text>
             </TouchableOpacity>
@@ -353,14 +383,14 @@ function CompletionPopup({ habit, onAnswer }: CompletionPopupProps) {
   );
 }
 
-// ─── Status meta ──────────────────────────────────────────────────────────────
+// ─── Status meta ───────────────────────────────────────────────────────────────
 
 const STATUS_COLORS: Record<HabitStatus, string> = {
-  pending: "#6B6B8A",
-  active: "#5B5BD6",
-  asking: "#F59E0B",
-  done: "#5B5BD6",
-  missed: "#6B6B8A",
+  pending: "#6D6B80",
+  active: "#221B6B",
+  asking: "#C59B35",
+  done: "#221B6B",
+  missed: "#6D6B80",
 };
 const STATUS_LABELS: Record<HabitStatus, string> = {
   pending: "Upcoming",
@@ -370,7 +400,7 @@ const STATUS_LABELS: Record<HabitStatus, string> = {
   missed: "Missed",
 };
 
-// ─── Main screen ──────────────────────────────────────────────────────────────
+// ─── Main screen ───────────────────────────────────────────────────────────────
 
 export default function HabitsScreen() {
   const { session } = useAuth();
@@ -384,10 +414,7 @@ export default function HabitsScreen() {
   const completedCount = habits.filter((h) => h.status === "done").length;
 
   const refreshStatuses = useCallback((state: HabitsState) => {
-    const updated = state.habits.map((h) => ({
-      ...h,
-      status: computeStatus(h),
-    }));
+    const updated = state.habits.map((h) => ({ ...h, status: computeStatus(h) }));
     const changed = updated.some((h, i) => h.status !== state.habits[i].status);
     if (!changed) return state;
     const next = { ...state, habits: updated };
@@ -395,12 +422,10 @@ export default function HabitsScreen() {
     return next;
   }, []);
 
-  // Load on mount
   useEffect(() => {
     loadHabits().then((s) => setHabitsState(refreshStatuses(s)));
   }, []);
 
-  // Refresh on AppState active (foreground)
   useEffect(() => {
     const sub = AppState.addEventListener("change", (nextState) => {
       if (appState.current.match(/inactive|background/) && nextState === "active") {
@@ -411,7 +436,6 @@ export default function HabitsScreen() {
     return () => sub.remove();
   }, [refreshStatuses]);
 
-  // 30s ticker for live status updates
   useEffect(() => {
     const id = setInterval(() => setHabitsState((s) => refreshStatuses(s)), 30000);
     return () => clearInterval(id);
@@ -422,7 +446,7 @@ export default function HabitsScreen() {
     saveHabits(next);
   };
 
-  const addHabit = async (form: ReturnType<typeof Object.assign> & FormState) => {
+  const addHabit = async (form: FormState) => {
     const h: Habit = {
       id: Math.random().toString(36).slice(2),
       name: form.name.trim(),
@@ -436,19 +460,13 @@ export default function HabitsScreen() {
       manualChangeUsed: false,
       calendarSync: form.calendarSync !== "none" ? form.calendarSync : undefined,
     };
-
-    // Schedule nudge notification
     const notifId = await scheduleHabitNudge(h);
     if (notifId) h.notificationId = notifId;
-
-    // Calendar sync
     if (form.calendarSync !== "none") {
       const eventId = await addToCalendar(h);
       if (eventId) h.calendarEventId = eventId;
     }
-
-    const next: HabitsState = { ...habitsState, habits: [...habits, h].slice(0, 4) };
-    persist(next);
+    persist({ ...habitsState, habits: [...habits, h].slice(0, 4) });
     setShowForm(false);
   };
 
@@ -463,25 +481,16 @@ export default function HabitsScreen() {
       duration: form.duration,
       calendarSync: form.calendarSync !== "none" ? form.calendarSync : undefined,
     };
-
-    // Re-schedule nudge
     await cancelHabitNudge(editTarget.notificationId);
     const notifId = await scheduleHabitNudge(updated);
     if (notifId) updated.notificationId = notifId;
-
-    // Calendar sync update
     if (updated.calendarEventId) {
       await updateInCalendar(updated.calendarEventId, updated);
     } else if (form.calendarSync !== "none") {
       const eventId = await addToCalendar(updated);
       if (eventId) updated.calendarEventId = eventId;
     }
-
-    const next: HabitsState = {
-      ...habitsState,
-      habits: habits.map((h) => h.id === editTarget.id ? updated : h),
-    };
-    persist(next);
+    persist({ ...habitsState, habits: habits.map((h) => h.id === editTarget.id ? updated : h) });
     setEditTarget(null);
   };
 
@@ -491,33 +500,27 @@ export default function HabitsScreen() {
       await cancelHabitNudge(habit.notificationId);
       if (habit.calendarEventId) await removeFromCalendar(habit.calendarEventId);
     }
-    const next: HabitsState = { ...habitsState, habits: habits.filter((h) => h.id !== id) };
-    persist(next);
+    persist({ ...habitsState, habits: habits.filter((h) => h.id !== id) });
   };
 
   const answerPopup = async (habitId: string, done: boolean) => {
     setPopupHabitId(null);
-    const next: HabitsState = {
+    persist({
       ...habitsState,
       habits: habits.map((h) =>
-        h.id === habitId
-          ? { ...h, status: done ? "done" : "missed", answeredViaPopup: true }
-          : h
+        h.id === habitId ? { ...h, status: done ? "done" : "missed", answeredViaPopup: true } : h
       ),
-    };
-    persist(next);
-
+    });
     if (done && session?.access_token) {
       apiFetch(`/habits/${habitId}/complete`, session.access_token, { method: "POST" }).catch(() => {});
     }
   };
 
   const manualOverride = (id: string, status: "done" | "missed") => {
-    const next: HabitsState = {
+    persist({
       ...habitsState,
       habits: habits.map((h) => h.id === id ? { ...h, status, manualChangeUsed: true } : h),
-    };
-    persist(next);
+    });
   };
 
   const confirmDelete = (id: string) => {
@@ -530,94 +533,106 @@ export default function HabitsScreen() {
   const popupHabit = habits.find((h) => h.id === popupHabitId);
 
   return (
-    <SafeAreaView className="flex-1 bg-[#0F0F1A]" edges={["top"]}>
-
-      {/* Completion popup */}
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={["top"]}>
       {popupHabit && <CompletionPopup habit={popupHabit} onAnswer={(done) => answerPopup(popupHabit.id, done)} />}
 
-      {/* Form modal */}
       <Modal visible={showForm || !!editTarget} animationType="slide">
         <HabitForm
           initial={editTarget ?? undefined}
-          onSave={editTarget ? (f) => updateHabit(f) : (f) => addHabit(f as any)}
+          onSave={editTarget ? (f) => updateHabit(f) : (f) => addHabit(f)}
           onCancel={() => { setShowForm(false); setEditTarget(null); }}
         />
       </Modal>
 
       <ScrollView
-        className="flex-1"
+        style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}
       >
         {/* Header */}
-        <View className="px-5 pt-6 pb-4 flex-row items-start justify-between">
+        <View style={{ paddingHorizontal: 20, paddingTop: 28, paddingBottom: 16, flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" }}>
           <View>
-            <Text className="text-[#6B6B8A] text-xs uppercase tracking-widest mb-1" style={{ fontFamily: "DMSans_500Medium" }}>
+            <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 11, color: C.mutedFg, letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 }}>
               Daily Ritual
             </Text>
-            <Text className="text-white text-3xl" style={{ fontFamily: "DMSerifDisplay_400Regular" }}>
+            <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 32, color: C.fg }}>
               Habits
             </Text>
           </View>
           {habits.length < 4 && (
             <TouchableOpacity
               onPress={() => setShowForm(true)}
-              className="flex-row items-center gap-1 rounded-2xl px-4 py-2 border border-[#3B3B8F]"
-              style={{ backgroundColor: "rgba(91,91,214,0.1)", marginTop: 8 }}
+              style={{
+                flexDirection: "row", alignItems: "center", gap: 4,
+                borderRadius: 18, paddingHorizontal: 16, paddingVertical: 8,
+                borderWidth: 1.5, borderColor: C.primary,
+                backgroundColor: "rgba(34,27,107,0.08)", marginTop: 8,
+              }}
               activeOpacity={0.7}
             >
-              <Text style={{ color: "#5B5BD6", fontSize: 16 }}>+</Text>
-              <Text className="text-[#5B5BD6] text-sm" style={{ fontFamily: "DMSans_600SemiBold" }}>Add</Text>
+              <Text style={{ color: C.primary, fontSize: 16 }}>+</Text>
+              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 13, color: C.primary }}>Add</Text>
             </TouchableOpacity>
           )}
         </View>
 
         {/* Progress bar */}
         {habits.length > 0 && (
-          <View className="px-5 mb-5">
-            <View className="flex-row justify-between mb-2">
-              <Text className="text-[#6B6B8A] text-xs" style={{ fontFamily: "DMSans_400Regular" }}>
+          <View style={{ paddingHorizontal: 20, marginBottom: 20 }}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 8 }}>
+              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg }}>
                 {completedCount} of {habits.length} completed today
               </Text>
-              <Text className="text-[#5B5BD6] text-xs font-semibold" style={{ fontFamily: "DMSans_600SemiBold" }}>
+              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 12, color: C.primary }}>
                 {Math.round((completedCount / habits.length) * 100)}%
               </Text>
             </View>
-            <View className="h-1 rounded-full bg-[#2A2B45] overflow-hidden">
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: C.muted, overflow: "hidden" }}>
               <View
-                className="h-full rounded-full bg-[#5B5BD6]"
-                style={{ width: `${(completedCount / habits.length) * 100}%` }}
+                style={{ height: "100%", borderRadius: 3, backgroundColor: C.primary, width: `${(completedCount / habits.length) * 100}%` }}
               />
             </View>
           </View>
         )}
 
         {/* Habit cards */}
-        <View className="px-5 gap-3">
+        <View style={{ paddingHorizontal: 20, gap: 12 }}>
           {habits.map((habit) => {
-            const endTime = shiftTime(habit.scheduledTime, habit.duration);
             const statusColor = STATUS_COLORS[habit.status];
             const showCheckIn = habit.status === "asking" && !habit.answeredViaPopup;
             const showManualOverride = habit.answeredViaPopup && !habit.manualChangeUsed &&
               (habit.status === "done" || habit.status === "missed");
 
+            const cardBg = habit.status === "asking"
+              ? "rgba(197,155,53,0.08)"
+              : habit.status === "active"
+              ? "rgba(34,27,107,0.06)"
+              : C.card;
+            const cardBorder = habit.status === "active" || habit.status === "done"
+              ? "rgba(34,27,107,0.3)"
+              : habit.status === "asking"
+              ? "rgba(197,155,53,0.4)"
+              : C.border;
+
             return (
               <View
                 key={habit.id}
-                className="rounded-2xl border overflow-hidden"
                 style={{
-                  borderColor: habit.status === "active" || habit.status === "done" ? "#3B3B8F" : habit.status === "asking" ? "#78350F" : "#2A2B45",
-                  backgroundColor: habit.status === "asking" ? "#1C1507" : "#1E1F35",
+                  borderRadius: 20, borderWidth: 1.5, borderColor: cardBorder,
+                  backgroundColor: cardBg,
+                  shadowColor: C.fg, shadowOffset: { width: 0, height: 6 },
+                  shadowOpacity: 0.35, shadowRadius: 7, elevation: 18,
                 }}
               >
-                <View className="p-4">
-                  <View className="flex-row items-center gap-3">
+                <View style={{ padding: 16 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                     {/* Emoji */}
                     <View
-                      className="rounded-2xl items-center justify-center"
                       style={{
-                        width: 48, height: 48,
-                        backgroundColor: habit.status === "done" || habit.status === "active" ? "#3B3B8F" : "#2A2B45",
+                        width: 48, height: 48, borderRadius: 16, alignItems: "center", justifyContent: "center",
+                        backgroundColor: habit.status === "done" || habit.status === "active"
+                          ? "rgba(34,27,107,0.12)"
+                          : C.muted,
                       }}
                     >
                       <Text style={{ fontSize: 22, opacity: habit.status === "missed" ? 0.35 : 1 }}>
@@ -626,21 +641,18 @@ export default function HabitsScreen() {
                     </View>
 
                     {/* Info */}
-                    <View className="flex-1">
-                      <View className="flex-row items-center gap-2 flex-wrap">
-                        <Text
-                          className="text-white text-sm font-semibold"
-                          style={{
-                            fontFamily: "DMSans_600SemiBold",
-                            color: habit.status === "done" ? "#8B8BF0" : habit.status === "missed" ? "#6B6B8A" : "white",
-                            textDecorationLine: habit.status === "missed" ? "line-through" : "none",
-                          }}
-                        >
+                    <View style={{ flex: 1 }}>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                        <Text style={{
+                          fontFamily: "DMSans_600SemiBold", fontSize: 14,
+                          color: habit.status === "done" ? C.primary : habit.status === "missed" ? C.mutedFg : C.fg,
+                          textDecorationLine: habit.status === "missed" ? "line-through" : "none",
+                        }}>
                           {habit.name}
                         </Text>
                         {habit.status !== "pending" && (
-                          <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: `${statusColor}20` }}>
-                            <Text style={{ color: statusColor, fontSize: 10, fontFamily: "DMSans_500Medium" }}>
+                          <View style={{ borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: `${statusColor}18` }}>
+                            <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: statusColor }}>
                               {STATUS_LABELS[habit.status]}
                             </Text>
                           </View>
@@ -649,63 +661,59 @@ export default function HabitsScreen() {
                           <Text style={{ fontSize: 10 }}>{habit.calendarSync === "apple" ? "🍎" : "🗓"}</Text>
                         )}
                       </View>
-                      <Text className="text-[#6B6B8A] text-xs mt-0.5" style={{ fontFamily: "DMSans_400Regular" }}>
+                      <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, marginTop: 2 }}>
                         {formatTime(habit.scheduledTime)} · {habit.duration} min
                       </Text>
                     </View>
 
                     {/* Actions */}
-                    <View className="gap-2">
+                    <View style={{ gap: 8 }}>
                       {showCheckIn && (
                         <TouchableOpacity
                           onPress={() => setPopupHabitId(habit.id)}
-                          className="rounded-xl px-3 py-2"
-                          style={{ backgroundColor: "#92400E" }}
+                          style={{ borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: "rgba(197,155,53,0.15)", borderWidth: 1, borderColor: "rgba(197,155,53,0.4)" }}
                           activeOpacity={0.7}
                         >
-                          <Text style={{ color: "#FCD34D", fontSize: 11, fontFamily: "DMSans_600SemiBold" }}>Check in</Text>
+                          <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 11, color: C.accent }}>Check in</Text>
                         </TouchableOpacity>
                       )}
-                      <View className="flex-row gap-2">
+                      <View style={{ flexDirection: "row", gap: 8 }}>
                         <TouchableOpacity
                           onPress={() => setEditTarget(habit)}
-                          className="rounded-xl px-2.5 py-1.5 bg-[#2A2B45]"
+                          style={{ borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: C.muted }}
                           activeOpacity={0.7}
                         >
-                          <Text style={{ color: "#6B6B8A", fontSize: 11, fontFamily: "DMSans_400Regular" }}>Edit</Text>
+                          <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: C.mutedFg }}>Edit</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
                           onPress={() => confirmDelete(habit.id)}
-                          className="rounded-xl px-2.5 py-1.5"
-                          style={{ backgroundColor: "rgba(239,68,68,0.1)" }}
+                          style={{ borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: "rgba(220,38,38,0.08)" }}
                           activeOpacity={0.7}
                         >
-                          <Text style={{ color: "#EF4444", fontSize: 11, fontFamily: "DMSans_400Regular" }}>Del</Text>
+                          <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "#DC2626" }}>Del</Text>
                         </TouchableOpacity>
                       </View>
                     </View>
                   </View>
 
-                  {/* Manual override (one per day after popup) */}
+                  {/* Manual override */}
                   {showManualOverride && (
-                    <View className="mt-3 pt-3 flex-row gap-2" style={{ borderTopWidth: 1, borderTopColor: "#2A2B45" }}>
+                    <View style={{ marginTop: 12, paddingTop: 12, flexDirection: "row", gap: 8, borderTopWidth: 1, borderTopColor: C.border }}>
                       <TouchableOpacity
                         onPress={() => manualOverride(habit.id, "missed")}
                         disabled={habit.status === "missed"}
-                        className="flex-1 rounded-xl py-2 items-center bg-[#2A2B45]"
-                        style={{ opacity: habit.status === "missed" ? 0.4 : 1 }}
+                        style={{ flex: 1, borderRadius: 12, paddingVertical: 8, alignItems: "center", backgroundColor: C.muted, opacity: habit.status === "missed" ? 0.4 : 1 }}
                         activeOpacity={0.7}
                       >
-                        <Text style={{ color: "#6B6B8A", fontSize: 12, fontFamily: "DMSans_500Medium" }}>Mark missed</Text>
+                        <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: C.mutedFg }}>Mark missed</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
                         onPress={() => manualOverride(habit.id, "done")}
                         disabled={habit.status === "done"}
-                        className="flex-1 rounded-xl py-2 items-center"
-                        style={{ backgroundColor: habit.status === "done" ? "#3B3B8F80" : "#3B3B8F", opacity: habit.status === "done" ? 0.4 : 1 }}
+                        style={{ flex: 1, borderRadius: 12, paddingVertical: 8, alignItems: "center", backgroundColor: habit.status === "done" ? "rgba(34,27,107,0.4)" : C.primary, opacity: habit.status === "done" ? 0.5 : 1 }}
                         activeOpacity={0.7}
                       >
-                        <Text style={{ color: "white", fontSize: 12, fontFamily: "DMSans_600SemiBold" }}>Mark done ✓</Text>
+                        <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 12, color: "#F5F0E8" }}>Mark done ✓</Text>
                       </TouchableOpacity>
                     </View>
                   )}
@@ -716,23 +724,26 @@ export default function HabitsScreen() {
 
           {/* Empty state */}
           {habits.length === 0 && (
-            <View className="items-center py-14 px-6">
-              <View className="w-16 h-16 rounded-2xl bg-[#1E1F35] border border-[#2A2B45] items-center justify-center mb-5">
+            <View style={{ alignItems: "center", paddingVertical: 56, paddingHorizontal: 24 }}>
+              <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.border, alignItems: "center", justifyContent: "center", marginBottom: 20 }}>
                 <Text style={{ fontSize: 32 }}>🎯</Text>
               </View>
-              <Text className="text-white text-xl mb-2 text-center" style={{ fontFamily: "DMSerifDisplay_400Regular" }}>
+              <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 22, color: C.fg, marginBottom: 8, textAlign: "center" }}>
                 No habits yet
               </Text>
-              <Text className="text-[#6B6B8A] text-sm text-center mb-7 leading-6" style={{ fontFamily: "DMSans_400Regular" }}>
+              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg, textAlign: "center", lineHeight: 22, marginBottom: 28 }}>
                 Add up to 4 daily habits. Set a time, a nudge reminder, and session length.
               </Text>
               <TouchableOpacity
                 onPress={() => setShowForm(true)}
-                className="rounded-2xl px-8 py-3.5"
-                style={{ backgroundColor: "#3B3B8F" }}
-                activeOpacity={0.8}
+                style={{
+                  borderRadius: 18, paddingHorizontal: 32, paddingVertical: 14,
+                  backgroundColor: C.primary,
+                  shadowColor: C.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 12, elevation: 6,
+                }}
+                activeOpacity={0.85}
               >
-                <Text className="text-white font-semibold" style={{ fontFamily: "DMSans_600SemiBold" }}>
+                <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: "#F5F0E8" }}>
                   Add your first habit
                 </Text>
               </TouchableOpacity>
@@ -743,11 +754,10 @@ export default function HabitsScreen() {
           {habits.length > 0 && habits.length < 4 && (
             <TouchableOpacity
               onPress={() => setShowForm(true)}
-              className="rounded-2xl py-4 items-center border"
-              style={{ borderColor: "#2A2B45", borderStyle: "dashed" }}
+              style={{ borderRadius: 18, paddingVertical: 16, alignItems: "center", borderWidth: 1.5, borderColor: C.border, borderStyle: "dashed" }}
               activeOpacity={0.7}
             >
-              <Text className="text-[#6B6B8A] text-sm" style={{ fontFamily: "DMSans_500Medium" }}>
+              <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 14, color: C.mutedFg }}>
                 + Add habit · {habits.length}/4
               </Text>
             </TouchableOpacity>

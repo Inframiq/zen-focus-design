@@ -12,6 +12,17 @@ import { useFocusLock } from "@/hooks/use-focus-lock";
 import { useCountdown } from "@/hooks/use-countdown";
 import UnlockGate from "@/components/UnlockGate";
 
+const C = {
+  bg: "#F8F6F3",
+  card: "#F5F0E8",
+  muted: "#EAE3DA",
+  mutedFg: "#6D6B80",
+  fg: "#171534",
+  primary: "#221B6B",
+  accent: "#C59B35",
+  border: "#E3DAD0",
+};
+
 const APPS = [
   { id: "instagram", label: "Instagram", icon: "📷" },
   { id: "youtube", label: "YouTube", icon: "▶️" },
@@ -63,75 +74,66 @@ export default function FocusLockScreen() {
   const activeDurationLabel =
     DURATIONS.find((d) => d.minutes === selectedDuration)?.label ?? "";
 
-  // ── Active lock view ─────────────────────────────────────────────────────────
+  // ── Active lock view ──────────────────────────────────────────────────────────
   if (lock) {
     return (
       <>
-        <SafeAreaView className="flex-1 bg-[#0F0F1A]">
+        <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
           <ScrollView
-            className="flex-1"
+            style={{ flex: 1 }}
             contentContainerStyle={{ paddingBottom: 32 }}
             showsVerticalScrollIndicator={false}
           >
             {/* Header */}
-            <View className="flex-row items-center gap-3 px-5 pt-4 pb-6">
-              <TouchableOpacity onPress={() => router.back()} className="p-2 -ml-2">
-                <Text className="text-[#6B6B8A] text-lg">←</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 24 }}>
+              <TouchableOpacity onPress={() => router.back()} style={{ padding: 8, marginLeft: -8 }}>
+                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 18, color: C.mutedFg }}>←</Text>
               </TouchableOpacity>
-              <View className="flex-1">
-                <Text
-                  className="text-[#6B6B8A] text-[10px] uppercase tracking-widest"
-                  style={{ fontFamily: "DMSans_500Medium" }}
-                >
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, textTransform: "uppercase", letterSpacing: 2, marginBottom: 2 }}>
                   Monk Mode
                 </Text>
-                <Text
-                  className="text-white text-2xl"
-                  style={{ fontFamily: "DMSerifDisplay_400Regular" }}
-                >
+                <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 24, color: C.fg }}>
                   Focus Lock
                 </Text>
               </View>
-              <Text className="text-lg">🛡️</Text>
+              <Text style={{ fontSize: 18 }}>🛡️</Text>
             </View>
 
             {/* Active lock card */}
-            <View
-              className="mx-5 rounded-3xl overflow-hidden mb-5"
-              style={{
-                backgroundColor: "hsl(15, 70%, 18%)",
-              }}
-            >
-              <View className="p-6">
-                <View className="flex-row items-center gap-2 mb-4">
-                  <Text className="text-white/45 text-[10px] uppercase tracking-widest" style={{ fontFamily: "DMSans_500Medium" }}>
+            <View style={{
+              marginHorizontal: 20, borderRadius: 24, overflow: "hidden", marginBottom: 20,
+              backgroundColor: C.primary,
+              shadowColor: C.primary, shadowOffset: { width: 0, height: 10 },
+              shadowOpacity: 0.35, shadowRadius: 24, elevation: 20,
+            }}>
+              <View style={{ padding: 24 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 16 }}>
+                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "rgba(255,248,235,0.55)", textTransform: "uppercase", letterSpacing: 2 }}>
                     🛡️ Lock Active
                   </Text>
                 </View>
 
-                <Text
-                  className="text-white"
-                  style={{ fontSize: 44, fontFamily: "DMSerifDisplay_400Regular" }}
-                >
+                <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 44, color: "#F5F0E8" }}>
                   {countdown}
                 </Text>
-                <Text className="text-white/45 text-xs mb-5" style={{ fontFamily: "DMSans_400Regular" }}>
+                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "rgba(255,248,235,0.45)", marginBottom: 20 }}>
                   remaining
                 </Text>
 
                 {/* Locked apps */}
-                <View className="flex-row flex-wrap gap-2 mb-4">
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
                   {lock.locked_apps.map((app) => (
                     <View
                       key={app}
-                      className="rounded-full px-3 py-1 flex-row items-center gap-1.5"
-                      style={{ backgroundColor: "rgba(255,255,255,0.12)" }}
+                      style={{
+                        borderRadius: 20, paddingHorizontal: 12, paddingVertical: 4,
+                        flexDirection: "row", alignItems: "center", gap: 6,
+                        backgroundColor: "rgba(255,255,255,0.15)",
+                      }}
                     >
                       <Text style={{ fontSize: 12 }}>{APP_ICONS[app] ?? "📱"}</Text>
-                      <Text
-                        className="text-white/80 text-xs"
-                        style={{ fontFamily: "DMSans_500Medium" }}
-                      >
+                      <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: "rgba(255,248,235,0.85)" }}>
                         {APP_NAMES[app] ?? app}
                       </Text>
                     </View>
@@ -139,14 +141,14 @@ export default function FocusLockScreen() {
                 </View>
 
                 {/* Info row */}
-                <View
-                  className="flex-row justify-between pt-4"
-                  style={{ borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.1)" }}
-                >
-                  <Text className="text-white/35 text-[11px]" style={{ fontFamily: "DMSans_400Regular" }}>
+                <View style={{
+                  flexDirection: "row", justifyContent: "space-between", paddingTop: 16,
+                  borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.1)",
+                }}>
+                  <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "rgba(255,248,235,0.35)" }}>
                     Locked for {lock.duration_minutes} min total
                   </Text>
-                  <Text className="text-white/35 text-[11px]" style={{ fontFamily: "DMSans_400Regular" }}>
+                  <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "rgba(255,248,235,0.35)" }}>
                     Auto-unlocks when time ends
                   </Text>
                 </View>
@@ -154,39 +156,38 @@ export default function FocusLockScreen() {
             </View>
 
             {/* Unlock early section */}
-            <View className="mx-5">
-              <View
-                className="rounded-3xl p-5 mb-4 border border-[#2A2B45]"
-                style={{ backgroundColor: "#1E1F35" }}
-              >
-                <Text
-                  className="text-white text-base mb-1"
-                  style={{ fontFamily: "DMSerifDisplay_400Regular" }}
-                >
+            <View style={{ marginHorizontal: 20 }}>
+              <View style={{
+                borderRadius: 24, padding: 20, marginBottom: 16,
+                backgroundColor: C.card,
+                borderWidth: 1, borderColor: C.border,
+                shadowColor: C.fg, shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: 0.07, shadowRadius: 16, elevation: 6,
+              }}>
+                <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 18, color: C.fg, marginBottom: 6 }}>
                   Need to unlock early?
                 </Text>
-                <Text
-                  className="text-[#6B6B8A] text-xs mb-4 leading-6"
-                  style={{ fontFamily: "DMSans_400Regular" }}
-                >
+                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: C.mutedFg, lineHeight: 20, marginBottom: 16 }}>
                   The monk will ask why. Share an honest reason — if it's genuine, the lock opens.
                 </Text>
                 <TouchableOpacity
                   onPress={() => setShowUnlockGate(true)}
-                  className="rounded-2xl py-4 items-center flex-row justify-center gap-2"
-                  style={{ backgroundColor: "#3B3B8F" }}
-                  activeOpacity={0.8}
+                  style={{
+                    borderRadius: 18, paddingVertical: 16, alignItems: "center",
+                    flexDirection: "row", justifyContent: "center", gap: 8,
+                    backgroundColor: C.primary,
+                    shadowColor: C.primary, shadowOffset: { width: 0, height: 6 },
+                    shadowOpacity: 0.3, shadowRadius: 14, elevation: 8,
+                  }}
+                  activeOpacity={0.85}
                 >
-                  <Text className="text-white text-sm font-semibold" style={{ fontFamily: "DMSans_600SemiBold" }}>
+                  <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 14, color: "#F5F0E8" }}>
                     🔓 Reflect & Unlock Early
                   </Text>
                 </TouchableOpacity>
               </View>
 
-              <Text
-                className="text-center text-[11px] text-[#6B6B8A] leading-6"
-                style={{ fontFamily: "DMSans_400Regular" }}
-              >
+              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: C.mutedFg, textAlign: "center", lineHeight: 20 }}>
                 You set this lock with intention.{"\n"}The discomfort is temporary — the growth is not.
               </Text>
             </View>
@@ -209,67 +210,58 @@ export default function FocusLockScreen() {
     );
   }
 
-  // ── Setup view ───────────────────────────────────────────────────────────────
+  // ── Setup view ────────────────────────────────────────────────────────────────
   return (
-    <SafeAreaView className="flex-1 bg-[#0F0F1A]">
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView
-        className="flex-1"
+        style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}
       >
         {/* Header */}
-        <View className="flex-row items-center gap-3 px-5 pt-4 pb-6">
-          <TouchableOpacity onPress={() => router.back()} className="p-2 -ml-2">
-            <Text className="text-[#6B6B8A] text-lg">←</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 24 }}>
+          <TouchableOpacity onPress={() => router.back()} style={{ padding: 8, marginLeft: -8 }}>
+            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 18, color: C.mutedFg }}>←</Text>
           </TouchableOpacity>
-          <View className="flex-1">
-            <Text
-              className="text-[#6B6B8A] text-[10px] uppercase tracking-widest"
-              style={{ fontFamily: "DMSans_500Medium" }}
-            >
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, textTransform: "uppercase", letterSpacing: 2, marginBottom: 2 }}>
               Monk Mode
             </Text>
-            <Text
-              className="text-white text-2xl"
-              style={{ fontFamily: "DMSerifDisplay_400Regular" }}
-            >
+            <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 24, color: C.fg }}>
               Focus Lock
             </Text>
           </View>
-          <Text className="text-lg">🛡️</Text>
+          <Text style={{ fontSize: 18 }}>🛡️</Text>
         </View>
 
         {/* App selector */}
-        <View className="px-5 mb-6">
-          <Text
-            className="text-[#6B6B8A] text-xs uppercase tracking-widest mb-3"
-            style={{ fontFamily: "DMSans_500Medium" }}
-          >
+        <View style={{ paddingHorizontal: 20, marginBottom: 24 }}>
+          <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, textTransform: "uppercase", letterSpacing: 2, marginBottom: 12 }}>
             Apps to lock
           </Text>
-          <View className="flex-row flex-wrap gap-2.5">
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
             {APPS.map((app) => {
               const selected = selectedApps.includes(app.id);
               return (
                 <TouchableOpacity
                   key={app.id}
                   onPress={() => toggleApp(app.id)}
-                  className="flex-row items-center gap-3 rounded-2xl px-4 py-3.5 border"
                   style={{
-                    width: "47%",
-                    backgroundColor: selected ? "#3B3B8F" : "#1E1F35",
-                    borderColor: selected ? "#5B5BD6" : "#2A2B45",
+                    width: "47%", flexDirection: "row", alignItems: "center", gap: 12,
+                    borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14,
+                    backgroundColor: selected ? C.primary : C.card,
+                    borderWidth: 1.5,
+                    borderColor: selected ? C.primary : C.border,
+                    shadowColor: C.fg, shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.05, shadowRadius: 6, elevation: 2,
                   }}
                   activeOpacity={0.7}
                 >
                   <Text style={{ fontSize: 18 }}>{app.icon}</Text>
-                  <Text
-                    style={{
-                      fontSize: 13,
-                      fontFamily: "DMSans_500Medium",
-                      color: selected ? "white" : "#E8E6F0",
-                    }}
-                  >
+                  <Text style={{
+                    fontFamily: "DMSans_500Medium", fontSize: 13,
+                    color: selected ? "#F5F0E8" : C.fg,
+                  }}>
                     {app.label}
                   </Text>
                 </TouchableOpacity>
@@ -279,34 +271,29 @@ export default function FocusLockScreen() {
         </View>
 
         {/* Duration selector */}
-        <View className="px-5 mb-8">
-          <Text
-            className="text-[#6B6B8A] text-xs uppercase tracking-widest mb-3"
-            style={{ fontFamily: "DMSans_500Medium" }}
-          >
+        <View style={{ paddingHorizontal: 20, marginBottom: 32 }}>
+          <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, textTransform: "uppercase", letterSpacing: 2, marginBottom: 12 }}>
             Duration
           </Text>
-          <View className="flex-row flex-wrap gap-2">
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {DURATIONS.map((d) => {
               const active = selectedDuration === d.minutes;
               return (
                 <TouchableOpacity
                   key={d.minutes}
                   onPress={() => setSelectedDuration(d.minutes)}
-                  className="rounded-2xl px-4 py-2.5 border"
                   style={{
-                    backgroundColor: active ? "#3B3B8F" : "#1E1F35",
-                    borderColor: active ? "#5B5BD6" : "#2A2B45",
+                    borderRadius: 16, paddingHorizontal: 16, paddingVertical: 10,
+                    backgroundColor: active ? C.primary : C.card,
+                    borderWidth: 1.5,
+                    borderColor: active ? C.primary : C.border,
                   }}
                   activeOpacity={0.7}
                 >
-                  <Text
-                    style={{
-                      fontSize: 13,
-                      fontFamily: "DMSans_500Medium",
-                      color: active ? "white" : "#6B6B8A",
-                    }}
-                  >
+                  <Text style={{
+                    fontFamily: "DMSans_500Medium", fontSize: 13,
+                    color: active ? "#F5F0E8" : C.mutedFg,
+                  }}>
                     {d.label}
                   </Text>
                 </TouchableOpacity>
@@ -316,33 +303,30 @@ export default function FocusLockScreen() {
         </View>
 
         {/* CTA */}
-        <View className="px-5">
+        <View style={{ paddingHorizontal: 20 }}>
           <TouchableOpacity
             onPress={handleLock}
             disabled={selectedApps.length === 0 || locking}
-            className="rounded-2xl py-4 items-center flex-row justify-center gap-2"
             style={{
-              backgroundColor:
-                selectedApps.length === 0 || locking ? "#2A2B45" : "#3B3B8F",
+              borderRadius: 18, paddingVertical: 18, alignItems: "center",
+              flexDirection: "row", justifyContent: "center", gap: 8,
+              backgroundColor: selectedApps.length === 0 || locking ? C.muted : C.primary,
+              shadowColor: C.primary, shadowOffset: { width: 0, height: 6 },
+              shadowOpacity: selectedApps.length > 0 && !locking ? 0.36 : 0,
+              shadowRadius: 16, elevation: selectedApps.length > 0 && !locking ? 10 : 0,
             }}
-            activeOpacity={0.8}
+            activeOpacity={0.85}
           >
             {locking ? (
-              <ActivityIndicator size="small" color="white" />
+              <ActivityIndicator size="small" color="#F5F0E8" />
             ) : (
-              <Text
-                className="text-white font-semibold"
-                style={{ fontFamily: "DMSans_600SemiBold" }}
-              >
+              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: selectedApps.length === 0 ? C.mutedFg : "#F5F0E8" }}>
                 🔒 Lock for {activeDurationLabel}
               </Text>
             )}
           </TouchableOpacity>
 
-          <Text
-            className="text-center text-xs mt-4 leading-6"
-            style={{ color: "#6B6B8A", fontFamily: "DMSans_400Regular" }}
-          >
+          <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, textAlign: "center", marginTop: 16, lineHeight: 20 }}>
             Apps unlock automatically when the timer ends.{"\n"}
             Unlocking early requires a reflection with the monk.
           </Text>

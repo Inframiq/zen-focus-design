@@ -13,6 +13,17 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { supabase } from "@/lib/supabase";
 
+const C = {
+  bg: "#F8F6F3",
+  card: "#F5F0E8",
+  muted: "#EAE3DA",
+  mutedFg: "#6D6B80",
+  fg: "#171534",
+  primary: "#221B6B",
+  accent: "#C59B35",
+  border: "#E3DAD0",
+};
+
 export default function LoginScreen() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -38,93 +49,97 @@ export default function LoginScreen() {
     }
   };
 
+  const canSubmit = !loading && !!email.trim() && !!password.trim();
+
   return (
-    <SafeAreaView className="flex-1 bg-[#0F0F1A]">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        className="flex-1"
-      >
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
         <ScrollView
-          contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
-          className="px-6"
+          contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: 24 }}
+          keyboardShouldPersistTaps="handled"
         >
           {/* Logo / title */}
-          <View className="items-center mb-12">
-            <Text
-              className="text-white text-4xl mb-2"
-              style={{ fontFamily: "DMSerifDisplay_400Regular" }}
-            >
+          <View style={{ alignItems: "center", marginBottom: 48 }}>
+            <View style={{
+              width: 72, height: 72, borderRadius: 24, backgroundColor: C.primary, alignItems: "center", justifyContent: "center",
+              marginBottom: 20,
+              shadowColor: C.primary, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 20, elevation: 12,
+            }}>
+              <Text style={{ fontSize: 32 }}>🧘</Text>
+            </View>
+            <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 36, color: C.fg, marginBottom: 6 }}>
               Zen Focus
             </Text>
-            <Text className="text-[#6B6B8A] text-sm">
+            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>
               Mindful productivity, every day
             </Text>
           </View>
 
           {/* Form */}
-          <View className="gap-3">
+          <View style={{ gap: 12 }}>
             <TextInput
-              className="bg-[#1E1F35] text-white rounded-2xl px-4 py-4 text-sm"
+              style={{
+                backgroundColor: C.card, color: C.fg, borderRadius: 18,
+                paddingHorizontal: 16, paddingVertical: 16, fontSize: 14,
+                borderWidth: 1.5, borderColor: C.border, fontFamily: "DMSans_400Regular",
+              }}
               placeholder="Email"
-              placeholderTextColor="#6B6B8A"
+              placeholderTextColor={C.mutedFg}
               value={email}
               onChangeText={setEmail}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
-              style={{ fontFamily: "DMSans_400Regular" }}
             />
             <TextInput
-              className="bg-[#1E1F35] text-white rounded-2xl px-4 py-4 text-sm"
+              style={{
+                backgroundColor: C.card, color: C.fg, borderRadius: 18,
+                paddingHorizontal: 16, paddingVertical: 16, fontSize: 14,
+                borderWidth: 1.5, borderColor: C.border, fontFamily: "DMSans_400Regular",
+              }}
               placeholder="Password"
-              placeholderTextColor="#6B6B8A"
+              placeholderTextColor={C.mutedFg}
               value={password}
               onChangeText={setPassword}
               secureTextEntry
-              style={{ fontFamily: "DMSans_400Regular" }}
             />
 
             {error ? (
-              <Text className="text-red-400 text-xs text-center">{error}</Text>
+              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "#DC2626", textAlign: "center" }}>{error}</Text>
             ) : null}
 
             <TouchableOpacity
               onPress={handleAuth}
-              disabled={loading || !email.trim() || !password.trim()}
-              className="rounded-2xl py-4 items-center mt-2"
+              disabled={!canSubmit}
               style={{
-                backgroundColor:
-                  loading || !email.trim() || !password.trim()
-                    ? "#2A2B45"
-                    : "#3B3B8F",
+                borderRadius: 18, paddingVertical: 18, alignItems: "center", marginTop: 8,
+                backgroundColor: canSubmit ? C.primary : C.muted,
+                shadowColor: canSubmit ? C.primary : "transparent",
+                shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.3, shadowRadius: 14, elevation: canSubmit ? 8 : 0,
               }}
+              activeOpacity={0.85}
             >
               {loading ? (
-                <ActivityIndicator color="white" />
+                <ActivityIndicator color="#F5F0E8" />
               ) : (
-                <Text className="text-white font-semibold">
+                <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 16, color: canSubmit ? "#F5F0E8" : C.mutedFg }}>
                   {isSignUp ? "Create Account" : "Sign In"}
                 </Text>
               )}
             </TouchableOpacity>
 
-            <TouchableOpacity
-              onPress={() => setIsSignUp((v) => !v)}
-              className="py-3 items-center"
-            >
-              <Text className="text-[#6B6B8A] text-sm">
-                {isSignUp
-                  ? "Already have an account? Sign in"
-                  : "No account? Sign up"}
+            <TouchableOpacity onPress={() => setIsSignUp((v) => !v)} style={{ paddingVertical: 12, alignItems: "center" }}>
+              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>
+                {isSignUp ? "Already have an account? Sign in" : "No account? Sign up"}
               </Text>
             </TouchableOpacity>
 
             {!isSignUp && (
               <TouchableOpacity
                 onPress={() => router.push("/(auth)/forgot-password")}
-                className="py-2 items-center"
+                style={{ paddingVertical: 8, alignItems: "center" }}
               >
-                <Text className="text-[#6B6B8A] text-xs" style={{ fontFamily: "DMSans_400Regular" }}>
+                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, textDecorationLine: "underline" }}>
                   Forgot password?
                 </Text>
               </TouchableOpacity>

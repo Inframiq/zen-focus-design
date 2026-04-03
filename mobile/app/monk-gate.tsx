@@ -12,13 +12,19 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useFocusLock } from "@/hooks/use-focus-lock";
 
+const C = {
+  bg: "#F8F6F3",
+  card: "#F5F0E8",
+  muted: "#EAE3DA",
+  mutedFg: "#6D6B80",
+  fg: "#171534",
+  primary: "#221B6B",
+  accent: "#C59B35",
+  border: "#E3DAD0",
+};
+
 type Step = "blocked" | "typing" | "evaluating" | "approved" | "declined";
 
-/**
- * Full-screen route shown when user taps a lock notification.
- * Mirrors the UnlockGate modal but as a full screen for when
- * the app is opened fresh from a notification.
- */
 export default function MonkGateScreen() {
   const router = useRouter();
   const { lock, validateUnlock, unlockEarly, fetchLock } = useFocusLock();
@@ -27,7 +33,6 @@ export default function MonkGateScreen() {
   const [monkMessage, setMonkMessage] = useState("");
 
   if (!lock) {
-    // No active lock — go home
     router.replace("/(tabs)");
     return null;
   }
@@ -53,54 +58,41 @@ export default function MonkGateScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#0F0F1A]">
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        className="flex-1 justify-center px-6"
+        style={{ flex: 1, justifyContent: "center", paddingHorizontal: 24 }}
       >
         {/* Monk icon */}
-        <View className="items-center mb-8">
+        <View style={{ alignItems: "center", marginBottom: 32 }}>
           <Text style={{ fontSize: 72 }}>🧘</Text>
         </View>
 
         {step === "blocked" && (
-          <View className="items-center">
-            <Text
-              className="text-white text-2xl text-center mb-3"
-              style={{ fontFamily: "DMSerifDisplay_400Regular" }}
-            >
+          <View style={{ alignItems: "center" }}>
+            <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 26, color: C.fg, textAlign: "center", marginBottom: 12 }}>
               {appsList} {lock.locked_apps.length === 1 ? "is" : "are"} locked
             </Text>
-            <Text
-              className="text-[#6B6B8A] text-sm text-center leading-7 mb-8"
-              style={{ fontFamily: "DMSans_400Regular" }}
-            >
+            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg, textAlign: "center", lineHeight: 24, marginBottom: 32 }}>
               You set this lock with intention. The discomfort is temporary —
               the growth is not.{"\n\n"}
               To unlock early, reflect honestly with the monk.
             </Text>
             <TouchableOpacity
               onPress={() => setStep("typing")}
-              className="rounded-2xl py-4 px-10 mb-4"
-              style={{ backgroundColor: "#3B3B8F" }}
-              activeOpacity={0.8}
+              style={{
+                borderRadius: 18, paddingVertical: 16, paddingHorizontal: 40, marginBottom: 16,
+                backgroundColor: C.primary,
+                shadowColor: C.primary, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.3, shadowRadius: 14, elevation: 8,
+              }}
+              activeOpacity={0.85}
             >
-              <Text
-                className="text-white font-semibold"
-                style={{ fontFamily: "DMSans_600SemiBold" }}
-              >
+              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: "#F5F0E8" }}>
                 Reflect & Unlock
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => router.replace("/(tabs)")}
-              className="py-3"
-              activeOpacity={0.7}
-            >
-              <Text
-                className="text-[#6B6B8A] text-sm"
-                style={{ fontFamily: "DMSans_400Regular" }}
-              >
+            <TouchableOpacity onPress={() => router.replace("/(tabs)")} style={{ paddingVertical: 12 }} activeOpacity={0.7}>
+              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>
                 Stay focused — go home
               </Text>
             </TouchableOpacity>
@@ -109,43 +101,39 @@ export default function MonkGateScreen() {
 
         {step === "typing" && (
           <View>
-            <Text
-              className="text-white text-xl mb-2"
-              style={{ fontFamily: "DMSerifDisplay_400Regular" }}
-            >
+            <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 22, color: C.fg, marginBottom: 8 }}>
               Why do you need to unlock?
             </Text>
-            <Text
-              className="text-[#6B6B8A] text-xs mb-4 leading-5"
-              style={{ fontFamily: "DMSans_400Regular" }}
-            >
+            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: C.mutedFg, lineHeight: 20, marginBottom: 16 }}>
               Be honest. The monk sees through pretense.
             </Text>
             <TextInput
-              className="bg-[#1E1F35] text-white rounded-2xl px-4 py-4 text-sm border border-[#2A2B45] mb-4"
+              style={{
+                backgroundColor: C.card, color: C.fg, borderRadius: 18,
+                paddingHorizontal: 16, paddingVertical: 14, fontSize: 14,
+                borderWidth: 1.5, borderColor: C.border,
+                fontFamily: "DMSans_400Regular", minHeight: 120,
+                textAlignVertical: "top", marginBottom: 16,
+              }}
               placeholder="Share your reason..."
-              placeholderTextColor="#6B6B8A"
+              placeholderTextColor={C.mutedFg}
               multiline
               value={reason}
               onChangeText={setReason}
               autoFocus
-              style={{
-                fontFamily: "DMSans_400Regular",
-                minHeight: 120,
-                textAlignVertical: "top",
-              }}
             />
             <TouchableOpacity
               onPress={handleSubmit}
               disabled={!reason.trim()}
-              className="rounded-2xl py-4 items-center"
-              style={{ backgroundColor: reason.trim() ? "#3B3B8F" : "#2A2B45" }}
-              activeOpacity={0.8}
+              style={{
+                borderRadius: 18, paddingVertical: 16, alignItems: "center",
+                backgroundColor: reason.trim() ? C.primary : C.muted,
+                shadowColor: reason.trim() ? C.primary : "transparent",
+                shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 12, elevation: reason.trim() ? 6 : 0,
+              }}
+              activeOpacity={0.85}
             >
-              <Text
-                className="text-white font-semibold"
-                style={{ fontFamily: "DMSans_600SemiBold" }}
-              >
+              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: reason.trim() ? "#F5F0E8" : C.mutedFg }}>
                 Ask the monk
               </Text>
             </TouchableOpacity>
@@ -153,12 +141,9 @@ export default function MonkGateScreen() {
         )}
 
         {step === "evaluating" && (
-          <View className="items-center">
-            <ActivityIndicator size="large" color="#5B5BD6" />
-            <Text
-              className="text-[#6B6B8A] mt-4 text-sm"
-              style={{ fontFamily: "DMSans_400Regular" }}
-            >
+          <View style={{ alignItems: "center" }}>
+            <ActivityIndicator size="large" color={C.primary} />
+            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg, marginTop: 16 }}>
               The monk considers your words...
             </Text>
           </View>
@@ -166,41 +151,32 @@ export default function MonkGateScreen() {
 
         {step === "approved" && (
           <View>
-            <View className="bg-green-900/30 rounded-2xl p-5 mb-4 border border-green-700/30">
-              <Text
-                className="text-green-400 text-xs uppercase tracking-widest mb-2"
-                style={{ fontFamily: "DMSans_500Medium" }}
-              >
+            <View style={{
+              backgroundColor: "rgba(22,163,74,0.08)", borderRadius: 20, padding: 20, marginBottom: 16,
+              borderWidth: 1.5, borderColor: "rgba(22,163,74,0.3)",
+            }}>
+              <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "#16A34A", textTransform: "uppercase", letterSpacing: 2, marginBottom: 8 }}>
                 Monk's Response
               </Text>
-              <Text
-                className="text-white text-sm leading-7"
-                style={{ fontFamily: "DMSans_400Regular" }}
-              >
+              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.fg, lineHeight: 22 }}>
                 {monkMessage}
               </Text>
             </View>
             <TouchableOpacity
               onPress={handleUnlock}
-              className="rounded-2xl py-4 items-center mb-3"
-              style={{ backgroundColor: "#166534" }}
-              activeOpacity={0.8}
+              style={{
+                borderRadius: 18, paddingVertical: 16, alignItems: "center", marginBottom: 10,
+                backgroundColor: "#16A34A",
+                shadowColor: "#16A34A", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 12, elevation: 6,
+              }}
+              activeOpacity={0.85}
             >
-              <Text
-                className="text-white font-semibold"
-                style={{ fontFamily: "DMSans_600SemiBold" }}
-              >
+              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: "white" }}>
                 Unlock Apps
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => router.replace("/(tabs)")}
-              className="py-3 items-center"
-            >
-              <Text
-                className="text-[#6B6B8A] text-sm"
-                style={{ fontFamily: "DMSans_400Regular" }}
-              >
+            <TouchableOpacity onPress={() => router.replace("/(tabs)")} style={{ paddingVertical: 12, alignItems: "center" }}>
+              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>
                 Keep them locked
               </Text>
             </TouchableOpacity>
@@ -209,41 +185,32 @@ export default function MonkGateScreen() {
 
         {step === "declined" && (
           <View>
-            <View className="bg-amber-900/30 rounded-2xl p-5 mb-4 border border-amber-700/30">
-              <Text
-                className="text-amber-400 text-xs uppercase tracking-widest mb-2"
-                style={{ fontFamily: "DMSans_500Medium" }}
-              >
+            <View style={{
+              backgroundColor: "rgba(197,155,53,0.08)", borderRadius: 20, padding: 20, marginBottom: 16,
+              borderWidth: 1.5, borderColor: "rgba(197,155,53,0.35)",
+            }}>
+              <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.accent, textTransform: "uppercase", letterSpacing: 2, marginBottom: 8 }}>
                 Monk's Response
               </Text>
-              <Text
-                className="text-white text-sm leading-7"
-                style={{ fontFamily: "DMSans_400Regular" }}
-              >
+              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.fg, lineHeight: 22 }}>
                 {monkMessage}
               </Text>
             </View>
             <TouchableOpacity
               onPress={() => { setStep("typing"); setReason(""); }}
-              className="rounded-2xl py-4 items-center mb-3 border border-[#2A2B45]"
-              style={{ backgroundColor: "#1E1F35" }}
-              activeOpacity={0.8}
+              style={{
+                borderRadius: 18, paddingVertical: 16, alignItems: "center", marginBottom: 10,
+                backgroundColor: C.primary,
+                shadowColor: C.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 12, elevation: 6,
+              }}
+              activeOpacity={0.85}
             >
-              <Text
-                className="text-white font-semibold"
-                style={{ fontFamily: "DMSans_600SemiBold" }}
-              >
+              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: "#F5F0E8" }}>
                 Try again with a real reason
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => router.replace("/(tabs)")}
-              className="py-3 items-center"
-            >
-              <Text
-                className="text-[#6B6B8A] text-sm"
-                style={{ fontFamily: "DMSans_400Regular" }}
-              >
+            <TouchableOpacity onPress={() => router.replace("/(tabs)")} style={{ paddingVertical: 12, alignItems: "center" }}>
+              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>
                 Return to focus
               </Text>
             </TouchableOpacity>

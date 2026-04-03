@@ -10,6 +10,12 @@ import { useAuth } from "@/lib/auth-context";
 import { apiFetch } from "@/lib/api";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 
+const C = {
+  bg: "#F8F6F3", card: "#F5F0E8", muted: "#EAE3DA",
+  mutedFg: "#6D6B80", fg: "#171534", primary: "#221B6B",
+  accent: "#C59B35", border: "#E3DAD0",
+};
+
 const { width: SCREEN_W } = Dimensions.get("window");
 
 const GENDERS = [
@@ -27,6 +33,13 @@ function fromHHMM(hhmm: string): Date {
   const [h, m] = hhmm.split(":").map(Number);
   const d = new Date(); d.setHours(h, m, 0, 0); return d;
 }
+
+const inputStyle = {
+  backgroundColor: C.card, color: C.fg, borderRadius: 18,
+  paddingHorizontal: 16, paddingVertical: 16, fontSize: 14,
+  borderWidth: 1.5, borderColor: C.border,
+  fontFamily: "DMSans_400Regular",
+} as const;
 
 export default function OnboardingScreen() {
   const router = useRouter();
@@ -76,39 +89,42 @@ export default function OnboardingScreen() {
     router.replace("/(tabs)");
   };
 
+  const labelStyle = { fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, textTransform: "uppercase" as const, letterSpacing: 2, marginBottom: 8 };
+  const headingStyle = { fontFamily: "DMSerifDisplay_400Regular", fontSize: 30, color: C.fg, marginBottom: 8 };
+  const subStyle = { fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg, lineHeight: 22, marginBottom: 32 };
+
   const steps = [
     // Step 0 — About you
     <Animated.View key="0" style={{ transform: [{ translateX: slideAnim }] }}>
-      <Text className="text-white text-3xl mb-2" style={{ fontFamily: "DMSerifDisplay_400Regular" }}>
-        About you
-      </Text>
-      <Text className="text-[#6B6B8A] text-sm mb-8 leading-6" style={{ fontFamily: "DMSans_400Regular" }}>
-        Help us personalise your experience.
-      </Text>
+      <Text style={headingStyle}>About you</Text>
+      <Text style={subStyle}>Help us personalise your experience.</Text>
 
-      <Text className="text-[#6B6B8A] text-xs uppercase tracking-widest mb-2" style={{ fontFamily: "DMSans_500Medium" }}>Age</Text>
+      <Text style={labelStyle}>Age</Text>
       <TextInput
-        className="bg-[#1E1F35] text-white rounded-2xl px-4 py-4 text-sm mb-6"
+        style={{ ...inputStyle, marginBottom: 24 }}
         placeholder="Your age"
-        placeholderTextColor="#6B6B8A"
+        placeholderTextColor={C.mutedFg}
         value={age}
         onChangeText={setAge}
         keyboardType="number-pad"
         maxLength={3}
-        style={{ fontFamily: "DMSans_400Regular" }}
       />
 
-      <Text className="text-[#6B6B8A] text-xs uppercase tracking-widest mb-3" style={{ fontFamily: "DMSans_500Medium" }}>Gender</Text>
-      <View className="flex-row flex-wrap gap-2">
+      <Text style={labelStyle}>Gender</Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {GENDERS.map((g) => (
           <TouchableOpacity
             key={g.id}
             onPress={() => setGender(g.id)}
-            className="rounded-full px-4 py-2 border"
-            style={{ borderColor: gender === g.id ? "#5B5BD6" : "#2A2B45", backgroundColor: gender === g.id ? "#3B3B8F" : "#1E1F35" }}
+            style={{
+              borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8,
+              borderWidth: 1.5,
+              borderColor: gender === g.id ? C.primary : C.border,
+              backgroundColor: gender === g.id ? C.primary : C.card,
+            }}
             activeOpacity={0.7}
           >
-            <Text style={{ color: gender === g.id ? "white" : "#6B6B8A", fontSize: 13, fontFamily: "DMSans_500Medium" }}>
+            <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 13, color: gender === g.id ? "#F5F0E8" : C.mutedFg }}>
               {g.label}
             </Text>
           </TouchableOpacity>
@@ -118,38 +134,29 @@ export default function OnboardingScreen() {
 
     // Step 1 — Occupation
     <Animated.View key="1" style={{ transform: [{ translateX: slideAnim }] }}>
-      <Text className="text-white text-3xl mb-2" style={{ fontFamily: "DMSerifDisplay_400Regular" }}>
-        What do you do?
-      </Text>
-      <Text className="text-[#6B6B8A] text-sm mb-8 leading-6" style={{ fontFamily: "DMSans_400Regular" }}>
-        Your AI coach tailors its guidance to your work context.
-      </Text>
-      <Text className="text-[#6B6B8A] text-xs uppercase tracking-widest mb-2" style={{ fontFamily: "DMSans_500Medium" }}>Occupation</Text>
+      <Text style={headingStyle}>What do you do?</Text>
+      <Text style={subStyle}>Your AI coach tailors its guidance to your work context.</Text>
+      <Text style={labelStyle}>Occupation</Text>
       <TextInput
-        className="bg-[#1E1F35] text-white rounded-2xl px-4 py-4 text-sm"
+        style={inputStyle}
         placeholder="e.g. Software Engineer, Student..."
-        placeholderTextColor="#6B6B8A"
+        placeholderTextColor={C.mutedFg}
         value={occupation}
         onChangeText={setOccupation}
-        style={{ fontFamily: "DMSans_400Regular" }}
       />
     </Animated.View>,
 
     // Step 2 — Work hours
     <Animated.View key="2" style={{ transform: [{ translateX: slideAnim }] }}>
-      <Text className="text-white text-3xl mb-2" style={{ fontFamily: "DMSerifDisplay_400Regular" }}>
-        Your work hours
-      </Text>
-      <Text className="text-[#6B6B8A] text-sm mb-8 leading-6" style={{ fontFamily: "DMSans_400Regular" }}>
-        We'll schedule focus nudges during your productive hours.
-      </Text>
+      <Text style={headingStyle}>Your work hours</Text>
+      <Text style={subStyle}>We'll schedule focus nudges during your productive hours.</Text>
 
-      <Text className="text-[#6B6B8A] text-xs uppercase tracking-widest mb-2" style={{ fontFamily: "DMSans_500Medium" }}>Work Start</Text>
+      <Text style={labelStyle}>Work Start</Text>
       <TouchableOpacity
         onPress={() => setShowStartPicker(true)}
-        className="bg-[#1E1F35] rounded-2xl px-4 py-4 mb-6 border border-[#2A2B45]"
+        style={{ ...inputStyle, marginBottom: 24 }}
       >
-        <Text className="text-white text-sm" style={{ fontFamily: "DMSans_400Regular" }}>{workStart}</Text>
+        <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.fg }}>{workStart}</Text>
       </TouchableOpacity>
       {showStartPicker && (
         <DateTimePicker
@@ -160,12 +167,12 @@ export default function OnboardingScreen() {
         />
       )}
 
-      <Text className="text-[#6B6B8A] text-xs uppercase tracking-widest mb-2" style={{ fontFamily: "DMSans_500Medium" }}>Work End</Text>
+      <Text style={labelStyle}>Work End</Text>
       <TouchableOpacity
         onPress={() => setShowEndPicker(true)}
-        className="bg-[#1E1F35] rounded-2xl px-4 py-4 border border-[#2A2B45]"
+        style={inputStyle}
       >
-        <Text className="text-white text-sm" style={{ fontFamily: "DMSans_400Regular" }}>{workEnd}</Text>
+        <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.fg }}>{workEnd}</Text>
       </TouchableOpacity>
       {showEndPicker && (
         <DateTimePicker
@@ -179,29 +186,25 @@ export default function OnboardingScreen() {
 
     // Step 3 — Daily focus goal
     <Animated.View key="3" style={{ transform: [{ translateX: slideAnim }] }}>
-      <Text className="text-white text-3xl mb-2" style={{ fontFamily: "DMSerifDisplay_400Regular" }}>
-        Daily focus goal
-      </Text>
-      <Text className="text-[#6B6B8A] text-sm mb-8 leading-6" style={{ fontFamily: "DMSans_400Regular" }}>
-        How many hours of deep focus do you want each day?
-      </Text>
-      <View className="flex-row flex-wrap gap-3">
+      <Text style={headingStyle}>Daily focus goal</Text>
+      <Text style={subStyle}>How many hours of deep focus do you want each day?</Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
         {FOCUS_GOALS.map((h) => (
           <TouchableOpacity
             key={h}
             onPress={() => setFocusGoal(h)}
-            className="rounded-2xl items-center justify-center border"
             style={{
-              width: "30%", aspectRatio: 1,
-              borderColor: focusGoal === h ? "#5B5BD6" : "#2A2B45",
-              backgroundColor: focusGoal === h ? "#3B3B8F" : "#1E1F35",
+              width: "30%", aspectRatio: 1, borderRadius: 18, alignItems: "center", justifyContent: "center",
+              borderWidth: 1.5,
+              borderColor: focusGoal === h ? C.primary : C.border,
+              backgroundColor: focusGoal === h ? C.primary : C.card,
             }}
             activeOpacity={0.7}
           >
-            <Text style={{ color: focusGoal === h ? "white" : "#6B6B8A", fontSize: 22, fontFamily: "DMSerifDisplay_400Regular" }}>
+            <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 22, color: focusGoal === h ? "#F5F0E8" : C.fg }}>
               {h}
             </Text>
-            <Text style={{ color: focusGoal === h ? "#B8B8F0" : "#6B6B8A", fontSize: 10, fontFamily: "DMSans_400Regular" }}>
+            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 10, color: focusGoal === h ? "rgba(245,240,232,0.7)" : C.mutedFg }}>
               hour{h !== 1 ? "s" : ""}
             </Text>
           </TouchableOpacity>
@@ -211,47 +214,49 @@ export default function OnboardingScreen() {
   ];
 
   return (
-    <SafeAreaView className="flex-1 bg-[#0F0F1A]">
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView
-        className="flex-1"
+        style={{ flex: 1 }}
         contentContainerStyle={{ flexGrow: 1, padding: 24, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled"
       >
         {/* Step dots */}
-        <View className="flex-row gap-2 mb-10">
+        <View style={{ flexDirection: "row", gap: 8, marginBottom: 40 }}>
           {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
             <View
               key={i}
-              className="h-1 rounded-full flex-1"
-              style={{ backgroundColor: i <= step ? "#5B5BD6" : "#2A2B45" }}
+              style={{ height: 4, borderRadius: 2, flex: 1, backgroundColor: i <= step ? C.primary : C.muted }}
             />
           ))}
         </View>
 
-        <View className="flex-1">{steps[step]}</View>
+        <View style={{ flex: 1 }}>{steps[step]}</View>
 
         {/* Navigation */}
-        <View className="gap-3 mt-10">
+        <View style={{ gap: 12, marginTop: 40 }}>
           <TouchableOpacity
             onPress={() => { if (step < TOTAL_STEPS - 1) animateTo(step + 1); else finish(false); }}
             disabled={saving}
-            className="rounded-2xl py-4 items-center"
-            style={{ backgroundColor: "#3B3B8F" }}
-            activeOpacity={0.8}
+            style={{
+              borderRadius: 18, paddingVertical: 18, alignItems: "center",
+              backgroundColor: C.primary,
+              shadowColor: C.primary, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.3, shadowRadius: 14, elevation: 8,
+            }}
+            activeOpacity={0.85}
           >
-            <Text className="text-white font-semibold" style={{ fontFamily: "DMSans_600SemiBold" }}>
+            <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: "#F5F0E8" }}>
               {step < TOTAL_STEPS - 1 ? "Continue" : saving ? "Saving..." : "Finish Setup"}
             </Text>
           </TouchableOpacity>
 
-          <View className="flex-row justify-between">
+          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
             {step > 0 ? (
-              <TouchableOpacity onPress={() => animateTo(step - 1)} className="py-3">
-                <Text className="text-[#6B6B8A] text-sm" style={{ fontFamily: "DMSans_400Regular" }}>← Back</Text>
+              <TouchableOpacity onPress={() => animateTo(step - 1)} style={{ paddingVertical: 12 }}>
+                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>← Back</Text>
               </TouchableOpacity>
             ) : <View />}
-            <TouchableOpacity onPress={() => finish(true)} className="py-3">
-              <Text className="text-[#6B6B8A] text-sm" style={{ fontFamily: "DMSans_400Regular" }}>Skip for now</Text>
+            <TouchableOpacity onPress={() => finish(true)} style={{ paddingVertical: 12 }}>
+              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>Skip for now</Text>
             </TouchableOpacity>
           </View>
         </View>
