@@ -5,7 +5,9 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.IBinder;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
@@ -25,10 +27,18 @@ public class MonkGateService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        // Guard: if the overlay permission was revoked after the service was
+        // started, adding the view would throw a fatal exception.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                && !Settings.canDrawOverlays(this)) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
         String blockedPackage = intent != null ? intent.getStringExtra("blocked_package") : "";
         String appName = packageToName(blockedPackage);
 
-        // Remove any existing overlay first
+        // Remove any stale overlay before adding a new one
         removeOverlay();
 
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
@@ -44,7 +54,7 @@ public class MonkGateService extends Service {
 
         // Lock emoji
         TextView lockEmoji = new TextView(this);
-        lockEmoji.setText("🔒");
+        lockEmoji.setText("\uD83D\uDD12"); // 🔒
         lockEmoji.setTextSize(56);
         lockEmoji.setGravity(Gravity.CENTER);
         lockEmoji.setPadding(0, 0, 0, dpToPx(16));
@@ -72,7 +82,7 @@ public class MonkGateService extends Service {
 
         // Open Zen Focus button
         Button openBtn = new Button(this);
-        openBtn.setText("Reflect & Unlock →");
+        openBtn.setText("Reflect & Unlock \u2192");
         openBtn.setTextColor(Color.WHITE);
         openBtn.setBackgroundColor(Color.parseColor("#3B3B8F"));
         openBtn.setPadding(dpToPx(24), dpToPx(14), dpToPx(24), dpToPx(14));
@@ -95,7 +105,6 @@ public class MonkGateService extends Service {
         homeBtn.setBackgroundColor(Color.TRANSPARENT);
         homeBtn.setPadding(dpToPx(24), dpToPx(10), dpToPx(24), dpToPx(10));
         homeBtn.setOnClickListener(v -> {
-            // Press home
             Intent homeIntent = new Intent(Intent.ACTION_MAIN);
             homeIntent.addCategory(Intent.CATEGORY_HOME);
             homeIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -115,8 +124,15 @@ public class MonkGateService extends Service {
             PixelFormat.TRANSLUCENT
         );
 
-        overlayView = root;
-        windowManager.addView(root, params);
+        try {
+            overlayView = root;
+            windowManager.addView(root, params);
+        } catch (Exception e) {
+            // Overlay permission may have been revoked between the check above
+            // and the addView call — handle gracefully.
+            overlayView = null;
+            stopSelf();
+        }
 
         return START_NOT_STICKY;
     }
@@ -142,15 +158,15 @@ public class MonkGateService extends Service {
     private String packageToName(String pkg) {
         if (pkg == null) return "This app";
         switch (pkg) {
-            case "com.instagram.android":   return "Instagram";
+            case "com.instagram.android":      return "Instagram";
             case "com.google.android.youtube": return "YouTube";
-            case "com.twitter.android":     return "Twitter / X";
-            case "com.zhiliaoapp.musically": return "TikTok";
-            case "com.reddit.frontpage":    return "Reddit";
-            case "com.facebook.katana":     return "Facebook";
-            case "com.snapchat.android":    return "Snapchat";
-            case "com.linkedin.android":    return "LinkedIn";
-            default:                        return "This app";
+            case "com.twitter.android":        return "Twitter / X";
+            case "com.zhiliaoapp.musically":   return "TikTok";
+            case "com.reddit.frontpage":       return "Reddit";
+            case "com.facebook.katana":        return "Facebook";
+            case "com.snapchat.android":       return "Snapchat";
+            case "com.linkedin.android":       return "LinkedIn";
+            default:                           return "This app";
         }
     }
 

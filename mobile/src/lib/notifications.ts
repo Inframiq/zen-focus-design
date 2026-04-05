@@ -1,6 +1,7 @@
 import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
 import { Platform } from "react-native";
+import { logger } from "./logger";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -9,6 +10,10 @@ Notifications.setNotificationHandler({
     shouldSetBadge: false,
   }),
 });
+
+// Guard against re-creating the notification channel on every launch.
+// Channel creation is idempotent on Android but still involves a system call.
+let focusLockChannelReady = false;
 
 export async function registerForPushNotifications(): Promise<boolean> {
   if (!Device.isDevice) return false;
@@ -23,13 +28,22 @@ export async function registerForPushNotifications(): Promise<boolean> {
 
   if (finalStatus !== "granted") return false;
 
-  if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync("focus-lock", {
-      name: "Focus Lock",
-      importance: Notifications.AndroidImportance.HIGH,
-      vibrationPattern: [0, 250, 250, 250],
-      lightColor: "#3B3B8F",
-    });
+  if (Platform.OS === "android" && !focusLockChannelReady) {
+    try {
+      await Notifications.setNotificationChannelAsync("focus-lock", {
+        name: "Focus Lock",
+        importance: Notifications.AndroidImportance.HIGH,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: "#3B3B8F",
+      });
+      focusLockChannelReady = true;
+    } catch (err) {
+      logger.warn(
+        "notifications",
+        "Failed to create focus-lock notification channel",
+        err
+      );
+    }
   }
 
   return true;
@@ -43,7 +57,7 @@ export async function scheduleLockNotification(
   try {
     const id = await Notifications.scheduleNotificationAsync({
       content: {
-        title: "These apps are locked 🔒",
+        title: "These apps are locked",
         body: `${appNames.join(" & ")} ${appNames.length === 1 ? "is" : "are"} locked for ${remainingFormatted} more.\nTap to reflect with the monk and unlock mindfully.`,
         data: { url: "/lock", endsAt, type: "LOCK_ACTIVE" },
         categoryIdentifier: "LOCK_ACTIONS",
@@ -51,7 +65,8 @@ export async function scheduleLockNotification(
       trigger: null, // immediate
     });
     return id;
-  } catch {
+  } catch (err) {
+    logger.warn("notifications", "scheduleLockNotification failed", err);
     return null;
   }
 }
@@ -62,43 +77,62 @@ export async function scheduleHalfwayReminder(
   remaining: string
 ): Promise<void> {
   if (halfwaySecs < 60) return;
-  await Notifications.scheduleNotificationAsync({
-    content: {
-      title: "Focus Lock still active 🧘",
-      body: `${appNames.join(" & ")} still locked. ${remaining} remaining — stay the course.`,
-      data: { type: "LOCK_REMINDER" },
-    },
-    trigger: { seconds: halfwaySecs, repeats: false } as Notifications.TimeIntervalTriggerInput,
-  });
+  try {
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: "Focus Lock still active",
+        body: `${appNames.join(" & ")} still locked. ${remaining} remaining — stay the course.`,
+        data: { type: "LOCK_REMINDER" },
+      },
+      trigger: {
+        seconds: halfwaySecs,
+        repeats: false,
+      } as Notifications.TimeIntervalTriggerInput,
+    });
+  } catch (err) {
+    logger.warn("notifications", "scheduleHalfwayReminder failed", err);
+  }
 }
 
 export async function cancelAllLockNotifications(): Promise<void> {
-  await Notifications.dismissAllNotificationsAsync();
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  try {
+    await Notifications.dismissAllNotificationsAsync();
+    await Notifications.cancelAllScheduledNotificationsAsync();
+  } catch (err) {
+    logger.warn("notifications", "cancelAllLockNotifications failed", err);
+  }
 }
 
 export async function showLockLiftedNotification(): Promise<void> {
-  await Notifications.scheduleNotificationAsync({
-    content: {
-      title: "Lock lifted ✦",
-      body: "Your focus lock has ended. The apps are available again.",
-      data: { type: "LOCK_CLEARED" },
-    },
-    trigger: null,
-  });
+  try {
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: "Lock lifted",
+        body: "Your focus lock has ended. The apps are available again.",
+        data: { type: "LOCK_CLEARED" },
+      },
+      trigger: null,
+    });
+  } catch (err) {
+    logger.warn("notifications", "showLockLiftedNotification failed", err);
+  }
 }
 
 export async function registerNotificationCategories(): Promise<void> {
-  await Notifications.setNotificationCategoryAsync("LOCK_ACTIONS", [
-    {
-      identifier: "REFLECT",
-      buttonTitle: "Reflect & Unlock",
-      options: { opensAppToForeground: true },
-    },
-    {
-      identifier: "KEEP",
-      buttonTitle: "Keep it locked",
-      options: { opensAppToForeground: false },
-    },
-  ]);
+  try {
+    await Notifications.setNotificationCategoryAsync("LOCK_ACTIONS", [
+      {
+        identifier: "REFLECT",
+        buttonTitle: "Reflect & Unlock",
+        options: { opensAppToForeground: true },
+      },
+      {
+        identifier: "KEEP",
+        buttonTitle: "Keep it locked",
+        options: { opensAppToForeground: false },
+      },
+    ]);
+  } catch (err) {
+    logger.warn("notifications", "registerNotificationCategories failed", err);
+  }
 }

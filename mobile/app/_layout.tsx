@@ -15,10 +15,19 @@ import * as Notifications from "expo-notifications";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { DisciplineProvider } from "@/lib/discipline-context";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
-import { registerForPushNotifications, registerNotificationCategories } from "@/lib/notifications";
+import {
+  registerForPushNotifications,
+  registerNotificationCategories,
+} from "@/lib/notifications";
 import { registerBackgroundTask } from "@/lib/background-tasks";
+import { validateEnv } from "@/lib/env";
 import AppStateGuard from "@/components/AppStateGuard";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+
+// Validate required environment variables as early as possible.
+// Throws in development (visible in the Expo error overlay).
+// Logs a console error in production (captured by crash reporting).
+validateEnv();
 
 SplashScreen.preventAutoHideAsync();
 
@@ -49,12 +58,14 @@ function RootLayoutNav() {
 
   // Handle notification taps → navigate to /lock
   useEffect(() => {
-    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-      const data = response.notification.request.content.data;
-      if (data?.url === "/lock" || data?.type === "LOCK_ACTIVE") {
-        router.push("/lock");
+    const sub = Notifications.addNotificationResponseReceivedListener(
+      (response) => {
+        const data = response.notification.request.content.data;
+        if (data?.url === "/lock" || data?.type === "LOCK_ACTIVE") {
+          router.push("/lock");
+        }
       }
-    });
+    );
     return () => sub.remove();
   }, []);
 
@@ -65,9 +76,18 @@ function RootLayoutNav() {
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="lock" options={{ presentation: "modal" }} />
-        <Stack.Screen name="reflection" options={{ presentation: "fullScreenModal" }} />
-        <Stack.Screen name="monk-gate" options={{ presentation: "fullScreenModal" }} />
-        <Stack.Screen name="onboarding" options={{ presentation: "fullScreenModal" }} />
+        <Stack.Screen
+          name="reflection"
+          options={{ presentation: "fullScreenModal" }}
+        />
+        <Stack.Screen
+          name="monk-gate"
+          options={{ presentation: "fullScreenModal" }}
+        />
+        <Stack.Screen
+          name="onboarding"
+          options={{ presentation: "fullScreenModal" }}
+        />
         <Stack.Screen name="account" />
         <Stack.Screen name="(auth)/forgot-password" />
       </Stack>

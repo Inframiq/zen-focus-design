@@ -1,11 +1,13 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { logger } from "./logger";
 
 export const storage = {
   get: async <T>(key: string): Promise<T | null> => {
     try {
       const raw = await AsyncStorage.getItem(key);
       return raw ? (JSON.parse(raw) as T) : null;
-    } catch {
+    } catch (err) {
+      logger.error("storage", `get("${key}") failed`, err);
       return null;
     }
   },
@@ -13,13 +15,17 @@ export const storage = {
   set: async <T>(key: string, value: T): Promise<void> => {
     try {
       await AsyncStorage.setItem(key, JSON.stringify(value));
-    } catch {}
+    } catch (err) {
+      logger.error("storage", `set("${key}") failed`, err);
+    }
   },
 
   remove: async (key: string): Promise<void> => {
     try {
       await AsyncStorage.removeItem(key);
-    } catch {}
+    } catch (err) {
+      logger.error("storage", `remove("${key}") failed`, err);
+    }
   },
 };
 

@@ -32,7 +32,7 @@ export const DISCIPLINE_CONFIG: Record<
 
 interface DisciplineStore {
   mode: DisciplineMode;
-  date: string;
+  date: string; // ISO date "YYYY-MM-DD"
   changes: number;
 }
 
@@ -50,18 +50,24 @@ const DisciplineContext = createContext<DisciplineContextType>({
   changeMode: () => false,
 });
 
+/** ISO date string for today: "YYYY-MM-DD". Locale-independent. */
+function todayISO(): string {
+  return new Date().toISOString().split("T")[0];
+}
+
 export function DisciplineProvider({ children }: { children: React.ReactNode }) {
   const [store, setStore] = useState<DisciplineStore>({
     mode: "balanced",
-    date: new Date().toDateString(),
+    date: todayISO(),
     changes: 0,
   });
 
   useEffect(() => {
     storage.get<DisciplineStore>(STORAGE_KEYS.DISCIPLINE).then((saved) => {
       if (!saved) return;
-      const today = new Date().toDateString();
+      const today = todayISO();
       if (saved.date !== today) {
+        // New day — reset change count but keep the chosen mode
         setStore({ mode: saved.mode, date: today, changes: 0 });
       } else {
         setStore(saved);
@@ -70,22 +76,31 @@ export function DisciplineProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   const changeMode = (next: DisciplineMode): boolean => {
-    const today = new Date().toDateString();
+    const today = todayISO();
     const currentChanges = store.date === today ? store.changes : 0;
     if (currentChanges >= 2) return false;
 
-    const updated: DisciplineStore = { mode: next, date: today, changes: currentChanges + 1 };
+    const updated: DisciplineStore = {
+      mode: next,
+      date: today,
+      changes: currentChanges + 1,
+    };
     setStore(updated);
     storage.set(STORAGE_KEYS.DISCIPLINE, updated);
     return true;
   };
 
-  const today = new Date().toDateString();
+  const today = todayISO();
   const changesLeft = store.date === today ? Math.max(0, 2 - store.changes) : 2;
 
   return (
     <DisciplineContext.Provider
-      value={{ mode: store.mode, config: DISCIPLINE_CONFIG[store.mode], changesLeft, changeMode }}
+      value={{
+        mode: store.mode,
+        config: DISCIPLINE_CONFIG[store.mode],
+        changesLeft,
+        changeMode,
+      }}
     >
       {children}
     </DisciplineContext.Provider>

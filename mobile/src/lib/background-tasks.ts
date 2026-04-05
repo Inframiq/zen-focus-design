@@ -1,22 +1,45 @@
 import * as TaskManager from "expo-task-manager";
 import * as BackgroundFetch from "expo-background-fetch";
-import { storage, STORAGE_KEYS } from "./storage";
+import { supabase } from "./supabase";
+import { storage } from "./storage";
 import { showLockLiftedNotification } from "./notifications";
+import { logger } from "./logger";
 
 export const BACKGROUND_LOCK_CHECK = "BACKGROUND_LOCK_CHECK";
 
+const API_URL = process.env.EXPO_PUBLIC_API_URL;
+
 TaskManager.defineTask(BACKGROUND_LOCK_CHECK, async () => {
   try {
-    const profile = await storage.get<{ token: string }>(STORAGE_KEYS.PROFILE);
-    if (!profile?.token) return BackgroundFetch.BackgroundFetchResult.NoData;
+    if (!API_URL) {
+      logger.warn(
+        "BackgroundTask",
+        "EXPO_PUBLIC_API_URL is not set — skipping lock check"
+      );
+      return BackgroundFetch.BackgroundFetchResult.Failed;
+    }
 
-    const apiUrl = process.env.EXPO_PUBLIC_API_URL || "http://localhost:8001";
-    const res = await fetch(`${apiUrl}/focus/lock/active`, {
-      headers: { Authorization: `Bearer ${profile.token}` },
+    // Use the Supabase session (persisted in AsyncStorage) to get a fresh token.
+    // autoRefreshToken: true means Supabase will silently refresh an expired token.
+    const {
+      data: { session },
+      error,
+    } = await supabase.auth.getSession();
+
+    if (error) {
+      logger.warn("BackgroundTask", "getSession error", error);
+    }
+
+    if (!session?.access_token) {
+      return BackgroundFetch.BackgroundFetchResult.NoData;
+    }
+
+    const res = await fetch(`${API_URL}/focus/lock/active`, {
+      headers: { Authorization: `Bearer ${session.access_token}` },
     });
 
     if (res.status === 404 || !res.ok) {
-      // Lock expired — check if we had one before
+      // Lock expired or doesn't exist — notify if we had one before
       const hadLock = await storage.get<boolean>("zen_had_active_lock");
       if (hadLock) {
         await storage.remove("zen_had_active_lock");
@@ -31,7 +54,8 @@ TaskManager.defineTask(BACKGROUND_LOCK_CHECK, async () => {
     }
 
     return BackgroundFetch.BackgroundFetchResult.NewData;
-  } catch {
+  } catch (err) {
+    logger.error("BackgroundTask", "lock check failed", err);
     return BackgroundFetch.BackgroundFetchResult.Failed;
   }
 });
@@ -43,5 +67,8 @@ export async function registerBackgroundTask(): Promise<void> {
       stopOnTerminate: false,
       startOnBoot: true,
     });
-  } catch {}
+  } catch (err) {
+    // Task may already be registered — that's fine
+    logger.warn("BackgroundTask", "registerBackgroundTask failed", err);
+  }
 }

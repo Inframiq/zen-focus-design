@@ -1,4 +1,5 @@
 import { storage, STORAGE_KEYS } from "./storage";
+import { logger } from "./logger";
 import * as Notifications from "expo-notifications";
 
 export type HabitStatus = "pending" | "active" | "asking" | "done" | "missed";
@@ -82,28 +83,48 @@ export async function loadHabits(): Promise<HabitsState> {
 
 export async function saveHabits(state: HabitsState): Promise<void> {
   await storage.set(STORAGE_KEYS.HABITS, state);
-  // Snapshot history
+
+  // Snapshot today's completion into history
   try {
-    const history = (await storage.get<Record<string, Record<string, boolean>>>(STORAGE_KEYS.HABITS_HISTORY)) ?? {};
+    const history =
+      (await storage.get<Record<string, Record<string, boolean>>>(
+        STORAGE_KEYS.HABITS_HISTORY
+      )) ?? {};
     const today = todayStr();
-    history[today] = Object.fromEntries(state.habits.map((h) => [h.id, h.status === "done"]));
+    history[today] = Object.fromEntries(
+      state.habits.map((h) => [h.id, h.status === "done"])
+    );
+    // Prune history older than 30 days
     const keys = Object.keys(history).sort();
-    if (keys.length > 30) keys.slice(0, keys.length - 30).forEach((k) => delete history[k]);
+    if (keys.length > 30) {
+      keys.slice(0, keys.length - 30).forEach((k) => delete history[k]);
+    }
     await storage.set(STORAGE_KEYS.HABITS_HISTORY, history);
-  } catch {}
+  } catch (err) {
+    logger.error("habits-storage", "saveHabits: history snapshot failed", err);
+  }
 }
 
-export async function loadHabitHistory(): Promise<Record<string, Record<string, boolean>>> {
-  return (await storage.get<Record<string, Record<string, boolean>>>(STORAGE_KEYS.HABITS_HISTORY)) ?? {};
+export async function loadHabitHistory(): Promise<
+  Record<string, Record<string, boolean>>
+> {
+  return (
+    (await storage.get<Record<string, Record<string, boolean>>>(
+      STORAGE_KEYS.HABITS_HISTORY
+    )) ?? {}
+  );
 }
 
-// Schedule a local nudge notification for a habit
-export async function scheduleHabitNudge(habit: Habit): Promise<string | undefined> {
+/** Schedule a daily local nudge notification for a habit. */
+export async function scheduleHabitNudge(
+  habit: Habit
+): Promise<string | undefined> {
   try {
     const [h, m] = habit.scheduledTime.split(":").map(Number);
     const nudgeMins = h * 60 + m - habit.nudgeBefore;
-    const nudgeH = Math.floor(((nudgeMins % 1440) + 1440) % 1440 / 60);
-    const nudgeM = ((nudgeMins % 1440) + 1440) % 1440 % 60;
+    const wrapped = ((nudgeMins % 1440) + 1440) % 1440;
+    const nudgeH = Math.floor(wrapped / 60);
+    const nudgeM = wrapped % 60;
 
     const id = await Notifications.scheduleNotificationAsync({
       content: {
@@ -119,13 +140,23 @@ export async function scheduleHabitNudge(habit: Habit): Promise<string | undefin
       },
     });
     return id;
-  } catch {
+  } catch (err) {
+    logger.error(
+      "habits-storage",
+      `scheduleHabitNudge failed for habit "${habit.name}"`,
+      err
+    );
     return undefined;
   }
 }
 
-export async function cancelHabitNudge(notificationId?: string): Promise<void> {
+export async function cancelHabitNudge(
+  notificationId?: string
+): Promise<void> {
   if (notificationId) {
-    await Notifications.cancelScheduledNotificationAsync(notificationId).catch(() => {});
+    await Notifications.cancelScheduledNotificationAsync(notificationId).catch(
+      (err) =>
+        logger.warn("habits-storage", "cancelHabitNudge failed", err)
+    );
   }
 }

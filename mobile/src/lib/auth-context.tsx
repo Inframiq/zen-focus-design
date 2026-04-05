@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { Session, User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import { logger } from "./logger";
 
 interface AuthContextType {
   session: Session | null;
@@ -21,12 +22,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setLoading(false);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data: { session }, error }) => {
+        if (error) logger.error("auth", "getSession failed", error);
+        setSession(session);
+      })
+      .catch((err) => {
+        logger.error("auth", "getSession threw unexpectedly", err);
+      })
+      .finally(() => setLoading(false));
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
     });
 
@@ -34,11 +43,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) logger.warn("auth", "signOut returned error", error);
+      // State is cleared by onAuthStateChange firing with null session
+    } catch (err) {
+      logger.error("auth", "signOut threw unexpectedly", err);
+      // Force clear local session even if the remote call failed
+      setSession(null);
+    }
   };
 
   return (
-    <AuthContext.Provider value={{ session, user: session?.user ?? null, loading, signOut }}>
+    <AuthContext.Provider
+      value={{ session, user: session?.user ?? null, loading, signOut }}
+    >
       {children}
     </AuthContext.Provider>
   );

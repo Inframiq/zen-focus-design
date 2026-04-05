@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Zen Focus</string>
+
+    <!--
+      Shown in Android Settings → Accessibility → Zen Focus.
+      Keep this description accurate — Google Play reviews this text as part of
+      the sensitive-permissions declaration for BIND_ACCESSIBILITY_SERVICE.
+    -->
+    <string name="accessibility_service_label">Zen Focus Focus Lock</string>
+    <string name="accessibility_service_description">
+        Zen Focus uses the Accessibility Service to detect when social media apps
+        (Instagram, YouTube, TikTok, Twitter, Reddit, Facebook, Snapchat, LinkedIn)
+        come to the foreground. When detected, it increments a daily distraction
+        counter shown on the app\'s home screen. When Focus Lock is active, it
+        also displays a full-screen mindfulness overlay that prompts you to reflect
+        before unlocking. No personal data, keystrokes, or screen content are
+        read or transmitted.
+    </string>
+</resources>
