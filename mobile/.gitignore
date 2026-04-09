@@ -4,3 +4,9 @@
 
 expo-env.d.ts
 # @end expo-cli
+
+# Expo ephemeral device list
+.expo/devices.json
+
+# Android debug keystore (auto-regenerated)
+android/app/debug.keystore
