@@ -163,20 +163,16 @@ export default function ProgressScreen() {
     });
   }, []);
 
-  // Try backend for richer data (streak, focus minutes) — non-blocking
+  // Sync streak + focus minutes from homeStats (which calls /progress/summary)
   useEffect(() => {
-    if (!session?.access_token) return;
-    apiFetch("/progress/stats", session.access_token)
-      .then((r) => r.ok ? r.json() : null)
-      .then((d) => {
-        if (d) setData((prev) => prev ? {
-          ...prev,
-          streak: d.streak_days ?? prev.streak,
-          focus_minutes_this_week: d.total_focus_minutes ?? prev.focus_minutes_this_week,
-        } : prev);
-      })
-      .catch(() => {});
-  }, [session]);
+    if (homeStats.streak > 0 || homeStats.weeklyFocusMinutes > 0) {
+      setData((prev) => prev ? {
+        ...prev,
+        streak: homeStats.streak,
+        focus_minutes_this_week: homeStats.weeklyFocusMinutes,
+      } : prev);
+    }
+  }, [homeStats.streak, homeStats.weeklyFocusMinutes]);
 
   const { width: screenWidth } = useWindowDimensions();
   const cardWidth = screenWidth - 40; // 20px margin each side
@@ -271,7 +267,7 @@ export default function ProgressScreen() {
               Focus This Week
             </Text>
             <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 26, color: "#171534" }}>
-              {data ? formatFocusMinutes(data.focus_minutes_this_week) : "—"}
+              {formatFocusMinutes(homeStats.weeklyFocusMinutes)}
             </Text>
           </View>
           <View style={{
@@ -283,7 +279,7 @@ export default function ProgressScreen() {
               Focus Streak
             </Text>
             <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 26, color: "#171534" }}>
-              {`${data?.streak ?? homeStreak}d`}
+              {`${homeStreak}d`}
             </Text>
           </View>
         </View>

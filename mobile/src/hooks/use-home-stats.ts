@@ -13,6 +13,7 @@ export interface HomeStats {
   attentionScore: number;
   scoreDelta: number;
   streak: number;
+  weeklyFocusMinutes: number;
   focusSessionsToday: number;
   dailyFocusGoal: number;
   habitsDoneToday: number;
@@ -27,6 +28,7 @@ const DEFAULT: HomeStats = {
   attentionScore: 0,
   scoreDelta: 0,
   streak: 0,
+  weeklyFocusMinutes: 0,
   focusSessionsToday: 0,
   dailyFocusGoal: 4,
   habitsDoneToday: 0,
@@ -71,10 +73,11 @@ export function useHomeStats() {
         if (data) {
           setStats((prev) => ({
             ...prev,
-            attentionScore: data.today_score          ?? 0,
-            scoreDelta:     data.weekly_average        ?? 0,
-            streak:         data.current_streak        ?? 0,
-            currentLevel:   data.current_level?.level  ?? 1,
+            attentionScore:      data.today_score            ?? 0,
+            scoreDelta:          data.weekly_average          ?? 0,
+            streak:              data.current_streak          ?? 0,
+            weeklyFocusMinutes:  data.weekly_focus_minutes    ?? 0,
+            currentLevel:        data.current_level?.level    ?? 1,
           }));
         }
       })

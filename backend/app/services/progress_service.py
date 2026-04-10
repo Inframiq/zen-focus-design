@@ -125,11 +125,14 @@ async def get_progress_summary(db: AsyncSession, user: User) -> dict:
             "habits_total": s.habits_total,
         }
 
+    weekly_focus_minutes = sum(s.focus_minutes for s in week_scores)
+
     return {
         "today_score": score.total_score,
         "current_streak": streak_data["current_streak"],
         "longest_streak": streak_data["longest_streak"],
         "weekly_average": weekly_avg,
+        "weekly_focus_minutes": weekly_focus_minutes,
         "discipline_tracker": tracker,
         "current_level": get_current_level(score.total_score),
     }
