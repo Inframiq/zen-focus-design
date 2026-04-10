@@ -292,38 +292,49 @@ export default function AccountScreen() {
 
           {/* ── Personal Information ── */}
           <SectionCard>
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+            {/* Header row — title + Edit (view mode) */}
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: editingPersonal ? 12 : 16 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <Feather name="user" size={15} color={C.primary} />
                 <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 16, color: C.fg }}>Personal Information</Text>
               </View>
-              {editingPersonal ? (
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                  <TouchableOpacity onPress={() => { setDraft(info); setEditingPersonal(false); }}>
-                    <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: C.mutedFg }}>Cancel</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    onPress={savePersonal}
-                    disabled={saving}
-                    style={{
-                      flexDirection: "row", alignItems: "center", gap: 4,
-                      backgroundColor: C.primary, borderRadius: 20,
-                      paddingHorizontal: 12, paddingVertical: 6,
-                      opacity: saving ? 0.6 : 1,
-                    }}
-                  >
-                    <Feather name="check" size={12} color="#FFFFFF" />
-                    <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 12, color: "#FFFFFF" }}>
-                      {saving ? "Saving…" : "Save"}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              ) : (
+              {!editingPersonal && (
                 <TouchableOpacity onPress={() => { setDraft(info); setEditingPersonal(true); }}>
                   <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 13, color: C.primary }}>Edit</Text>
                 </TouchableOpacity>
               )}
             </View>
+
+            {/* Cancel / Save row — only shown in edit mode */}
+            {editingPersonal && (
+              <View style={{ flexDirection: "row", gap: 10, marginBottom: 16 }}>
+                <TouchableOpacity
+                  onPress={() => { setDraft(info); setEditingPersonal(false); }}
+                  style={{
+                    flex: 1, paddingVertical: 10, borderRadius: 14, alignItems: "center",
+                    borderWidth: 1, borderColor: C.border, backgroundColor: C.muted + "60",
+                  }}
+                >
+                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 13, color: C.mutedFg }}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={savePersonal}
+                  disabled={saving}
+                  style={{
+                    flex: 1, paddingVertical: 10, borderRadius: 14, alignItems: "center",
+                    flexDirection: "row", justifyContent: "center", gap: 6,
+                    backgroundColor: C.primary, opacity: saving ? 0.6 : 1,
+                  }}
+                >
+                  {saving
+                    ? <ActivityIndicator color="#FFFFFF" size="small" />
+                    : <>
+                        <Feather name="check" size={13} color="#FFFFFF" />
+                        <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 13, color: "#FFFFFF" }}>Save</Text>
+                      </>}
+                </TouchableOpacity>
+              </View>
+            )}
 
             <View style={{ gap: 16 }}>
               {/* Display Name */}

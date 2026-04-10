@@ -29,55 +29,63 @@ function AnimatedTabItem({
   icon: string;
   onPress: () => void;
 }) {
-  const translateY = useRef(new Animated.Value(focused ? -10 : 0)).current;
+  const scale = useRef(new Animated.Value(focused ? 1 : 0.95)).current;
+  const bgOpacity = useRef(new Animated.Value(focused ? 1 : 0)).current;
 
   useEffect(() => {
-    Animated.spring(translateY, {
-      toValue: focused ? -10 : 0,
-      useNativeDriver: true,
-      tension: 400,
-      friction: 30,
-    }).start();
+    Animated.parallel([
+      Animated.spring(scale, {
+        toValue: focused ? 1 : 0.95,
+        useNativeDriver: true,
+        tension: 300,
+        friction: 20,
+      }),
+      Animated.timing(bgOpacity, {
+        toValue: focused ? 1 : 0,
+        duration: 180,
+        useNativeDriver: true,
+      }),
+    ]).start();
   }, [focused]);
 
   return (
     <TouchableOpacity
       onPress={onPress}
-      style={{ flex: 1, alignItems: "center" }}
+      style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 4 }}
       activeOpacity={0.7}
     >
       <Animated.View
         style={{
           alignItems: "center",
-          paddingHorizontal: 12,
-          paddingTop: 8,
-          paddingBottom: 6,
-          borderTopLeftRadius: 12,
-          borderTopRightRadius: 12,
-          borderTopWidth: focused ? 1.5 : 0,
-          borderLeftWidth: focused ? 1.5 : 0,
-          borderRightWidth: focused ? 1.5 : 0,
-          borderColor: "rgba(34,27,107,0.6)",
-          backgroundColor: focused ? "rgba(34,27,107,0.11)" : "transparent",
-          transform: [{ translateY }],
-          shadowColor: focused ? PRIMARY : "transparent",
-          shadowOffset: { width: 0, height: -3 },
-          shadowOpacity: focused ? 0.22 : 0,
-          shadowRadius: 8,
-          elevation: focused ? 6 : 0,
+          justifyContent: "center",
+          paddingHorizontal: 14,
+          paddingVertical: 6,
+          borderRadius: 14,
+          transform: [{ scale }],
         }}
       >
+        {/* Pill background */}
+        <Animated.View
+          style={{
+            position: "absolute",
+            top: 0, left: 0, right: 0, bottom: 0,
+            borderRadius: 14,
+            backgroundColor: PRIMARY,
+            opacity: bgOpacity,
+          }}
+        />
         <Feather
           name={icon as any}
-          size={20}
-          color={focused ? PRIMARY : MUTED_FG}
-          style={{ marginBottom: 3 }}
+          size={18}
+          color={focused ? "#FFFFFF" : MUTED_FG}
+          style={{ marginBottom: 2 }}
         />
         <Text
           style={{
-            fontFamily: "DMSans_500Medium",
-            fontSize: 10,
-            color: focused ? PRIMARY : MUTED_FG,
+            fontFamily: "DMSans_600SemiBold",
+            fontSize: 9,
+            color: focused ? "#FFFFFF" : MUTED_FG,
+            letterSpacing: 0.3,
           }}
         >
           {label}

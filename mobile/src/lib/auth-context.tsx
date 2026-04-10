@@ -22,21 +22,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // refreshSession() verifies and refreshes the token with Supabase's servers,
+    // unlike getSession() which just returns the cached (possibly expired) token.
     supabase.auth
-      .getSession()
+      .refreshSession()
       .then(({ data: { session }, error }) => {
-        if (error) logger.error("auth", "getSession failed", error);
-        setSession(session);
+        if (error) {
+          // Refresh token expired or invalid — session is dead, force sign-out
+          logger.warn("auth", "refreshSession failed, clearing session", error);
+          setSession(null);
+        } else {
+          setSession(session);
+        }
       })
       .catch((err) => {
-        logger.error("auth", "getSession threw unexpectedly", err);
+        logger.error("auth", "refreshSession threw unexpectedly", err);
+        setSession(null);
       })
       .finally(() => setLoading(false));
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "TOKEN_REFRESHED" || event === "SIGNED_IN") {
+        setSession(session);
+      } else if (event === "SIGNED_OUT" || event === "TOKEN_REFRESH_FAILED") {
+        setSession(null);
+      } else {
+        setSession(session);
+      }
     });
 
     return () => subscription.unsubscribe();

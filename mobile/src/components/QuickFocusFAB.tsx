@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { View, Text, TouchableOpacity, Animated } from "react-native";
 import { useRouter } from "expo-router";
+import { Feather } from "@expo/vector-icons";
 import { triggerFocusAutostart } from "@/lib/focus-signal";
 
 const FOCUS_OPTIONS = [
@@ -29,21 +30,21 @@ export default function QuickFocusFAB() {
     }} pointerEvents="box-none">
       {/* Expanded options */}
       {open && (
-        <View style={{ alignItems: "flex-end", marginBottom: 10, gap: 8 }}>
+        <View style={{ alignItems: "flex-end", marginBottom: 8, gap: 6 }}>
           {/* Lock Apps */}
           <TouchableOpacity
             onPress={() => { setOpen(false); router.push("/lock" as any); }}
             style={{
-              flexDirection: "row", alignItems: "center", gap: 8,
-              paddingHorizontal: 18, paddingVertical: 12, borderRadius: 18,
+              flexDirection: "row", alignItems: "center", gap: 6,
+              paddingHorizontal: 14, paddingVertical: 9, borderRadius: 14,
               backgroundColor: "#3D1F15",
-              shadowColor: "#000", shadowOffset: { width: 0, height: 6 },
-              shadowOpacity: 0.28, shadowRadius: 16, elevation: 10,
+              shadowColor: "#000", shadowOffset: { width: 0, height: 4 },
+              shadowOpacity: 0.22, shadowRadius: 10, elevation: 8,
             }}
             activeOpacity={0.85}
           >
-            <Text style={{ fontSize: 13 }}>🔒</Text>
-            <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 13, color: "#FFFFFF" }}>
+            <Text style={{ fontSize: 11 }}>🔒</Text>
+            <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 12, color: "#FFFFFF" }}>
               Lock Apps
             </Text>
           </TouchableOpacity>
@@ -54,14 +55,14 @@ export default function QuickFocusFAB() {
               key={opt.minutes}
               onPress={() => startSession(opt.minutes)}
               style={{
-                paddingHorizontal: 18, paddingVertical: 12, borderRadius: 18,
+                paddingHorizontal: 14, paddingVertical: 9, borderRadius: 14,
                 backgroundColor: "#FFFFFF",
-                shadowColor: "hsl(235,55%,28%)", shadowOffset: { width: 0, height: 6 },
-                shadowOpacity: 0.12, shadowRadius: 16, elevation: 8,
+                shadowColor: "hsl(235,55%,28%)", shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: 0.10, shadowRadius: 10, elevation: 6,
               }}
               activeOpacity={0.8}
             >
-              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 13, color: "#171534" }}>
+              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 12, color: "#171534" }}>
                 {opt.label}
               </Text>
             </TouchableOpacity>
@@ -72,23 +73,32 @@ export default function QuickFocusFAB() {
       {/* Main FAB */}
       <TouchableOpacity
         onPress={() => setOpen((o) => !o)}
-        style={{
-          width: 56, height: 56, borderRadius: 28,
+        style={open ? {
+          width: 44, height: 44, borderRadius: 22,
           backgroundColor: "#221B6B",
           alignItems: "center", justifyContent: "center",
-          shadowColor: "hsl(235,55%,28%)", shadowOffset: { width: 0, height: 8 },
-          shadowOpacity: 0.36, shadowRadius: 20, elevation: 14,
+          shadowColor: "hsl(235,55%,28%)", shadowOffset: { width: 0, height: 6 },
+          shadowOpacity: 0.30, shadowRadius: 14, elevation: 10,
+        } : {
+          flexDirection: "row", height: 40, borderRadius: 20,
+          paddingHorizontal: 16, gap: 6,
+          backgroundColor: "#221B6B",
+          alignItems: "center", justifyContent: "center",
+          shadowColor: "hsl(235,55%,28%)", shadowOffset: { width: 0, height: 6 },
+          shadowOpacity: 0.30, shadowRadius: 14, elevation: 10,
         }}
         activeOpacity={0.85}
       >
-        <Text style={{ fontSize: 22 }}>{open ? "✕" : "⚡"}</Text>
+        {open
+          ? <Feather name="x" size={18} color="#FFFFFF" />
+          : <Text style={{ fontSize: 13 }}>⚡</Text>
+        }
+        {!open && (
+          <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 12, color: "#FFFFFF" }}>
+            Quick Focus
+          </Text>
+        )}
       </TouchableOpacity>
-      <Text style={{
-        fontFamily: "DMSans_600SemiBold", fontSize: 10, color: "#6D6B80",
-        letterSpacing: 0.5, textAlign: "center", marginTop: 4,
-      }}>
-        Quick Focus
-      </Text>
     </View>
   );
 }

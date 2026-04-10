@@ -38,6 +38,18 @@ class LockResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class ValidateUnlockRequest(BaseModel):
+    reason: str
+    locked_apps: list[str] = []
+    minutes_elapsed: int = 0
+    duration_minutes: int = 0
+
+
+class ValidateUnlockResponse(BaseModel):
+    approved: bool
+    message: str
+
+
 class LockHistoryItem(BaseModel):
     id: uuid.UUID
     locked_apps: list[str]

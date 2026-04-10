@@ -112,27 +112,27 @@ export function useFocusLock() {
     return () => clearInterval(interval);
   }, [fetchLock]);
 
+  // Returns null on success, or an error message string on failure.
   const createLock = async (
     apps: string[],
     duration_minutes: number
-  ): Promise<boolean> => {
-    if (!session?.access_token) return false;
+  ): Promise<string | null> => {
+    if (!session?.access_token) return "You're not signed in. Please sign in and try again.";
 
     // Pre-check native permissions before touching the backend.
-    // If permissions are missing the lock would be created in the DB but
-    // the phone would not actually block anything — misleading to the user.
     if (Platform.OS === "android") {
       const [accessible, overlay] = await Promise.all([
         isAccessibilityEnabled(),
         canDrawOverlays(),
       ]);
-      if (!accessible || !overlay) {
-        logger.warn(
-          "useFocusLock",
-          "createLock aborted: Android permissions missing " +
-            `(accessibility=${accessible}, overlay=${overlay})`
-        );
-        return false;
+      if (!accessible && !overlay) {
+        return "Both Accessibility Service and Display Over Other Apps permissions are required. Enable them above.";
+      }
+      if (!accessible) {
+        return "Accessibility Service permission is required. Tap the button above to enable it.";
+      }
+      if (!overlay) {
+        return "Display Over Other Apps permission is required. Tap the button above to enable it.";
       }
     }
 
@@ -143,20 +143,22 @@ export function useFocusLock() {
         body: JSON.stringify({ apps, duration_minutes }),
       });
 
+      if (r.status === 401) {
+        return "Session expired. Please sign out and sign in again.";
+      }
+      if (r.status === 409) {
+        return "A lock is already active. Unlock it first before creating a new one.";
+      }
       if (!r.ok) {
         logger.warn("useFocusLock", `createLock API error ${r.status}`);
-        return false;
+        return `Server error (${r.status}). Please try again.`;
       }
 
       const raw = await r.json();
       createdLock = parseLock(raw);
       if (!createdLock) {
-        logger.error(
-          "useFocusLock",
-          "createLock: invalid response shape from server",
-          raw
-        );
-        return false;
+        logger.error("useFocusLock", "createLock: invalid response shape", raw);
+        return "Unexpected server response. Please try again.";
       }
 
       // Activate native blocking. If this throws, we roll back the backend lock below.
@@ -173,14 +175,10 @@ export function useFocusLock() {
           });
           logger.info("useFocusLock", "createLock: backend lock rolled back");
         } catch (rollbackErr) {
-          logger.error(
-            "useFocusLock",
-            "createLock: rollback also failed",
-            rollbackErr
-          );
+          logger.error("useFocusLock", "createLock: rollback also failed", rollbackErr);
         }
       }
-      return false;
+      return "Could not activate the lock on your device. Please try again.";
     }
 
     // Success — update UI state and skip the next scheduled poll
@@ -189,18 +187,11 @@ export function useFocusLock() {
     skipNextPollRef.current = true;
     await storage.set("zen_had_active_lock", true);
 
-    // Schedule halfway reminder (non-critical — failure doesn't block lock)
     const halfwaySecs = Math.floor(createdLock.time_remaining_seconds / 2);
-    const appNames = apps.map(
-      (a) => a.charAt(0).toUpperCase() + a.slice(1)
-    );
-    await scheduleHalfwayReminder(
-      appNames,
-      halfwaySecs,
-      formatRemaining(halfwaySecs)
-    );
+    const appNames = apps.map((a) => a.charAt(0).toUpperCase() + a.slice(1));
+    await scheduleHalfwayReminder(appNames, halfwaySecs, formatRemaining(halfwaySecs));
 
-    return true;
+    return null;
   };
 
   const unlockEarly = async (reason?: string): Promise<boolean> => {

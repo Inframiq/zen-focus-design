@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useFocusEffect } from "expo-router";
@@ -38,14 +38,21 @@ function last7Days() {
 const DAY_ABBR = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 // Simple SVG area chart
-function AreaChart({ data, width = 300, height = 140 }: { data: { label: string; score: number }[]; width?: number; height?: number }) {
-  if (!data.length) return (
-    <View style={{ height, alignItems: "center", justifyContent: "center" }}>
-      <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: "#6D6B80" }}>No data yet — complete a session!</Text>
-    </View>
-  );
+function AreaChart({ data, width = 300, height = 150 }: { data: { label: string; score: number }[]; width?: number; height?: number }) {
+  const hasRealData = data.some((d) => d.score > 0);
 
-  const padL = 32, padR = 12, padT = 8, padB = 28;
+  if (!data.length || !hasRealData) {
+    return (
+      <View style={{ height, alignItems: "center", justifyContent: "center", gap: 6 }}>
+        <Text style={{ fontSize: 28 }}>🧘</Text>
+        <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 13, color: "#6D6B80", textAlign: "center" }}>
+          Complete habits to see your score
+        </Text>
+      </View>
+    );
+  }
+
+  const padL = 28, padR = 8, padT = 12, padB = 24;
   const chartW = width - padL - padR;
   const chartH = height - padT - padB;
   const maxVal = 100;
@@ -55,6 +62,7 @@ function AreaChart({ data, width = 300, height = 140 }: { data: { label: string;
   const pts = data.map((d, i) => ({
     x: padL + i * xStep,
     y: padT + chartH - (d.score / maxVal) * chartH,
+    score: d.score,
   }));
 
   const pathD = pts.reduce((acc, p, i) => acc + (i === 0 ? `M ${p.x} ${p.y}` : ` L ${p.x} ${p.y}`), "");
@@ -64,30 +72,36 @@ function AreaChart({ data, width = 300, height = 140 }: { data: { label: string;
     <Svg width={width} height={height}>
       <Defs>
         <SvgGradient id="scoreGrad" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0%" stopColor="#221B6B" stopOpacity={0.3} />
-          <Stop offset="100%" stopColor="#221B6B" stopOpacity={0} />
+          <Stop offset="0%" stopColor="#5B5BD6" stopOpacity={0.25} />
+          <Stop offset="100%" stopColor="#5B5BD6" stopOpacity={0.02} />
         </SvgGradient>
       </Defs>
       {/* Grid lines */}
-      {[0, 25, 50, 75, 100].map((v) => {
+      {[0, 50, 100].map((v) => {
         const y = padT + chartH - (v / maxVal) * chartH;
         return (
           <React.Fragment key={v}>
-            <Line x1={padL} y1={y} x2={padL + chartW} y2={y} stroke="hsl(235, 15%, 90%)" strokeWidth={1} />
-            <SvgText x={padL - 4} y={y + 4} fontSize={9} fill="hsl(235, 15%, 55%)" textAnchor="end">{v}</SvgText>
+            <Line x1={padL} y1={y} x2={padL + chartW} y2={y} stroke="rgba(0,0,0,0.07)" strokeWidth={1} />
+            <SvgText x={padL - 4} y={y + 4} fontSize={9} fill="#9D9BAE" textAnchor="end">{v}</SvgText>
           </React.Fragment>
         );
       })}
       {/* Area fill */}
       <Path d={areaD} fill="url(#scoreGrad)" />
       {/* Line */}
-      <Path d={pathD} fill="none" stroke="#221B6B" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-      {/* Dots */}
+      <Path d={pathD} fill="none" stroke="#5B5BD6" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+      {/* Dots + labels */}
       {pts.map((p, i) => (
         <React.Fragment key={i}>
-          <SvgText x={p.x} y={padT + chartH + 16} fontSize={9} fill="hsl(235, 15%, 55%)" textAnchor="middle">
+          <SvgText x={p.x} y={padT + chartH + 14} fontSize={9} fill="#9D9BAE" textAnchor="middle">
             {data[i].label}
           </SvgText>
+          {p.score > 0 && (
+            <>
+              <Path d={`M ${p.x} ${p.y} m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0`} fill="#F5F0E8" />
+              <Path d={`M ${p.x} ${p.y} m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0`} fill="#5B5BD6" />
+            </>
+          )}
         </React.Fragment>
       ))}
     </Svg>
@@ -164,6 +178,10 @@ export default function ProgressScreen() {
       .catch(() => {});
   }, [session]);
 
+  const { width: screenWidth } = useWindowDimensions();
+  const cardWidth = screenWidth - 40; // 20px margin each side
+  const chartWidth = cardWidth - 40; // 20px padding each side
+
   const rawPoints = mode === "daily" ? (data?.daily ?? []) : (data?.weekly ?? []);
 
   const days = last7Days();
@@ -195,40 +213,51 @@ export default function ProgressScreen() {
           marginHorizontal: 20, marginTop: 20, marginBottom: 16,
           backgroundColor: "#F5F0E8", borderRadius: 20, padding: 20,
           shadowColor: "#171534", shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: 0.35, shadowRadius: 7, elevation: 18,
+          shadowOpacity: 0.12, shadowRadius: 8, elevation: 6,
         }}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-            <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 18, color: "#171534" }}>
-              Attention Score
-            </Text>
+          {/* Header row */}
+          <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 4 }}>
+            <View>
+              <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "#9D9BAE", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 2 }}>
+                Attention Score
+              </Text>
+              <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 36, color: "#171534", lineHeight: 40 }}>
+                {rawPoints.length ? rawPoints[rawPoints.length - 1].score : 0}
+                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 16, color: "#9D9BAE" }}>/100</Text>
+              </Text>
+            </View>
             {/* Toggle */}
-            <View style={{ flexDirection: "row", borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: "#E3DAD0" }}>
+            <View style={{ flexDirection: "row", backgroundColor: "#EAE3DA", borderRadius: 10, padding: 3, marginTop: 4 }}>
               {(["daily", "weekly"] as const).map((m) => (
                 <TouchableOpacity
                   key={m}
                   onPress={() => setMode(m)}
                   style={{
-                    paddingHorizontal: 12, paddingVertical: 6,
-                    backgroundColor: mode === m ? "#221B6B" : "#F5F0E8",
+                    paddingHorizontal: 14, paddingVertical: 6, borderRadius: 8,
+                    backgroundColor: mode === m ? "#F5F0E8" : "transparent",
+                    shadowColor: mode === m ? "#171534" : "transparent",
+                    shadowOffset: { width: 0, height: 1 },
+                    shadowOpacity: mode === m ? 0.1 : 0,
+                    shadowRadius: 2, elevation: mode === m ? 2 : 0,
                   }}
                   activeOpacity={0.7}
                 >
-                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: mode === m ? "#F5F0E8" : "#6D6B80" }}>
+                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: mode === m ? "#171534" : "#9D9BAE" }}>
                     {m === "daily" ? "Daily" : "Weekly"}
                   </Text>
                 </TouchableOpacity>
               ))}
             </View>
           </View>
-          <View style={{ width: "100%" }}>
-            {loading ? (
-              <View style={{ height: 140, alignItems: "center", justifyContent: "center" }}>
-                <ActivityIndicator color="#221B6B" />
-              </View>
-            ) : (
-              <AreaChart data={rawPoints} width={320} height={140} />
-            )}
-          </View>
+
+          {/* Chart */}
+          {loading ? (
+            <View style={{ height: 150, alignItems: "center", justifyContent: "center" }}>
+              <ActivityIndicator color="#5B5BD6" />
+            </View>
+          ) : (
+            <AreaChart data={rawPoints} width={chartWidth} height={150} />
+          )}
         </View>
 
         {/* Stats row */}
@@ -303,32 +332,51 @@ export default function ProgressScreen() {
               <View key={task.level} style={{
                 flexDirection: "row", alignItems: "center", gap: 14,
                 borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 6,
-                backgroundColor: isActive ? "#221B6B" : isDone ? "rgba(0,0,0,0.03)" : "#F5F0E8",
-                shadowColor: isActive ? "#221B6B" : "#171534",
-                shadowOffset: { width: 0, height: isActive ? 4 : 2 },
-                shadowOpacity: isActive ? 0.28 : 0.06,
-                shadowRadius: isActive ? 12 : 6,
-                elevation: isActive ? 6 : 2,
+                backgroundColor: isActive ? "#221B6B" : isDone ? "#FDFAF4" : "#F5F0E8",
+                borderWidth: isDone ? 1 : 0,
+                borderColor: isDone ? "#E8D49A" : "transparent",
+                shadowColor: isActive ? "#221B6B" : isDone ? "#C59B35" : "#171534",
+                shadowOffset: { width: 0, height: isActive ? 4 : isDone ? 2 : 1 },
+                shadowOpacity: isActive ? 0.28 : isDone ? 0.10 : 0.04,
+                shadowRadius: isActive ? 12 : isDone ? 8 : 4,
+                elevation: isActive ? 6 : isDone ? 3 : 1,
               }}>
+                {/* Icon circle */}
                 <View style={{
                   width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center",
-                  backgroundColor: isActive ? "rgba(255,255,255,0.2)" : isDone ? "rgba(197,155,53,0.22)" : "rgba(109,107,128,0.12)",
+                  backgroundColor: isActive ? "rgba(255,255,255,0.2)" : isDone ? "#C59B35" : "rgba(109,107,128,0.12)",
+                  shadowColor: isDone ? "#C59B35" : "transparent",
+                  shadowOffset: { width: 0, height: 2 },
+                  shadowOpacity: isDone ? 0.35 : 0,
+                  shadowRadius: isDone ? 6 : 0,
+                  elevation: isDone ? 3 : 0,
                 }}>
                   {isDone
-                    ? <Feather name="check" size={14} color="#C59B35" />
+                    ? <Feather name="check" size={14} color="#FFFFFF" />
                     : isActive
                     ? <Text style={{ fontSize: 12, color: "#FFFFFF", fontFamily: "DMSans_600SemiBold" }}>{String(task.level)}</Text>
                     : <Feather name="lock" size={13} color="#6D6B80" />}
                 </View>
+
                 <Text style={{
-                  fontFamily: isActive ? "DMSans_600SemiBold" : "DMSans_400Regular",
-                  fontSize: 14,
-                  color: isActive ? "#FFFFFF" : isDone ? "#171534" : "#6D6B80",
                   flex: 1,
+                  fontFamily: isDone ? "DMSans_500Medium" : isActive ? "DMSans_600SemiBold" : "DMSans_400Regular",
+                  fontSize: 14,
+                  color: isActive ? "#FFFFFF" : isDone ? "#6B5A1E" : "#6D6B80",
                 }}>
                   {task.label}
                 </Text>
-                {isActive && <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "rgba(255,255,255,0.55)", textTransform: "uppercase", letterSpacing: 1 }}>Active</Text>}
+
+                {isActive && (
+                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "rgba(255,255,255,0.55)", textTransform: "uppercase", letterSpacing: 1 }}>
+                    Active
+                  </Text>
+                )}
+                {isDone && (
+                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "#C59B35", letterSpacing: 0.5 }}>
+                    Done ✦
+                  </Text>
+                )}
               </View>
             );
           })}

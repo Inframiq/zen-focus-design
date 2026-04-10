@@ -65,3 +65,5 @@ app.include_router(focus_lock.router, prefix="/focus/lock", tags=["focus-lock"])
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+

@@ -143,60 +143,109 @@ export default function DisciplineTracker({ stats }: Props) {
   return (
     <View style={{
       marginHorizontal: 20, marginBottom: 20,
-      backgroundColor: "#F5F0E8", borderRadius: 24, padding: 20,
-      // shadow-card equivalent
+      backgroundColor: "#FFFFFF",
+      borderRadius: 24,
+      borderWidth: 1,
+      borderColor: "#EDE8E0",
       shadowColor: "#221B6B",
-      shadowOffset: { width: 0, height: 10 },
-      shadowOpacity: 0.45,
-      shadowRadius: 10,
-      elevation: 28,
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.10,
+      shadowRadius: 20,
+      elevation: 10,
+      overflow: "hidden",
     }}>
-      <Text style={{
-        fontFamily: "DMSans_500Medium", fontSize: 10, color: "#6D6B80",
-        letterSpacing: 2, textTransform: "uppercase", marginBottom: 20,
+      {/* Header */}
+      <View style={{
+        flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+        paddingHorizontal: 20, paddingTop: 20, paddingBottom: 16,
+        borderBottomWidth: 1, borderBottomColor: "#F0EBE3",
       }}>
-        Daily Discipline
-      </Text>
+        <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 20, color: "#171534" }}>
+          Daily Discipline
+        </Text>
+        <View style={{
+          backgroundColor: "#F5F0E8", borderRadius: 10,
+          paddingHorizontal: 10, paddingVertical: 4,
+        }}>
+          <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 9, color: "#6D6B80", letterSpacing: 1, textTransform: "uppercase" }}>
+            Today
+          </Text>
+        </View>
+      </View>
 
-      <View style={{ gap: 16 }}>
-        {items.map((item) => {
+      {/* Metric rows */}
+      <View style={{ paddingHorizontal: 20, paddingBottom: 8 }}>
+        {items.map((item, index) => {
           const isComplete = item.total != null && item.total > 0 && item.value >= item.total;
           const pct = item.total ? Math.min(1, item.value / item.total) : null;
 
-          // Pick emboss style: accent (done), muted (distraction), primary (default)
-          const embossVariant = isComplete ? emboss.accent : item.isDistraction ? emboss.muted : emboss.primary;
-          const iconColor = isComplete ? "#C59B35" : item.isDistraction ? "#6D6B80" : "#221B6B";
+          const iconBg    = isComplete ? "rgba(197,155,53,0.12)" : "rgba(34,27,107,0.07)";
+          const iconColor = isComplete ? "#C59B35" : "#221B6B";
+          const barColor  = isComplete ? "#C59B35" : "#221B6B";
+          const valueColor = isComplete ? "#C59B35" : "#171534";
 
           return (
-            <View key={item.label} style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-              {/* Embossed icon container — rounded square like web */}
-              <View style={{ ...emboss.base, ...embossVariant }}>
-                <item.Icon color={iconColor} />
-              </View>
+            <View
+              key={item.label}
+              style={{
+                paddingVertical: 16,
+                borderBottomWidth: index < items.length - 1 ? 1 : 0,
+                borderBottomColor: "#F5F0EA",
+              }}
+            >
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+                {/* Icon */}
+                <View style={{
+                  width: 40, height: 40, borderRadius: 13,
+                  backgroundColor: iconBg,
+                  alignItems: "center", justifyContent: "center",
+                }}>
+                  <item.Icon color={iconColor} />
+                </View>
 
-              {/* Content */}
-              <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 6 }}>
-                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 13, color: "#171534" }}>
+                {/* Label + big value */}
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "#6D6B80", letterSpacing: 0.3, marginBottom: 1 }}>
                     {item.label}
                   </Text>
-                  <Text style={{
-                    fontFamily: "DMSans_600SemiBold", fontSize: 13,
-                    color: isComplete ? "#C59B35" : item.isDistraction ? "#6D6B80" : "#171534",
-                  }}>
-                    {item.total != null ? `${item.value} / ${item.total}` : `${item.value} ${item.unit ?? ""}`}
+                  <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 22, color: valueColor, lineHeight: 26 }}>
+                    {item.value}
+                    <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: "#9D9BAE" }}>
+                      {item.total != null ? ` / ${item.total}` : `  ${item.unit ?? ""}`}
+                    </Text>
                   </Text>
                 </View>
-                {pct !== null && (
-                  <View style={{ height: 6, borderRadius: 3, backgroundColor: "#EAE3DA", overflow: "hidden" }}>
-                    <View style={{
-                      height: "100%", borderRadius: 3,
-                      width: `${pct * 100}%`,
-                      backgroundColor: isComplete ? "#C59B35" : "rgba(34,27,107,0.55)",
-                    }} />
+
+                {/* Completion badge */}
+                {isComplete && (
+                  <View style={{
+                    backgroundColor: "rgba(197,155,53,0.10)",
+                    borderWidth: 1, borderColor: "rgba(197,155,53,0.28)",
+                    borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5,
+                  }}>
+                    <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 10, color: "#C59B35" }}>
+                      Done ✦
+                    </Text>
                   </View>
                 )}
               </View>
+
+              {/* Progress bar — aligned under label */}
+              {pct !== null && (
+                <View style={{
+                  marginTop: 10, marginLeft: 54,
+                  height: 4, borderRadius: 4,
+                  backgroundColor: "#F0EBE3",
+                  overflow: "hidden",
+                }}>
+                  <View style={{
+                    height: "100%", borderRadius: 4,
+                    width: `${Math.max(pct * 100, pct > 0 ? 4 : 0)}%`,
+                    backgroundColor: barColor,
+                    opacity: isComplete ? 1 : 0.7,
+                  }} />
+                </View>
+              )}
             </View>
           );
         })}

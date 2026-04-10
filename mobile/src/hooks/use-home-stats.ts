@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { apiFetch } from "@/lib/api";
+import { storage, STORAGE_KEYS } from "@/lib/storage";
 
 export interface LadderTask {
   level: number;
@@ -51,24 +52,30 @@ export function useHomeStats() {
   const refetch = () => setRefreshKey((k) => k + 1);
 
   useEffect(() => {
+    const today = new Date().toISOString().slice(0, 10);
+
+    // Read ladder progress from local storage (resets automatically on a new day)
+    storage.get<{ date: string; count: number }>(STORAGE_KEYS.LADDER_PROGRESS).then((saved) => {
+      const count = saved?.date === today ? saved.count : 0;
+      setStats((prev) => ({
+        ...prev,
+        tasksDoneToday: count,
+        ladderCompleteToday: count >= prev.ladderTasks.length,
+      }));
+    });
+
     if (!session?.access_token) { setLoading(false); return; }
-    apiFetch("/users/stats", session.access_token)
+    apiFetch("/progress/summary", session.access_token)
       .then((r) => r.ok ? r.json() : null)
       .then((data) => {
         if (data) {
-          setStats({
-            attentionScore:     data.attention_score     ?? 0,
-            scoreDelta:         data.score_delta         ?? 0,
-            streak:             data.streak              ?? 0,
-            focusSessionsToday: data.focus_sessions_today ?? 0,
-            dailyFocusGoal:     data.daily_focus_goal    ?? 4,
-            habitsDoneToday:    data.habits_done_today   ?? 0,
-            totalHabits:        data.total_habits        ?? 0,
-            currentLevel:       data.current_level       ?? 1,
-            ladderTasks:        data.ladder_tasks        ?? DEFAULT.ladderTasks,
-            tasksDoneToday:     data.tasks_done_today    ?? 0,
-            ladderCompleteToday: data.ladder_complete_today ?? false,
-          });
+          setStats((prev) => ({
+            ...prev,
+            attentionScore: data.today_score          ?? 0,
+            scoreDelta:     data.weekly_average        ?? 0,
+            streak:         data.current_streak        ?? 0,
+            currentLevel:   data.current_level?.level  ?? 1,
+          }));
         }
       })
       .catch(() => {})

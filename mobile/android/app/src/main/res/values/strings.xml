@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Zen Focus</string>
+    <string name="accessibility_description">Zen Focus uses accessibility to detect when locked apps are opened during a focus session and to count social media distractions.</string>
 </resources>

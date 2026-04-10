@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.api.deps import get_current_user
 from app.models.user import User
-from app.schemas.focus_lock import LockRequest, UnlockRequest, LockResponse, LockHistoryItem
+from app.schemas.focus_lock import LockRequest, UnlockRequest, LockResponse, LockHistoryItem, ValidateUnlockRequest, ValidateUnlockResponse
 from app.services import focus_lock_service
 
 router = APIRouter()
@@ -53,6 +54,62 @@ async def unlock_early(
     """
     lock = await focus_lock_service.unlock_early(db, current_user.id, body.reason)
     return focus_lock_service.build_lock_response(lock)
+
+
+@router.post("/validate-unlock", response_model=ValidateUnlockResponse)
+async def validate_unlock(
+    body: ValidateUnlockRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Ask The Monk to evaluate whether the unlock reason is genuine.
+    Returns approved=True if the reason is legitimate, False to push back.
+    """
+    from app.agents.base_agent import BaseAgent
+
+    class MonkUnlockAgent(BaseAgent):
+        def __init__(self):
+            super().__init__(temperature=0.4, max_tokens=120)
+
+        def system_prompt(self) -> str:
+            return (
+                "You are The Monk — a calm, discerning guide who evaluates unlock requests during focus sessions. "
+                "Your job is to decide if the reason given is genuinely urgent or important enough to break focus. "
+                "Respond ONLY with a JSON object: {\"approved\": true/false, \"message\": \"<1-2 sentence response>\"}. "
+                "Approve if the reason is a real emergency, urgent work need, or clearly legitimate. "
+                "Deny with compassionate firmness if it sounds like distraction, boredom, or a weak excuse. "
+                "Never break character. Never explain your reasoning beyond the message field."
+            )
+
+    # Dev bypass — always approve so testing isn't blocked by the Monk
+    if settings.APP_ENV != "production":
+        return ValidateUnlockResponse(approved=True, message="Dev mode: unlock approved for testing.")
+
+    apps_str = ", ".join(body.locked_apps) if body.locked_apps else "social apps"
+    elapsed_str = f"{body.minutes_elapsed} min" if body.minutes_elapsed else "a short time"
+
+    prompt = (
+        f"The user has been in a focus lock on {apps_str} for {elapsed_str} "
+        f"(of a {body.duration_minutes}-minute session). "
+        f"They want to unlock early. Their reason: \"{body.reason}\""
+    )
+
+    try:
+        agent = MonkUnlockAgent()
+        raw = await agent.complete([{"role": "user", "content": prompt}])
+        import json, re
+        match = re.search(r'\{.*\}', raw, re.DOTALL)
+        if match:
+            result = json.loads(match.group())
+            return ValidateUnlockResponse(
+                approved=bool(result.get("approved", False)),
+                message=str(result.get("message", "Stay focused."))
+            )
+    except Exception:
+        pass
+
+    return ValidateUnlockResponse(approved=False, message="Stay with your intention. The lock remains.")
 
 
 @router.get("/history", response_model=list[LockHistoryItem])

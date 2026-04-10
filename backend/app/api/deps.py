@@ -78,7 +78,6 @@ async def get_current_user(
         payload = decode_supabase_token(token)
         supabase_uid: str = payload.get("sub", "")
         email: str = payload.get("email", "")
-        # Supabase stores signup metadata under user_metadata claim
         user_meta: dict = payload.get("user_metadata") or {}
         display_name: str | None = (
             user_meta.get("display_name")

@@ -20,7 +20,10 @@
       },
       "infoPlist": {
         "NSUserNotificationUsageDescription": "Zen Focus sends reminders when your focus lock is active.",
-        "UIBackgroundModes": ["fetch", "remote-notification"]
+        "UIBackgroundModes": [
+          "fetch",
+          "remote-notification"
+        ]
       }
     },
     "android": {
@@ -63,7 +66,8 @@
             "deploymentTarget": "16.0"
           }
         }
-      ]
+      ],
+      "expo-background-task"
     ],
     "experiments": {
       "typedRoutes": true

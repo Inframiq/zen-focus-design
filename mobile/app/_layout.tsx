@@ -89,7 +89,6 @@ function RootLayoutNav() {
           options={{ presentation: "fullScreenModal" }}
         />
         <Stack.Screen name="account" />
-        <Stack.Screen name="(auth)/forgot-password" />
       </Stack>
     </>
   );

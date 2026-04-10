@@ -334,34 +334,53 @@ export default function HomeScreen() {
                   <View key={task.level} style={{
                     flexDirection: "row", alignItems: "center", gap: 14,
                     borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12,
-                    backgroundColor: isActive ? C.primary : isDone ? "rgba(0,0,0,0.03)" : C.card,
-                    shadowColor: isActive ? C.primary : "#171534",
-                    shadowOffset: { width: 0, height: isActive ? 4 : 2 },
-                    shadowOpacity: isActive ? 0.28 : 0.06,
-                    shadowRadius: isActive ? 12 : 6,
-                    elevation: isActive ? 6 : 2,
+                    backgroundColor: isActive ? C.primary : isDone ? "#FDFAF4" : C.card,
+                    borderWidth: isDone ? 1 : 0,
+                    borderColor: isDone ? "#E8D49A" : "transparent",
+                    shadowColor: isActive ? C.primary : isDone ? C.accent : "#171534",
+                    shadowOffset: { width: 0, height: isActive ? 4 : isDone ? 2 : 1 },
+                    shadowOpacity: isActive ? 0.28 : isDone ? 0.10 : 0.04,
+                    shadowRadius: isActive ? 12 : isDone ? 8 : 4,
+                    elevation: isActive ? 6 : isDone ? 3 : 1,
                   }}>
+                    {/* Icon circle */}
                     <View style={{
                       width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", zIndex: 1,
-                      backgroundColor: isActive ? "rgba(255,255,255,0.2)" : isDone ? "rgba(197,155,53,0.22)" : "rgba(109,107,128,0.12)",
+                      backgroundColor: isActive
+                        ? "rgba(255,255,255,0.2)"
+                        : isDone
+                        ? C.accent
+                        : "rgba(109,107,128,0.12)",
+                      shadowColor: isDone ? C.accent : "transparent",
+                      shadowOffset: { width: 0, height: 2 },
+                      shadowOpacity: isDone ? 0.35 : 0,
+                      shadowRadius: isDone ? 6 : 0,
+                      elevation: isDone ? 3 : 0,
                     }}>
                       {isDone
-                        ? <Feather name="check" size={14} color={C.accent} />
+                        ? <Feather name="check" size={14} color="#FFFFFF" />
                         : isActive
                         ? <Text style={{ fontSize: 12, fontFamily: "DMSans_600SemiBold", color: "#FFFFFF" }}>{String(task.level)}</Text>
                         : <Feather name="lock" size={13} color={C.mutedFg} />}
                     </View>
+
                     <Text style={{
                       flex: 1, zIndex: 1,
-                      fontFamily: isActive ? "DMSans_600SemiBold" : "DMSans_400Regular",
+                      fontFamily: isDone ? "DMSans_500Medium" : isActive ? "DMSans_600SemiBold" : "DMSans_400Regular",
                       fontSize: 14,
-                      color: isActive ? "#FFFFFF" : isDone ? C.fg : C.mutedFg,
+                      color: isActive ? "#FFFFFF" : isDone ? "#6B5A1E" : C.mutedFg,
                     }}>
                       {task.label}
                     </Text>
+
                     {isActive && (
                       <Text style={{ zIndex: 1, fontFamily: "DMSans_500Medium", fontSize: 10, color: "rgba(255,255,255,0.55)", textTransform: "uppercase", letterSpacing: 1 }}>
                         Active
+                      </Text>
+                    )}
+                    {isDone && (
+                      <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.accent, letterSpacing: 0.5 }}>
+                        Done ✦
                       </Text>
                     )}
                   </View>

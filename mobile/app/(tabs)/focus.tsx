@@ -7,6 +7,7 @@ import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@/lib/auth-context";
 import { apiFetch } from "@/lib/api";
 import { consumeFocusAutostart } from "@/lib/focus-signal";
+import { storage, STORAGE_KEYS } from "@/lib/storage";
 
 const DURATIONS = [
   { label: "5 min",  seconds: 300 },
@@ -17,6 +18,19 @@ const DURATIONS = [
   { label: "45 min", seconds: 2700 },
   { label: "1 hour", seconds: 3600 },
 ];
+
+// Ladder task durations in order (must match use-home-stats DEFAULT)
+const LADDER_DURATIONS = [30, 60, 120, 180, 300];
+
+async function advanceLadderIfMatch(completedSeconds: number) {
+  const today = new Date().toISOString().slice(0, 10);
+  const saved = await storage.get<{ date: string; count: number }>(STORAGE_KEYS.LADDER_PROGRESS);
+  const count = saved?.date === today ? saved.count : 0;
+  if (count >= LADDER_DURATIONS.length) return; // already complete
+  if (LADDER_DURATIONS[count] === completedSeconds) {
+    await storage.set(STORAGE_KEYS.LADDER_PROGRESS, { date: today, count: count + 1 });
+  }
+}
 
 type SessionState = "idle" | "active" | "paused" | "done";
 
@@ -49,6 +63,7 @@ export default function FocusScreen() {
                 method: "POST",
                 body: JSON.stringify({ duration_minutes: actualMins }),
               }).catch(() => {});
+              advanceLadderIfMatch(selectedDuration).catch(() => {});
             }
             return 0;
           }

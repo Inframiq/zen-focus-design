@@ -1,16 +1,24 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
+  AppState,
+  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useFocusLock } from "@/hooks/use-focus-lock";
 import { useCountdown } from "@/hooks/use-countdown";
 import UnlockGate from "@/components/UnlockGate";
+import {
+  isAccessibilityEnabled,
+  canDrawOverlays,
+  openAccessibilitySettings,
+  openOverlaySettings,
+} from "@/lib/native-lock";
 
 const C = {
   bg: "#F8F6F3",
@@ -58,6 +66,35 @@ export default function FocusLockScreen() {
   const [selectedDuration, setSelectedDuration] = useState(60);
   const [locking, setLocking] = useState(false);
   const [showUnlockGate, setShowUnlockGate] = useState(false);
+  const [lockError, setLockError] = useState<string | null>(null);
+
+  // ── Android permission state ──────────────────────────────────────────────
+  const [hasAccessibility, setHasAccessibility] = useState(true);
+  const [hasOverlay, setHasOverlay] = useState(true);
+  const [permChecked, setPermChecked] = useState(false);
+
+  const checkPermissions = useCallback(async () => {
+    if (Platform.OS !== "android") {
+      setPermChecked(true);
+      return;
+    }
+    const [acc, overlay] = await Promise.all([
+      isAccessibilityEnabled(),
+      canDrawOverlays(),
+    ]);
+    setHasAccessibility(acc);
+    setHasOverlay(overlay);
+    setPermChecked(true);
+  }, []);
+
+  useEffect(() => {
+    checkPermissions();
+    // Re-check every time the user returns to the app (e.g. after enabling a permission)
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") checkPermissions();
+    });
+    return () => sub.remove();
+  }, [checkPermissions]);
 
   const toggleApp = (id: string) =>
     setSelectedApps((prev) =>
@@ -66,8 +103,10 @@ export default function FocusLockScreen() {
 
   const handleLock = async () => {
     if (selectedApps.length === 0 || locking) return;
+    setLockError(null);
     setLocking(true);
-    await createLock(selectedApps, selectedDuration);
+    const error = await createLock(selectedApps, selectedDuration);
+    if (error) setLockError(error);
     setLocking(false);
   };
 
@@ -234,6 +273,76 @@ export default function FocusLockScreen() {
           <Text style={{ fontSize: 18 }}>🛡️</Text>
         </View>
 
+        {/* Android permission gate */}
+        {Platform.OS === "android" && permChecked && (!hasAccessibility || !hasOverlay) && (
+          <View style={{ marginHorizontal: 20, marginBottom: 24 }}>
+            <View style={{
+              borderRadius: 20, padding: 20,
+              backgroundColor: "#FFF8EB",
+              borderWidth: 1.5, borderColor: "#E8A838",
+            }}>
+              <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 18, color: C.fg, marginBottom: 6 }}>
+                Permissions Required
+              </Text>
+              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: C.mutedFg, lineHeight: 20, marginBottom: 16 }}>
+                Focus Lock needs two Android permissions to block apps. Grant both, then return here.
+              </Text>
+
+              {!hasAccessibility && (
+                <TouchableOpacity
+                  onPress={openAccessibilitySettings}
+                  style={{
+                    borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16,
+                    backgroundColor: C.primary, marginBottom: 10,
+                    flexDirection: "row", alignItems: "center", gap: 10,
+                  }}
+                  activeOpacity={0.85}
+                >
+                  <Text style={{ fontSize: 16 }}>♿</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 13, color: "#F5F0E8" }}>
+                      Enable Accessibility Service
+                    </Text>
+                    <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "rgba(245,240,232,0.65)", marginTop: 2 }}>
+                      Find "Zen Focus" and turn it on
+                    </Text>
+                  </View>
+                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: "rgba(245,240,232,0.65)" }}>→</Text>
+                </TouchableOpacity>
+              )}
+
+              {!hasOverlay && (
+                <TouchableOpacity
+                  onPress={openOverlaySettings}
+                  style={{
+                    borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16,
+                    backgroundColor: hasAccessibility ? C.primary : C.muted,
+                    flexDirection: "row", alignItems: "center", gap: 10,
+                  }}
+                  activeOpacity={0.85}
+                >
+                  <Text style={{ fontSize: 16 }}>🖼️</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 13, color: hasAccessibility ? "#F5F0E8" : C.mutedFg }}>
+                      Allow Display Over Other Apps
+                    </Text>
+                    <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: hasAccessibility ? "rgba(245,240,232,0.65)" : C.mutedFg, marginTop: 2 }}>
+                      Required to show the lock screen overlay
+                    </Text>
+                  </View>
+                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: hasAccessibility ? "rgba(245,240,232,0.65)" : C.mutedFg }}>→</Text>
+                </TouchableOpacity>
+              )}
+
+              {hasAccessibility && !hasOverlay && (
+                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "#9A7C2A", marginTop: 10, textAlign: "center" }}>
+                  Accessibility granted. Now allow overlay permission above.
+                </Text>
+              )}
+            </View>
+          </View>
+        )}
+
         {/* App selector */}
         <View style={{ paddingHorizontal: 20, marginBottom: 24 }}>
           <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, textTransform: "uppercase", letterSpacing: 2, marginBottom: 12 }}>
@@ -304,27 +413,44 @@ export default function FocusLockScreen() {
 
         {/* CTA */}
         <View style={{ paddingHorizontal: 20 }}>
-          <TouchableOpacity
-            onPress={handleLock}
-            disabled={selectedApps.length === 0 || locking}
-            style={{
-              borderRadius: 18, paddingVertical: 18, alignItems: "center",
-              flexDirection: "row", justifyContent: "center", gap: 8,
-              backgroundColor: selectedApps.length === 0 || locking ? C.muted : C.primary,
-              shadowColor: C.primary, shadowOffset: { width: 0, height: 6 },
-              shadowOpacity: selectedApps.length > 0 && !locking ? 0.36 : 0,
-              shadowRadius: 16, elevation: selectedApps.length > 0 && !locking ? 10 : 0,
-            }}
-            activeOpacity={0.85}
-          >
-            {locking ? (
-              <ActivityIndicator size="small" color="#F5F0E8" />
-            ) : (
-              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: selectedApps.length === 0 ? C.mutedFg : "#F5F0E8" }}>
-                🔒 Lock for {activeDurationLabel}
+          {lockError && (
+            <View style={{
+              borderRadius: 12, padding: 12, marginBottom: 12,
+              backgroundColor: "#FFF0F0", borderWidth: 1, borderColor: "#E87070",
+            }}>
+              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: "#8B2020", textAlign: "center" }}>
+                {lockError}
               </Text>
-            )}
-          </TouchableOpacity>
+            </View>
+          )}
+
+          {(() => {
+            const permsMissing = Platform.OS === "android" && permChecked && (!hasAccessibility || !hasOverlay);
+            const disabled = selectedApps.length === 0 || locking || permsMissing;
+            return (
+              <TouchableOpacity
+                onPress={handleLock}
+                disabled={disabled}
+                style={{
+                  borderRadius: 18, paddingVertical: 18, alignItems: "center",
+                  flexDirection: "row", justifyContent: "center", gap: 8,
+                  backgroundColor: disabled ? C.muted : C.primary,
+                  shadowColor: C.primary, shadowOffset: { width: 0, height: 6 },
+                  shadowOpacity: !disabled ? 0.36 : 0,
+                  shadowRadius: 16, elevation: !disabled ? 10 : 0,
+                }}
+                activeOpacity={0.85}
+              >
+                {locking ? (
+                  <ActivityIndicator size="small" color="#F5F0E8" />
+                ) : (
+                  <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: disabled ? C.mutedFg : "#F5F0E8" }}>
+                    {permsMissing ? "⚠️ Permissions Required" : `🔒 Lock for ${activeDurationLabel}`}
+                  </Text>
+                )}
+              </TouchableOpacity>
+            );
+          })()}
 
           <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, textAlign: "center", marginTop: 16, lineHeight: 20 }}>
             Apps unlock automatically when the timer ends.{"\n"}

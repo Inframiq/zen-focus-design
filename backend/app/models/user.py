@@ -43,6 +43,7 @@ class User(Base):
         ),
     )
 
+    refresh_tokens: Mapped[list["RefreshToken"]] = relationship(back_populates="user", lazy="select")
     focus_sessions: Mapped[list["FocusSession"]] = relationship(back_populates="user", lazy="select")
     habits: Mapped[list["Habit"]] = relationship(back_populates="user", lazy="select")
     attention_scores: Mapped[list["AttentionScore"]] = relationship(back_populates="user", lazy="select")
