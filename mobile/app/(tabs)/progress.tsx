@@ -1,8 +1,8 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { useFocusEffect } from "expo-router";
+import { useTabFocus } from "@/lib/tab-focus";
 import { Feather } from "@expo/vector-icons";
 import Svg, { Path, Defs, LinearGradient as SvgGradient, Stop, Line, Text as SvgText } from "react-native-svg";
 import { useAuth } from "@/lib/auth-context";
@@ -118,17 +118,17 @@ export default function ProgressScreen() {
   const [habitMeta, setHabitMeta] = useState<{ id: string; name: string; emoji: string }[]>([]);
   const { stats: homeStats, refetch } = useHomeStats();
 
-  useFocusEffect(useCallback(() => { refetch(); }, []));
-
-  // Load local habit history immediately — chart renders from this right away
+  const { isFocused } = useTabFocus(3);
   useEffect(() => {
+    if (!isFocused) return;
+    refetch();
+
     Promise.all([loadHabitHistory(), loadHabits()]).then(([history, habitsState]) => {
       setHabitHistory(history);
       setHabitMeta(habitsState.habits.map((h) => ({ id: h.id, name: h.name, emoji: h.emoji })));
 
       const days = last7Days();
 
-      // Daily: habit completion rate per day → score 0–100
       const daily = days.map((d) => {
         const completions = Object.values(history[d] ?? {});
         const score = completions.length
@@ -138,7 +138,6 @@ export default function ProgressScreen() {
         return { label: DAY_ABBR[dow], score };
       });
 
-      // Weekly: last 4 weeks, each week's average score
       const weekly = Array.from({ length: 4 }, (_, i) => {
         const weekDays = Array.from({ length: 7 }, (__, j) => {
           const d = new Date();
@@ -153,15 +152,15 @@ export default function ProgressScreen() {
         return { label: `W${i + 1}`, score: avg, focus_minutes: 0 };
       });
 
-      setData((prev) => prev ?? {
+      setData((prev) => ({
         daily,
         weekly,
-        focus_minutes_this_week: 0,
-        streak: 0,
-        current_level: 1,
-      });
+        focus_minutes_this_week: prev?.focus_minutes_this_week ?? 0,
+        streak: prev?.streak ?? 0,
+        current_level: prev?.current_level ?? 1,
+      }));
     });
-  }, []);
+  }, [isFocused]);
 
   // Sync streak + focus minutes from homeStats (which calls /progress/summary)
   useEffect(() => {
@@ -217,10 +216,12 @@ export default function ProgressScreen() {
               <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "#9D9BAE", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 2 }}>
                 Attention Score
               </Text>
-              <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 36, color: "#171534", lineHeight: 40 }}>
-                {rawPoints.length ? rawPoints[rawPoints.length - 1].score : 0}
+              <View style={{ flexDirection: "row", alignItems: "baseline", gap: 2 }}>
+                <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 36, color: "#171534", lineHeight: 40 }}>
+                  {rawPoints.length ? rawPoints[rawPoints.length - 1].score : 0}
+                </Text>
                 <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 16, color: "#9D9BAE" }}>/100</Text>
-              </Text>
+              </View>
             </View>
             {/* Toggle */}
             <View style={{ flexDirection: "row", backgroundColor: "#EAE3DA", borderRadius: 10, padding: 3, marginTop: 4 }}>
@@ -263,7 +264,7 @@ export default function ProgressScreen() {
             shadowColor: "#171534", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.35, shadowRadius: 7, elevation: 18,
           }}>
             <Feather name="clock" size={20} color="#221B6B" style={{ marginBottom: 6 }} />
-            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "#6D6B80", marginBottom: 4 }}>
+            <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "#6D6B80", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 4 }}>
               Focus This Week
             </Text>
             <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 26, color: "#171534" }}>
@@ -275,7 +276,7 @@ export default function ProgressScreen() {
             shadowColor: "#171534", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.35, shadowRadius: 7, elevation: 18,
           }}>
             <Feather name="zap" size={20} color="#C59B35" style={{ marginBottom: 6 }} />
-            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "#6D6B80", marginBottom: 4 }}>
+            <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "#6D6B80", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 4 }}>
               Focus Streak
             </Text>
             <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 26, color: "#171534" }}>

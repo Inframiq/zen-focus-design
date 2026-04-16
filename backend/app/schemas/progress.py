@@ -37,6 +37,10 @@ class ProgressSummaryResponse(BaseModel):
     current_streak: int
     longest_streak: int
     weekly_average: float
+    weekly_focus_minutes: int
+    focus_sessions_today: int
+    focus_minutes_today: int
+    daily_focus_goal_hours: int
     discipline_tracker: dict  # weekly habit completion grid
     current_level: LadderLevel
 

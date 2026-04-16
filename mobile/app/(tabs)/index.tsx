@@ -1,8 +1,8 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect } from "react";
 import { View, Text, ScrollView, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { useFocusEffect } from "expo-router";
+import { useTabFocus } from "@/lib/tab-focus";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@/lib/auth-context";
@@ -62,7 +62,8 @@ export default function HomeScreen() {
   const router = useRouter();
   const { stats, refetch } = useHomeStats();
 
-  useFocusEffect(useCallback(() => { refetch(); }, []));
+  const { isFocused } = useTabFocus(0);
+  useEffect(() => { if (isFocused) refetch(); }, [isFocused]);
 
   const displayName =
     (user?.user_metadata?.display_name as string) ||

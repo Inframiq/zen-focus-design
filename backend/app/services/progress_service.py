@@ -15,13 +15,14 @@ from app.utils.scoring import (
 )
 
 
-async def get_today_focus_minutes(db: AsyncSession, user_id: uuid.UUID) -> tuple[int, int]:
-    """Returns (total_focus_minutes, total_distraction_count) for today."""
+async def get_today_focus_minutes(db: AsyncSession, user_id: uuid.UUID) -> tuple[int, int, int]:
+    """Returns (total_focus_minutes, total_distraction_count, sessions_count) for today."""
     today = date.today()
     result = await db.execute(
         select(
             func.coalesce(func.sum(FocusSession.actual_duration), 0),
             func.coalesce(func.sum(FocusSession.distraction_count), 0),
+            func.count(FocusSession.id),
         ).where(
             FocusSession.user_id == user_id,
             FocusSession.status == "completed",
@@ -29,7 +30,7 @@ async def get_today_focus_minutes(db: AsyncSession, user_id: uuid.UUID) -> tuple
         )
     )
     row = result.one()
-    return int(row[0]), int(row[1])
+    return int(row[0]), int(row[1]), int(row[2])
 
 
 async def get_today_habit_counts(db: AsyncSession, user_id: uuid.UUID) -> tuple[int, int]:
@@ -50,8 +51,8 @@ async def get_today_habit_counts(db: AsyncSession, user_id: uuid.UUID) -> tuple[
     return completed, total
 
 
-async def upsert_daily_score(db: AsyncSession, user_id: uuid.UUID, discipline_mode: str) -> AttentionScore:
-    focus_minutes, distraction_count = await get_today_focus_minutes(db, user_id)
+async def upsert_daily_score(db: AsyncSession, user_id: uuid.UUID, discipline_mode: str) -> tuple["AttentionScore", int]:
+    focus_minutes, distraction_count, sessions_today = await get_today_focus_minutes(db, user_id)
     habits_completed, habits_total = await get_today_habit_counts(db, user_id)
 
     scores = calculate_daily_score(focus_minutes, habits_completed, habits_total, distraction_count, discipline_mode)
@@ -76,7 +77,7 @@ async def upsert_daily_score(db: AsyncSession, user_id: uuid.UUID, discipline_mo
         existing.distraction_count = distraction_count
         await db.commit()
         await db.refresh(existing)
-        return existing
+        return existing, sessions_today
 
     score = AttentionScore(
         user_id=user_id,
@@ -90,12 +91,12 @@ async def upsert_daily_score(db: AsyncSession, user_id: uuid.UUID, discipline_mo
     db.add(score)
     await db.commit()
     await db.refresh(score)
-    return score
+    return score, sessions_today
 
 
 async def get_progress_summary(db: AsyncSession, user: User) -> dict:
     # Today's score
-    score = await upsert_daily_score(db, user.id, user.discipline_mode)
+    score, focus_sessions_today = await upsert_daily_score(db, user.id, user.discipline_mode)
 
     # 7-day history for rolling average
     week_ago = date.today() - timedelta(days=6)
@@ -133,6 +134,9 @@ async def get_progress_summary(db: AsyncSession, user: User) -> dict:
         "longest_streak": streak_data["longest_streak"],
         "weekly_average": weekly_avg,
         "weekly_focus_minutes": weekly_focus_minutes,
+        "focus_sessions_today": focus_sessions_today,
+        "focus_minutes_today": score.focus_minutes,
+        "daily_focus_goal_hours": user.daily_focus_goal or 2,
         "discipline_tracker": tracker,
         "current_level": get_current_level(score.total_score),
     }

@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { View, Text, ScrollView, TouchableOpacity, Vibration } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect } from "expo-router";
+import { useTabFocus } from "@/lib/tab-focus";
 import Svg, { Circle } from "react-native-svg";
 import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@/lib/auth-context";
@@ -21,6 +21,13 @@ const DURATIONS = [
 
 // Ladder task durations in order (must match use-home-stats DEFAULT)
 const LADDER_DURATIONS = [30, 60, 120, 180, 300];
+
+async function accumulateFocusMinutes(minutes: number) {
+  const today = new Date().toISOString().slice(0, 10);
+  const saved = await storage.get<{ date: string; minutes: number }>(STORAGE_KEYS.FOCUS_MINUTES_TODAY);
+  const current = saved?.date === today ? saved.minutes : 0;
+  await storage.set(STORAGE_KEYS.FOCUS_MINUTES_TODAY, { date: today, minutes: current + minutes });
+}
 
 async function advanceLadderIfMatch(completedSeconds: number) {
   const today = new Date().toISOString().slice(0, 10);
@@ -59,6 +66,7 @@ export default function FocusScreen() {
             if (session?.access_token && !savedRef.current) {
               savedRef.current = true;
               const actualMins = Math.max(1, Math.round((Date.now() - startedAtRef.current) / 60000));
+              accumulateFocusMinutes(actualMins).catch(() => {});
               apiFetch("/focus/sessions", session.access_token, {
                 method: "POST",
                 body: JSON.stringify({ duration_minutes: actualMins }),
@@ -76,23 +84,22 @@ export default function FocusScreen() {
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, [state]);
 
-  useFocusEffect(
-    useCallback(() => {
-      consumeFocusAutostart().then((signal) => {
-        if (signal) {
-          savedRef.current = false;
-          startedAtRef.current = Date.now();
-          setSelectedDuration(signal.duration);
-          setRemaining(signal.duration);
-          setSessionTitle(signal.title);
-          setState("active");
-        } else {
-          // Manual navigation: reset title so idle picker is shown cleanly
-          setSessionTitle(null);
-        }
-      });
-    }, [])
-  );
+  const { isFocused } = useTabFocus(1);
+  useEffect(() => {
+    if (!isFocused) return;
+    consumeFocusAutostart().then((signal) => {
+      if (signal) {
+        savedRef.current = false;
+        startedAtRef.current = Date.now();
+        setSelectedDuration(signal.duration);
+        setRemaining(signal.duration);
+        setSessionTitle(signal.title);
+        setState("active");
+      } else {
+        setSessionTitle(null);
+      }
+    });
+  }, [isFocused]);
 
   const start = () => {
     savedRef.current = false;

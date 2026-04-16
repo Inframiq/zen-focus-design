@@ -8,6 +8,10 @@ class StartSessionRequest(BaseModel):
     planned_duration: int  # minutes
 
 
+class LogSessionRequest(BaseModel):
+    duration_minutes: int  # actual completed duration
+
+
 class EndSessionRequest(BaseModel):
     session_id: uuid.UUID
     status: Literal["completed", "abandoned"] = "completed"

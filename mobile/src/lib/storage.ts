@@ -37,4 +37,5 @@ export const STORAGE_KEYS = {
   HABITS_HISTORY: "zen_habits_history_v1",
   COACH_HISTORY: "zen_coach_history",
   LADDER_PROGRESS: "zen_ladder_progress",
+  FOCUS_MINUTES_TODAY: "zen_focus_minutes_today",
 };

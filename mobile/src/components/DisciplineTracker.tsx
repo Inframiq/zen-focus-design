@@ -3,6 +3,7 @@ import { View, Text, AppState } from "react-native";
 import Svg, { Path, Circle } from "react-native-svg";
 import { getDistractionCount } from "@/lib/native-lock";
 import { loadHabits } from "@/lib/habits-storage";
+import { storage, STORAGE_KEYS } from "@/lib/storage";
 import type { HomeStats } from "@/hooks/use-home-stats";
 
 interface Props {
@@ -93,13 +94,31 @@ function readHabitStats(cb: (done: number, total: number) => void) {
   });
 }
 
+function formatMins(m: number) {
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  const rem = m % 60;
+  return rem === 0 ? `${h}h` : `${h}h ${rem}m`;
+}
+
 export default function DisciplineTracker({ stats }: Props) {
-  const { focusSessionsToday, dailyFocusGoal } = stats;
+  const goalMinutes = stats.dailyFocusGoalHours * 60;
+  const [focusMinutes, setFocusMinutes] = useState(stats.focusMinutesToday);
   const [habitsDone, setHabitsDone] = useState(stats.habitsDoneToday);
   const [totalHabits, setTotalHabits] = useState(stats.totalHabits);
   const [distractions, setDistractions] = useState(0);
 
+  // Keep local focus minutes in sync when backend stats arrive
+  useEffect(() => {
+    if (stats.focusMinutesToday > focusMinutes) setFocusMinutes(stats.focusMinutesToday);
+  }, [stats.focusMinutesToday]);
+
   const refresh = useCallback(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    storage.get<{ date: string; minutes: number }>(STORAGE_KEYS.FOCUS_MINUTES_TODAY).then((saved) => {
+      const local = saved?.date === today ? saved.minutes : 0;
+      setFocusMinutes((prev) => Math.max(prev, local));
+    });
     readHabitStats((done, total) => {
       setHabitsDone(done);
       setTotalHabits(total);
@@ -118,9 +137,11 @@ export default function DisciplineTracker({ stats }: Props) {
   const items = [
     {
       Icon: BrainIcon,
-      label: "Focus Sessions",
-      value: focusSessionsToday,
-      total: dailyFocusGoal,
+      label: "Focus Time",
+      value: focusMinutes,
+      total: goalMinutes,
+      displayValue: formatMins(focusMinutes),
+      displayTotal: formatMins(goalMinutes),
       isDistraction: false,
     },
     {
@@ -205,15 +226,19 @@ export default function DisciplineTracker({ stats }: Props) {
 
                 {/* Label + big value */}
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "#6D6B80", letterSpacing: 0.3, marginBottom: 1 }}>
+                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "#6D6B80", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 3 }}>
                     {item.label}
                   </Text>
-                  <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 22, color: valueColor, lineHeight: 26 }}>
-                    {item.value}
-                    <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: "#9D9BAE" }}>
-                      {item.total != null ? ` / ${item.total}` : `  ${item.unit ?? ""}`}
+                  <View style={{ flexDirection: "row", alignItems: "baseline", gap: 4 }}>
+                    <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 20, color: valueColor }}>
+                      {(item as any).displayValue ?? item.value}
                     </Text>
-                  </Text>
+                    <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: "#9D9BAE" }}>
+                      {item.total != null
+                        ? `/ ${(item as any).displayTotal ?? item.total}`
+                        : (item.unit ?? "")}
+                    </Text>
+                  </View>
                 </View>
 
                 {/* Completion badge */}

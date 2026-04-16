@@ -4,12 +4,35 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.api.deps import get_current_user
 from app.models.user import User
-from app.schemas.focus import StartSessionRequest, EndSessionRequest, DistractionRequest, FocusSessionResponse
+from app.schemas.focus import StartSessionRequest, EndSessionRequest, DistractionRequest, FocusSessionResponse, LogSessionRequest
 from app.services import focus_service
 from app.utils.pagination import PaginatedResponse
 from app.workers.tasks import recalculate_daily_score
 
 router = APIRouter()
+
+
+@router.post("/sessions", status_code=201)
+async def log_completed_session(
+    body: LogSessionRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Log a completed focus session in one call (mobile client)."""
+    from datetime import datetime, timezone, timedelta
+    from app.models.focus_session import FocusSession
+    now = datetime.now(timezone.utc)
+    session = FocusSession(
+        user_id=current_user.id,
+        planned_duration=body.duration_minutes,
+        actual_duration=body.duration_minutes,
+        status="completed",
+        started_at=now - timedelta(minutes=body.duration_minutes),
+        ended_at=now,
+    )
+    db.add(session)
+    await db.commit()
+    return {"status": "ok", "duration_minutes": body.duration_minutes}
 
 
 @router.post("/start", response_model=FocusSessionResponse, status_code=201)
