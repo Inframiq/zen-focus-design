@@ -6,7 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Zen Focus is a **native mobile app** for iOS and Android — a focus/meditation productivity tool with gamified progression, AI coaching, app blocking, and distraction tracking. Built with React Native + Expo (file-based routing via Expo Router), with native modules in Java/Kotlin (Android) and Swift (iOS).
 
-> **Important:** All product code lives in `mobile/`. There is no web application. Do not write or modify any web/browser-based code (no React SPA, no Vite, no browser APIs). Every feature must be implemented as native mobile code.
+> **Important:** All product code lives in `mobile/`. There is no web product. Do not write or modify any web/browser-based code (no React SPA, no Vite, no browser APIs). Every feature must be implemented as native mobile code.
+>
+> **Exception (dev only):** The Expo web target (`npm run web`, `react-native-web`, the `web` block in `app.json`) exists solely for quick browser testing during development. It is never shipped. Small `Platform.OS === "web"` guards that keep it running are fine (e.g. `processLock` in `src/lib/supabase.ts`), but do not build web-only features or let web support change native behavior.
 
 ## Commands
 
@@ -15,6 +17,7 @@ cd mobile
 npx expo start          # Start Expo dev server
 npx expo run:android    # Build and run on Android device/emulator
 npx expo run:ios        # Build and run on iOS simulator/device
+npm run web             # Dev-only browser testing (not a shipped target)
 npx expo build          # EAS production build
 ```
 
@@ -155,5 +158,5 @@ Key endpoints:
 - Use `src/lib/habits-storage.ts` for all habit persistence — never access `HABITS`/`HABITS_HISTORY` keys directly
 - Shared UserDefaults suite name for iOS cross-extension state: `group.com.zenfocus.app`
 - Android SharedPreferences name: `ZenFocusPrefs`
-- Never add web-only APIs (`localStorage`, `window`, `document`, browser `fetch` polyfills, etc.)
+- Never add web-only APIs (`localStorage`, `window`, `document`, browser `fetch` polyfills, etc.) — the only exception is a `Platform.OS === "web"` guard needed to keep the dev-only web target running
 - Delete account uses a custom in-app `Modal` confirmation — never `window.confirm` or `Alert.alert` for destructive actions
