@@ -5,8 +5,8 @@
 expo-env.d.ts
 # @end expo-cli
 
-# Expo ephemeral device list
-.expo/devices.json
+# Expo local state (machine-specific, regenerated on prebuild/start)
+.expo/
 
 # Android debug keystore (auto-regenerated)
 android/app/debug.keystore

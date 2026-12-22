@@ -40,7 +40,7 @@ async function getOrCreateCalendar(): Promise<string | null> {
     const { status } = await Calendar.requestCalendarPermissionsAsync();
     if (status !== "granted") return null;
     const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
-    const writable = calendars.find((c) => c.allowsModifications && c.type !== "birthday");
+    const writable = calendars.find((c) => c.allowsModifications && c.type !== Calendar.CalendarType.BIRTHDAYS);
     if (writable) return writable.id;
     const defaultCal = await Calendar.getDefaultCalendarAsync();
     const id = await Calendar.createCalendarAsync({

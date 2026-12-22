@@ -1,5 +1,6 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, processLock } from "@supabase/supabase-js";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Platform } from "react-native";
 
 // Env vars are validated at startup by validateEnv() in _layout.tsx.
 // Empty strings here prevent a crash at module load time if they're missing;
@@ -13,5 +14,12 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
+    // On web (dev/browser-testing target only) the default navigatorLock uses
+    // the Web Locks API across tabs, which throws "Lock broken by another
+    // request with the 'steal' option" whenever a stale tab/hot-reload leaves
+    // an orphaned lock. processLock scopes the lock to this JS process instead,
+    // avoiding cross-tab contention entirely. Native builds never hit
+    // navigatorLock anyway (no navigator.locks in the RN runtime).
+    ...(Platform.OS === "web" ? { lock: processLock } : {}),
   },
 });

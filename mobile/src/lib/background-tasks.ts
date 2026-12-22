@@ -29,7 +29,7 @@ TaskManager.defineTask(BACKGROUND_LOCK_CHECK, async () => {
     }
 
     if (!session?.access_token) {
-      return BackgroundTask.BackgroundTaskResult.NoData;
+      return BackgroundTask.BackgroundTaskResult.Success;
     }
 
     const res = await fetch(`${API_URL}/focus/lock/active`, {

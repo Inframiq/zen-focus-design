@@ -46,7 +46,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "TOKEN_REFRESHED" || event === "SIGNED_IN") {
         setSession(session);
-      } else if (event === "SIGNED_OUT" || event === "TOKEN_REFRESH_FAILED") {
+      } else if (event === "SIGNED_OUT") {
         setSession(null);
       } else {
         setSession(session);
