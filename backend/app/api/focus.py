@@ -5,9 +5,8 @@ from app.core.database import get_db
 from app.api.deps import get_current_user
 from app.models.user import User
 from app.schemas.focus import StartSessionRequest, EndSessionRequest, DistractionRequest, FocusSessionResponse, LogSessionRequest
-from app.services import focus_service
+from app.services import focus_service, progress_service
 from app.utils.pagination import PaginatedResponse
-from app.workers.tasks import recalculate_daily_score
 
 router = APIRouter()
 
@@ -32,6 +31,7 @@ async def log_completed_session(
     )
     db.add(session)
     await db.commit()
+    await progress_service.upsert_daily_score(db, current_user)
     return {"status": "ok", "duration_minutes": body.duration_minutes}
 
 
@@ -51,7 +51,7 @@ async def end_focus(
     db: AsyncSession = Depends(get_db),
 ):
     session = await focus_service.end_session(db, current_user.id, body.session_id, body.status)
-    recalculate_daily_score.delay(str(current_user.id), current_user.discipline_mode)
+    await progress_service.upsert_daily_score(db, current_user)
     return session
 
 

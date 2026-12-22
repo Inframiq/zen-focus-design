@@ -1,7 +1,8 @@
+import logging
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
 from app.core.database import get_db
 from app.api.deps import get_current_user
 from app.models.user import User
@@ -9,6 +10,7 @@ from app.schemas.focus_lock import LockRequest, UnlockRequest, LockResponse, Loc
 from app.services import focus_lock_service
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 @router.post("", response_model=LockResponse, status_code=201)
@@ -82,10 +84,6 @@ async def validate_unlock(
                 "Never break character. Never explain your reasoning beyond the message field."
             )
 
-    # Dev bypass — always approve so testing isn't blocked by the Monk
-    if settings.APP_ENV != "production":
-        return ValidateUnlockResponse(approved=True, message="Dev mode: unlock approved for testing.")
-
     apps_str = ", ".join(body.locked_apps) if body.locked_apps else "social apps"
     elapsed_str = f"{body.minutes_elapsed} min" if body.minutes_elapsed else "a short time"
 
@@ -107,7 +105,10 @@ async def validate_unlock(
                 message=str(result.get("message", "Stay focused."))
             )
     except Exception:
-        pass
+        logger.exception("Unlock evaluation failed")
+        return ValidateUnlockResponse(
+            approved=False, message="The monk can't be reached right now. Try again in a moment."
+        )
 
     return ValidateUnlockResponse(approved=False, message="Stay with your intention. The lock remains.")
 

@@ -34,7 +34,11 @@ class ShieldActionExtension: ShieldActionDelegate {
 
     private func incrementDistractionCount() {
         let defaults = UserDefaults(suiteName: "group.com.zenfocus.app")
-        let today = ISO8601DateFormatter().string(from: Date()).prefix(10).description
+        // Same format as FamilyControlsModule.localToday()
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        let today = formatter.string(from: Date())
         let storedDate = defaults?.string(forKey: "distraction_date") ?? ""
         let count = storedDate == today ? (defaults?.integer(forKey: "distraction_count") ?? 0) : 0
         defaults?.set(today, forKey: "distraction_date")

@@ -5,13 +5,14 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import * as Calendar from "expo-calendar";
 import { useAuth } from "@/lib/auth-context";
-import { apiFetch } from "@/lib/api";
+import ConfirmModal from "@/components/ConfirmModal";
+import { removeHabitEvent, syncHabitEvent } from "@/lib/calendars";
+import { syncHabits } from "@/lib/habits-sync";
 import {
   type Habit, type HabitsState, type HabitStatus, type CalendarSync,
-  loadHabits, saveHabits, computeStatus, shiftTime,
-  scheduleHabitNudge, cancelHabitNudge, todayStr, nowHHMM,
+  loadHabits, saveHabits, computeStatus, rolloverHabits,
+  scheduleHabitNudge, cancelHabitNudge, ensureHabitNudges, todayStr,
 } from "@/lib/habits-storage";
 
 const C = {
@@ -31,71 +32,6 @@ const NUDGE_OPTIONS: (10 | 15)[] = [10, 15];
 function formatTime(hhmm: string) {
   const [h, m] = hhmm.split(":").map(Number);
   return `${h % 12 || 12}:${String(m).padStart(2,"0")} ${h >= 12 ? "PM" : "AM"}`;
-}
-
-// ─── Calendar helpers ──────────────────────────────────────────────────────────
-
-async function getOrCreateCalendar(): Promise<string | null> {
-  try {
-    const { status } = await Calendar.requestCalendarPermissionsAsync();
-    if (status !== "granted") return null;
-    const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
-    const writable = calendars.find((c) => c.allowsModifications && c.type !== Calendar.CalendarType.BIRTHDAYS);
-    if (writable) return writable.id;
-    const defaultCal = await Calendar.getDefaultCalendarAsync();
-    const id = await Calendar.createCalendarAsync({
-      title: "Zen Focus",
-      color: "#221B6B",
-      entityType: Calendar.EntityTypes.EVENT,
-      sourceId: defaultCal?.source?.id,
-      source: defaultCal?.source ?? { isLocalAccount: true, name: "Zen Focus", type: "local" } as any,
-      name: "ZenFocus",
-      ownerAccount: "personal",
-      accessLevel: Calendar.CalendarAccessLevel.OWNER,
-    });
-    return id;
-  } catch { return null; }
-}
-
-async function addToCalendar(habit: Habit): Promise<string | undefined> {
-  const calId = await getOrCreateCalendar();
-  if (!calId) return undefined;
-  try {
-    const [h, m] = habit.scheduledTime.split(":").map(Number);
-    const now = new Date();
-    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
-    const end = new Date(start.getTime() + habit.duration * 60000);
-    const id = await Calendar.createEventAsync(calId, {
-      title: `${habit.emoji} ${habit.name}`,
-      notes: `Zen Focus habit – ${habit.duration} min daily session`,
-      startDate: start,
-      endDate: end,
-      recurrenceRule: { frequency: Calendar.Frequency.DAILY },
-      alarms: [{ relativeOffset: -habit.nudgeBefore }],
-    });
-    return id;
-  } catch { return undefined; }
-}
-
-async function removeFromCalendar(eventId: string): Promise<void> {
-  try { await Calendar.deleteEventAsync(eventId, { futureEvents: true }); } catch {}
-}
-
-async function updateInCalendar(eventId: string, habit: Habit): Promise<void> {
-  try {
-    const [h, m] = habit.scheduledTime.split(":").map(Number);
-    const now = new Date();
-    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
-    const end = new Date(start.getTime() + habit.duration * 60000);
-    await Calendar.updateEventAsync(eventId, {
-      title: `${habit.emoji} ${habit.name}`,
-      notes: `Zen Focus habit – ${habit.duration} min daily session`,
-      startDate: start,
-      endDate: end,
-      recurrenceRule: { frequency: Calendar.Frequency.DAILY },
-      alarms: [{ relativeOffset: -habit.nudgeBefore }],
-    }, { futureEvents: true });
-  } catch {}
 }
 
 // ─── Form sheet ────────────────────────────────────────────────────────────────
@@ -201,7 +137,7 @@ function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
           {/* Scheduled time */}
           <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, textTransform: "uppercase", letterSpacing: 2, marginBottom: 8 }}>Scheduled Time</Text>
           <TouchableOpacity
-            onPress={() => setShowTimePicker(true)}
+            onPress={() => setShowTimePicker((v) => !v)}
             style={{ backgroundColor: C.card, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 16, marginBottom: 24, borderWidth: 1.5, borderColor: C.border }}
           >
             <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.fg }}>
@@ -214,7 +150,8 @@ function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
               mode="time"
               display={Platform.OS === "ios" ? "spinner" : "default"}
               onChange={(_, d) => {
-                setShowTimePicker(false);
+                // Android's is a dialog that closes itself; the iOS wheel stays open while turning
+                if (Platform.OS !== "ios") setShowTimePicker(false);
                 if (d) {
                   const hh = String(d.getHours()).padStart(2, "0");
                   const mm = String(d.getMinutes()).padStart(2, "0");
@@ -408,127 +345,112 @@ export default function HabitsScreen() {
   const [showForm, setShowForm] = useState(false);
   const [editTarget, setEditTarget] = useState<Habit | null>(null);
   const [popupHabitId, setPopupHabitId] = useState<string | null>(null);
-  const appState = useRef(AppState.currentState);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const token = session?.access_token;
 
   const { habits } = habitsState;
   const completedCount = habits.filter((h) => h.status === "done").length;
 
-  const refreshStatuses = useCallback((state: HabitsState) => {
-    const updated = state.habits.map((h) => ({ ...h, status: computeStatus(h) }));
-    const changed = updated.some((h, i) => h.status !== state.habits[i].status);
-    if (!changed) return state;
-    const next = { ...state, habits: updated };
-    saveHabits(next);
-    return next;
-  }, []);
-
-  useEffect(() => {
-    loadHabits().then((s) => setHabitsState(refreshStatuses(s)));
-  }, []);
-
-  useEffect(() => {
-    const sub = AppState.addEventListener("change", (nextState) => {
-      if (appState.current.match(/inactive|background/) && nextState === "active") {
-        setHabitsState((s) => refreshStatuses(s));
-      }
-      appState.current = nextState;
-    });
-    return () => sub.remove();
-  }, [refreshStatuses]);
-
-  useEffect(() => {
-    const id = setInterval(() => setHabitsState((s) => refreshStatuses(s)), 30000);
-    return () => clearInterval(id);
-  }, [refreshStatuses]);
-
-  const persist = (next: HabitsState) => {
+  // The latest state, so changes made after an await don't undo newer ones
+  const latest = useRef(habitsState);
+  const change = useCallback((fn: (s: HabitsState) => HabitsState) => {
+    const next = fn(latest.current);
+    if (next === latest.current) return;
+    latest.current = next;
     setHabitsState(next);
     saveHabits(next);
-  };
+  }, []);
 
-  const addHabit = async (form: FormState) => {
-    const h: Habit = {
-      id: Math.random().toString(36).slice(2),
-      name: form.name.trim(),
-      emoji: form.emoji,
-      scheduledTime: form.scheduledTime,
-      nudgeBefore: form.nudgeBefore,
-      duration: form.duration,
-      status: "pending",
-      nudgeSent: false,
-      answeredViaPopup: false,
-      manualChangeUsed: false,
-      calendarSync: form.calendarSync !== "none" ? form.calendarSync : undefined,
+  // New day → reset; time passed → pending / active / asking
+  const refresh = useCallback(() => change((s) => {
+    const today = rolloverHabits(s);
+    const updated = today.habits.map((h) => ({ ...h, status: computeStatus(h) }));
+    const changed = updated.some((h, i) => h.status !== today.habits[i].status);
+    return changed ? { ...today, habits: updated } : today;
+  }), [change]);
+
+  useEffect(() => {
+    loadHabits().then((s) => {
+      change(() => s);
+      refresh();
+      setLoaded(true);
+      ensureHabitNudges(s.habits);
+    });
+  }, [change, refresh]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    const tick = () => {
+      refresh();
+      if (token) syncHabits(token, latest.current); // only sends if something changed
     };
-    const notifId = await scheduleHabitNudge(h);
-    if (notifId) h.notificationId = notifId;
-    if (form.calendarSync !== "none") {
-      const eventId = await addToCalendar(h);
-      if (eventId) h.calendarEventId = eventId;
-    }
-    persist({ ...habitsState, habits: [...habits, h].slice(0, 4) });
+    tick();
+    const id = setInterval(tick, 30000);
+    const sub = AppState.addEventListener("change", (s) => { if (s === "active") tick(); });
+    return () => { clearInterval(id); sub.remove(); };
+  }, [loaded, token, refresh, habitsState]);
+
+  /** Schedules the reminder and calendar event for a new or edited habit, then stores it. */
+  const saveHabit = async (before: Habit | undefined, habit: Habit) => {
+    if (saving) return;
+    setSaving(true);
+    await cancelHabitNudge(before?.notificationId);
+    const notificationId = await scheduleHabitNudge(habit);
+    const { eventId, error } = await syncHabitEvent(before, habit);
+    const saved: Habit = {
+      ...habit,
+      notificationId,
+      calendarEventId: eventId,
+      calendarSync: eventId ? habit.calendarSync : undefined,
+    };
+    change((s) => ({
+      ...s,
+      habits: before
+        // Keep today's progress, which may have moved on meanwhile
+        ? s.habits.map((h) => h.id === saved.id ? { ...saved, status: h.status, answeredViaPopup: h.answeredViaPopup, manualChangeUsed: h.manualChangeUsed } : h)
+        : [...s.habits, saved].slice(0, 4),
+    }));
+    refresh();
+    setSaving(false);
     setShowForm(false);
+    setEditTarget(null);
+    if (error) Alert.alert("Habit saved, but not in your calendar", error);
   };
 
-  const updateHabit = async (form: FormState) => {
-    if (!editTarget) return;
-    const updated: Habit = {
-      ...editTarget,
-      name: form.name.trim(),
-      emoji: form.emoji,
-      scheduledTime: form.scheduledTime,
-      nudgeBefore: form.nudgeBefore,
-      duration: form.duration,
-      calendarSync: form.calendarSync !== "none" ? form.calendarSync : undefined,
-    };
-    await cancelHabitNudge(editTarget.notificationId);
-    const notifId = await scheduleHabitNudge(updated);
-    if (notifId) updated.notificationId = notifId;
-    if (updated.calendarEventId) {
-      await updateInCalendar(updated.calendarEventId, updated);
-    } else if (form.calendarSync !== "none") {
-      const eventId = await addToCalendar(updated);
-      if (eventId) updated.calendarEventId = eventId;
-    }
-    persist({ ...habitsState, habits: habits.map((h) => h.id === editTarget.id ? updated : h) });
-    setEditTarget(null);
+  const addHabit = (form: FormState) => saveHabit(undefined, {
+    ...form,
+    id: Math.random().toString(36).slice(2),
+    name: form.name.trim(),
+    status: "pending",
+    nudgeSent: false,
+    answeredViaPopup: false,
+    manualChangeUsed: false,
+  });
+
+  const updateHabit = (form: FormState) => {
+    if (editTarget) saveHabit(editTarget, { ...editTarget, ...form, name: form.name.trim() });
   };
 
   const deleteHabit = async (id: string) => {
     const habit = habits.find((h) => h.id === id);
-    if (habit) {
-      await cancelHabitNudge(habit.notificationId);
-      if (habit.calendarEventId) await removeFromCalendar(habit.calendarEventId);
-    }
-    persist({ ...habitsState, habits: habits.filter((h) => h.id !== id) });
+    setDeleteId(null);
+    change((s) => ({ ...s, habits: s.habits.filter((h) => h.id !== id) }));
+    await cancelHabitNudge(habit?.notificationId);
+    await removeHabitEvent(habit?.calendarEventId);
   };
 
-  const answerPopup = async (habitId: string, done: boolean) => {
+  const patchHabit = (id: string, patch: Partial<Habit>) =>
+    change((s) => ({ ...s, habits: s.habits.map((h) => h.id === id ? { ...h, ...patch } : h) }));
+
+  const answerPopup = (id: string, done: boolean) => {
     setPopupHabitId(null);
-    persist({
-      ...habitsState,
-      habits: habits.map((h) =>
-        h.id === habitId ? { ...h, status: done ? "done" : "missed", answeredViaPopup: true } : h
-      ),
-    });
-    if (done && session?.access_token) {
-      apiFetch(`/habits/${habitId}/complete`, session.access_token, { method: "POST" }).catch(() => {});
-    }
+    patchHabit(id, { status: done ? "done" : "missed", answeredViaPopup: true });
   };
 
-  const manualOverride = (id: string, status: "done" | "missed") => {
-    persist({
-      ...habitsState,
-      habits: habits.map((h) => h.id === id ? { ...h, status, manualChangeUsed: true } : h),
-    });
-  };
-
-  const confirmDelete = (id: string) => {
-    Alert.alert("Delete Habit", "This will remove the habit and cancel its calendar event.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: () => deleteHabit(id) },
-    ]);
-  };
+  const manualOverride = (id: string, status: "done" | "missed") =>
+    patchHabit(id, { status, manualChangeUsed: true });
 
   const popupHabit = habits.find((h) => h.id === popupHabitId);
 
@@ -536,7 +458,20 @@ export default function HabitsScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={["top"]}>
       {popupHabit && <CompletionPopup habit={popupHabit} onAnswer={(done) => answerPopup(popupHabit.id, done)} />}
 
-      <Modal visible={showForm || !!editTarget} animationType="slide">
+      <ConfirmModal
+        visible={!!deleteId}
+        title="Delete habit?"
+        message="This removes the habit, its reminder and its calendar event."
+        confirmLabel="Delete"
+        onConfirm={() => deleteId && deleteHabit(deleteId)}
+        onCancel={() => setDeleteId(null)}
+      />
+
+      <Modal
+        visible={showForm || !!editTarget}
+        animationType="slide"
+        onRequestClose={() => { setShowForm(false); setEditTarget(null); }}
+      >
         <HabitForm
           initial={editTarget ?? undefined}
           onSave={editTarget ? (f) => updateHabit(f) : (f) => addHabit(f)}
@@ -686,7 +621,7 @@ export default function HabitsScreen() {
                           <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: C.mutedFg }}>Edit</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
-                          onPress={() => confirmDelete(habit.id)}
+                          onPress={() => setDeleteId(habit.id)}
                           style={{ borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: "rgba(220,38,38,0.08)" }}
                           activeOpacity={0.7}
                         >

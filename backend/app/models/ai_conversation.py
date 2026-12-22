@@ -21,7 +21,8 @@ class AIConversation(Base):
     )
 
     messages: Mapped[list["AIMessage"]] = relationship(
-        back_populates="conversation", lazy="select", order_by="AIMessage.created_at"
+        back_populates="conversation", lazy="select", order_by="AIMessage.created_at",
+        cascade="all, delete-orphan", passive_deletes=True,
     )
 
 

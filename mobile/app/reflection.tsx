@@ -1,7 +1,9 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { localDateStr } from "@/lib/dates";
+import { storage, STORAGE_KEYS } from "@/lib/storage";
 
 const C = {
   bg: "#F8F6F3", card: "#F5F0E8", muted: "#EAE3DA",
@@ -19,6 +21,22 @@ const DISTRACTIONS = [
 export default function ReflectionScreen() {
   const router = useRouter();
   const [selected, setSelected] = useState<string | null>(null);
+
+  // One answer per day; opening this again the same day shows it was saved
+  useEffect(() => {
+    storage.get<Record<string, string>>(STORAGE_KEYS.REFLECTIONS).then((all) => {
+      setSelected(all?.[localDateStr()] ?? null);
+    });
+  }, []);
+
+  const choose = async (id: string) => {
+    setSelected(id);
+    const all = (await storage.get<Record<string, string>>(STORAGE_KEYS.REFLECTIONS)) ?? {};
+    await storage.set(STORAGE_KEYS.REFLECTIONS, { ...all, [localDateStr()]: id });
+  };
+
+  // Opened from a notification, there may be nothing to go back to
+  const leave = () => (router.canGoBack() ? router.back() : router.replace("/(tabs)"));
 
   if (selected) {
     return (
@@ -41,7 +59,7 @@ export default function ReflectionScreen() {
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
-          onPress={() => router.back()}
+          onPress={leave}
           style={{ marginTop: 16, paddingVertical: 12, paddingHorizontal: 32, borderRadius: 16, backgroundColor: C.primary }}
           activeOpacity={0.85}
         >
@@ -75,7 +93,7 @@ export default function ReflectionScreen() {
         {DISTRACTIONS.map((d) => (
           <TouchableOpacity
             key={d.id}
-            onPress={() => setSelected(d.id)}
+            onPress={() => choose(d.id)}
             style={{
               width: "47%",
               alignItems: "center", paddingVertical: 20, paddingHorizontal: 12,

@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from typing import Literal
 
 
@@ -47,24 +47,25 @@ def calculate_weekly_rolling_average(scores: list[int]) -> float:
     return round(weighted_sum / sum(weights), 1)
 
 
-def calculate_streak(activity_dates: list[str]) -> dict:
+def calculate_streak(activity_dates: list[str], today: date | None = None) -> dict:
     """
     Given a list of ISO date strings (any order), returns current + longest streak.
-    A streak requires consecutive calendar days.
+    A streak requires consecutive calendar days. It still counts if today has
+    no activity yet, and ends once a whole day has been missed.
     """
     if not activity_dates:
         return {"current_streak": 0, "longest_streak": 0}
 
     unique_dates = sorted({date.fromisoformat(d) for d in activity_dates})
-    today = date.today()
+    today = today or date.today()
 
-    # Current streak: walk back from today
-    current = 0
-    check = today
+    # Walk back from today, or from yesterday if today has no activity yet
     date_set = set(unique_dates)
+    check = today if today in date_set else today - timedelta(days=1)
+    current = 0
     while check in date_set:
         current += 1
-        check = date(check.year, check.month, check.day - 1) if check.day > 1 else _prev_day(check)
+        check -= timedelta(days=1)
 
     # Longest streak
     longest = 0
@@ -79,11 +80,6 @@ def calculate_streak(activity_dates: list[str]) -> dict:
     longest = max(longest, streak, current)
 
     return {"current_streak": current, "longest_streak": longest}
-
-
-def _prev_day(d: date) -> date:
-    from datetime import timedelta
-    return d - timedelta(days=1)
 
 
 def get_ladder_levels(current_score: int) -> list[dict]:

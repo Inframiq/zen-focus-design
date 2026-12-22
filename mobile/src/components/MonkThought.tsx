@@ -1,5 +1,5 @@
-import React, { useState, useCallback, useRef } from "react";
-import { View, Text, TouchableOpacity, GestureResponderEvent } from "react-native";
+import React, { useState, useCallback } from "react";
+import { View, Text, TouchableOpacity } from "react-native";
 
 const THOUGHTS = [
   { quote: "Where attention goes, life follows.", author: "Ancient Proverb", read: "15 sec" },
@@ -26,7 +26,6 @@ const THOUGHTS = [
 
 export default function MonkThought() {
   const [index, setIndex] = useState(() => Math.floor(Math.random() * THOUGHTS.length));
-  const touchStartX = useRef<number | null>(null);
   const thought = THOUGHTS[index];
 
   const next = useCallback(() => {

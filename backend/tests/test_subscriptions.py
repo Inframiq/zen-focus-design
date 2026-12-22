@@ -2,8 +2,6 @@
 Tests for subscription feature gates.
 Uses the same conftest.py fixtures as other tests.
 """
-import pytest
-from unittest.mock import AsyncMock, patch
 from datetime import datetime, timedelta, timezone
 
 
@@ -66,17 +64,19 @@ def test_active_pro_monthly_is_pro():
 
 
 def test_cancelled_but_not_expired_is_still_pro():
+    """Cancelling stops renewal; the period already paid for stays usable."""
     from app.models.subscription import Subscription
     sub = Subscription(
         plan_type="pro_monthly",
         status="cancelled",
         end_date=datetime.now(timezone.utc) + timedelta(days=10),
     )
-    # Cancelled means they won't renew, but access continues until end_date
-    # status='cancelled' should still grant access until end_date
-    # Our is_pro checks status == 'active' — a cancelled sub loses access immediately
-    # This is intentional: refund if cancelled, or keep status='active' until end_date
-    assert sub.is_pro is False  # cancelled = no access (adjust if you want grace period)
+    assert sub.is_pro is True
+
+
+def test_cancelled_without_end_date_is_not_pro():
+    from app.models.subscription import Subscription
+    assert Subscription(plan_type="pro_monthly", status="cancelled").is_pro is False
 
 
 def test_expired_pro_is_not_pro():
@@ -101,110 +101,61 @@ def test_pro_annual_is_pro():
 
 # ── API endpoint tests ────────────────────────────────────────────────────────
 
-@pytest.mark.asyncio
+async def grant_pro(db, client, auth, user_id, **changes):
+    """Give the user Pro the way a verified payment would: on the server."""
+    from sqlalchemy import update
+    from app.models.subscription import Subscription
+
+    await client.get("/users/me", headers=auth)
+    values = {
+        "plan_type": "pro_monthly", "status": "active",
+        "end_date": datetime.now(timezone.utc) + timedelta(days=30), **changes,
+    }
+    await db.execute(update(Subscription).where(Subscription.user_id == user_id).values(**values))
+    await db.commit()
+
+
 async def test_get_plans_no_auth(client):
     resp = await client.get("/subscriptions/plans")
-    assert resp.status_code == 200
-    plans = resp.json()
-    assert len(plans) == 3
-    ids = [p["id"] for p in plans]
-    assert "free" in ids
-    assert "pro_monthly" in ids
-    assert "pro_annual" in ids
+    assert {p["id"] for p in resp.json()} == {"free", "pro_monthly", "pro_annual"}
 
 
-@pytest.mark.asyncio
-async def test_get_my_subscription_defaults_to_free(client):
-    signup = await client.post("/auth/signup", json={
-        "email": "sub_test@example.com", "password": "pass123",
-        "display_name": "Sub User", "timezone": "UTC",
-    })
-    token = signup.json()["access_token"]
-    resp = await client.get("/subscriptions/me", headers={"Authorization": f"Bearer {token}"})
-    assert resp.status_code == 200
-    data = resp.json()
+async def test_get_my_subscription_defaults_to_free(client, auth):
+    data = (await client.get("/subscriptions/me", headers=auth)).json()
     assert data["plan_type"] == "free"
     assert data["is_pro"] is False
     assert data["ai_messages_limit"] == 3
 
 
-@pytest.mark.asyncio
-async def test_subscribe_to_pro_monthly(client):
-    signup = await client.post("/auth/signup", json={
-        "email": "pro_test@example.com", "password": "pass123",
-        "display_name": "Pro User", "timezone": "UTC",
-    })
-    token = signup.json()["access_token"]
-
+async def test_cannot_get_pro_without_a_verified_payment(client, auth):
     resp = await client.post(
         "/subscriptions/subscribe",
-        json={"plan_type": "pro_monthly"},
-        headers={"Authorization": f"Bearer {token}"},
+        json={"plan_type": "pro_monthly", "payment_provider": "stripe", "payment_provider_id": "made-up"},
+        headers=auth,
     )
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["plan_type"] == "pro_monthly"
-    assert data["is_pro"] is True
-    assert data["ai_messages_limit"] is None  # unlimited
+    assert resp.status_code == 501
+    assert (await client.get("/subscriptions/me", headers=auth)).json()["is_pro"] is False
 
 
-@pytest.mark.asyncio
-async def test_advanced_analytics_blocked_for_free(client):
-    signup = await client.post("/auth/signup", json={
-        "email": "analytics_free@example.com", "password": "pass123",
-        "display_name": "Free User", "timezone": "UTC",
-    })
-    token = signup.json()["access_token"]
+async def test_past_due_subscription_cannot_be_restored_for_free(client, auth, db, user_id):
+    await grant_pro(db, client, auth, user_id, status="past_due")
+    assert (await client.post("/subscriptions/restore", headers=auth)).status_code == 400
 
-    resp = await client.get(
-        "/progress/attention-history?period=month",
-        headers={"Authorization": f"Bearer {token}"},
-    )
+
+async def test_advanced_analytics_blocked_for_free(client, auth):
+    resp = await client.get("/progress/attention-history?period=month", headers=auth)
     assert resp.status_code == 403
     assert resp.json()["detail"]["code"] == "PRO_REQUIRED"
 
 
-@pytest.mark.asyncio
-async def test_advanced_analytics_allowed_for_pro(client):
-    signup = await client.post("/auth/signup", json={
-        "email": "analytics_pro@example.com", "password": "pass123",
-        "display_name": "Pro User", "timezone": "UTC",
-    })
-    token = signup.json()["access_token"]
-
-    await client.post(
-        "/subscriptions/subscribe",
-        json={"plan_type": "pro_monthly"},
-        headers={"Authorization": f"Bearer {token}"},
-    )
-
-    resp = await client.get(
-        "/progress/attention-history?period=month",
-        headers={"Authorization": f"Bearer {token}"},
-    )
+async def test_advanced_analytics_allowed_for_pro(client, auth, db, user_id):
+    await grant_pro(db, client, auth, user_id)
+    resp = await client.get("/progress/attention-history?period=month", headers=auth)
     assert resp.status_code == 200
 
 
-@pytest.mark.asyncio
-async def test_cancel_subscription(client):
-    signup = await client.post("/auth/signup", json={
-        "email": "cancel_test@example.com", "password": "pass123",
-        "display_name": "Cancel User", "timezone": "UTC",
-    })
-    token = signup.json()["access_token"]
-
-    await client.post(
-        "/subscriptions/subscribe",
-        json={"plan_type": "pro_annual"},
-        headers={"Authorization": f"Bearer {token}"},
-    )
-
-    resp = await client.post(
-        "/subscriptions/cancel",
-        json={},
-        headers={"Authorization": f"Bearer {token}"},
-    )
-    assert resp.status_code == 200
-    data = resp.json()
+async def test_cancel_keeps_access_until_the_period_ends(client, auth, db, user_id):
+    await grant_pro(db, client, auth, user_id)
+    data = (await client.post("/subscriptions/cancel", json={}, headers=auth)).json()
     assert data["status"] == "cancelled"
-    assert data["cancelled_at"] is not None
+    assert data["is_pro"] is True

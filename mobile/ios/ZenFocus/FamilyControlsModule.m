@@ -22,4 +22,10 @@ RCT_EXTERN_METHOD(startMonitoring:(NSString *)endsAtISO
 RCT_EXTERN_METHOD(stopMonitoring:(RCTPromiseResolveBlock)resolve
                   rejecter:(RCTPromiseRejectBlock)reject)
 
+RCT_EXTERN_METHOD(getDistractionCount:(RCTPromiseResolveBlock)resolve
+                  rejecter:(RCTPromiseRejectBlock)reject)
+
+RCT_EXTERN_METHOD(resetDistractionCount:(RCTPromiseResolveBlock)resolve
+                  rejecter:(RCTPromiseRejectBlock)reject)
+
 @end

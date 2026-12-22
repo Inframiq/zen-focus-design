@@ -18,7 +18,10 @@ npx expo start          # Start Expo dev server
 npx expo run:android    # Build and run on Android device/emulator
 npx expo run:ios        # Build and run on iOS simulator/device
 npm run web             # Dev-only browser testing (not a shipped target)
-npx expo build          # EAS production build
+npm run build:android   # EAS production build
+npm run typecheck       # TypeScript
+npm run lint            # ESLint
+npm test                # Jest (runs in Asia/Kolkata to catch UTC-date bugs)
 ```
 
 ## Architecture
@@ -106,12 +109,12 @@ Platform-agnostic TypeScript wrappers — always use these, never call `NativeMo
 - Daily reset: `loadHabits()` resets all statuses to `pending` on a new day
 - History: `saveHabits()` snapshots up to 30 days of `{ date → { habitId → done } }` in `HABITS_HISTORY`
 - Calendar sync: `expo-calendar` — creates/updates/deletes recurring daily events on the device calendar (works for both Apple Calendar and Google Calendar accounts synced to the device, no OAuth required)
-- Nudge notifications: `scheduleHabitNudge()` schedules a daily `CALENDAR` trigger notification `nudgeBefore` minutes before `scheduledTime`
+- Nudge notifications: `scheduleHabitNudge()` schedules a `DAILY` trigger (`CALENDAR` doesn't exist on Android) notification `nudgeBefore` minutes before `scheduledTime`
 - Storage keys: `HABITS` (`zen_habits_v1`), `HABITS_HISTORY` (`zen_habits_history_v1`)
 
 ## Backend API
 
-Base URL: `process.env.EXPO_PUBLIC_API_URL` (default `http://localhost:8001`)
+Base URL: `process.env.EXPO_PUBLIC_API_URL` (local: `http://localhost:8000`). The only server is `backend/main.py` (`uvicorn main:app --port 8000`, needs Redis).
 
 Key endpoints:
 - `POST /focus/lock` — create lock `{ apps, duration_minutes }`
@@ -121,8 +124,11 @@ Key endpoints:
 - `GET /focus/lock/history` — lock history
 - `POST /focus/sessions` — log completed focus session `{ duration_minutes }`
 - `POST /usage/report` — report screen time (platform, apps, window_minutes)
-- `GET /ai/nudge?app=&minutes=&count=` — AI nudge message
-- `GET /progress/stats` — `{ total_focus_minutes, streak_days, sessions_completed, locks_set }`
+- `POST /ai/coach` — `{ message, history }` → `{ message, ai_messages_used_today, ai_messages_limit }`; 429 `DAILY_LIMIT_REACHED` on the free plan
+- `PUT /habits/sync` — full habit list with today's completions (idempotent; use `src/lib/habits-sync.ts`)
+- `PUT /progress/distractions` — today's social app opens `{ count }`
+- `GET /subscriptions/me` — plan and AI message usage
+- `GET /progress/summary` — scores, `score_delta` (vs yesterday), streak and focus minutes
 - `PUT /users/me` — update profile `{ full_name, age, gender, occupation, work_start_time, work_end_time, daily_focus_goal, onboarding_complete }`
 - `DELETE /users/me` — delete account
 
@@ -159,4 +165,9 @@ Key endpoints:
 - Shared UserDefaults suite name for iOS cross-extension state: `group.com.zenfocus.app`
 - Android SharedPreferences name: `ZenFocusPrefs`
 - Never add web-only APIs (`localStorage`, `window`, `document`, browser `fetch` polyfills, etc.) — the only exception is a `Platform.OS === "web"` guard needed to keep the dev-only web target running
+- Switch tabs with `openTab()` from `src/lib/tab-focus.ts`; `router.navigate` can't move the pager in `(tabs)/_layout.tsx`
+- Days are local dates: use `localDateStr()` from `src/lib/dates.ts`, never `toISOString()`
+- `useFocusLock()` reads one shared state from `FocusLockProvider`; an API error never means the lock ended
+- New AsyncStorage keys go in `STORAGE_KEYS` and start with `zen_`, so `clearLocalData()` removes them
+- iOS app blocking isn't set up: `isAppBlockingSupported()` is false there, and the app must not claim a lock
 - Delete account uses a custom in-app `Modal` confirmation — never `window.confirm` or `Alert.alert` for destructive actions

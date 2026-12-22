@@ -1,15 +1,15 @@
 import uuid
 from datetime import datetime
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Literal
 
 
 class StartSessionRequest(BaseModel):
-    planned_duration: int  # minutes
+    planned_duration: int = Field(ge=1, le=1440)  # minutes
 
 
 class LogSessionRequest(BaseModel):
-    duration_minutes: int  # actual completed duration
+    duration_minutes: int = Field(ge=1, le=1440)  # actual completed duration
 
 
 class EndSessionRequest(BaseModel):

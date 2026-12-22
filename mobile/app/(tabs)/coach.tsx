@@ -7,14 +7,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import Svg, { Circle, Path } from "react-native-svg";
 import { useAuth } from "@/lib/auth-context";
-import { apiFetch } from "@/lib/api";
+import { AI_TIMEOUT_MS, apiFetch } from "@/lib/api";
+import { coachFailure, GREETING, type Message, toCoachHistory, UNREACHABLE } from "@/lib/coach";
+import { logger } from "@/lib/logger";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
-
-interface Message {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-}
 
 const SUGGESTED = [
   "Help me focus",
@@ -25,7 +21,7 @@ const SUGGESTED = [
 const INITIAL: Message = {
   id: "0",
   role: "assistant",
-  content: "Welcome back. Speak plainly. What needs your attention today?",
+  content: GREETING,
 };
 
 export default function CoachScreen() {
@@ -58,24 +54,19 @@ export default function CoachScreen() {
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
     setLoading(true);
+    let reply = UNREACHABLE;
     try {
       const r = await apiFetch("/ai/coach", session.access_token, {
         method: "POST",
-        body: JSON.stringify({ message: text.trim(), history: messages.slice(-10) }),
+        timeoutMs: AI_TIMEOUT_MS,
+        body: JSON.stringify({ message: text.trim(), history: toCoachHistory(messages) }),
       });
-      const data = r.ok ? await r.json() : null;
-      setMessages((prev) => [...prev, {
-        id: (Date.now() + 1).toString(),
-        role: "assistant",
-        content: data?.response ?? data?.message ?? "The monk is unreachable right now. Return when the connection is restored.",
-      }]);
-    } catch {
-      setMessages((prev) => [...prev, {
-        id: (Date.now() + 1).toString(),
-        role: "assistant",
-        content: "The monk is unreachable right now. Return when the connection is restored.",
-      }]);
+      const data = await r.json().catch(() => null);
+      reply = r.ok && data?.message ? data.message : coachFailure(r.status, data);
+    } catch (err) {
+      logger.warn("coach", "no reply", err);
     }
+    setMessages((prev) => [...prev, { id: (Date.now() + 1).toString(), role: "assistant", content: reply }]);
     setLoading(false);
     setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
   };

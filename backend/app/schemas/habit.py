@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class CreateHabitRequest(BaseModel):
@@ -30,3 +30,19 @@ class HabitResponse(BaseModel):
 class HabitWithStatus(HabitResponse):
     completed_today: bool
     streak: int = 0
+
+
+class SyncedHabit(BaseModel):
+    client_id: str = Field(min_length=1, max_length=64)
+    name: str = Field(min_length=1, max_length=100)
+    icon: str | None = Field(default=None, max_length=50)
+    done: bool
+
+
+class SyncHabitsRequest(BaseModel):
+    habits: list[SyncedHabit] = Field(max_length=100)
+
+
+class SyncHabitsResponse(BaseModel):
+    completed: int
+    total: int

@@ -1,7 +1,8 @@
 import * as TaskManager from "expo-task-manager";
 import * as BackgroundTask from "expo-background-task";
 import { supabase } from "./supabase";
-import { storage } from "./storage";
+import { storage, STORAGE_KEYS } from "./storage";
+import { readLockResponse } from "./lock-status";
 import { showLockLiftedNotification } from "./notifications";
 import { logger } from "./logger";
 
@@ -36,18 +37,12 @@ TaskManager.defineTask(BACKGROUND_LOCK_CHECK, async () => {
       headers: { Authorization: `Bearer ${session.access_token}` },
     });
 
-    if (res.status === 404 || !res.ok) {
-      const hadLock = await storage.get<boolean>("zen_had_active_lock");
-      if (hadLock) {
-        await storage.remove("zen_had_active_lock");
-        await showLockLiftedNotification();
-      }
-      return BackgroundTask.BackgroundTaskResult.Success;
-    }
-
-    const lock = await res.json();
-    if (lock?.is_active) {
-      await storage.set("zen_had_active_lock", true);
+    const status = await readLockResponse(res);
+    if (status.kind === "locked") {
+      await storage.set(STORAGE_KEYS.HAD_ACTIVE_LOCK, true);
+    } else if (status.kind === "none" && (await storage.get<boolean>(STORAGE_KEYS.HAD_ACTIVE_LOCK))) {
+      await storage.remove(STORAGE_KEYS.HAD_ACTIVE_LOCK);
+      await showLockLiftedNotification();
     }
 
     return BackgroundTask.BackgroundTaskResult.Success;
@@ -60,7 +55,7 @@ TaskManager.defineTask(BACKGROUND_LOCK_CHECK, async () => {
 export async function registerBackgroundTask(): Promise<void> {
   try {
     await BackgroundTask.registerTaskAsync(BACKGROUND_LOCK_CHECK, {
-      minimumInterval: 60 * 15, // 15 minutes
+      minimumInterval: 15, // minutes
     });
   } catch (err) {
     logger.warn("BackgroundTask", "registerBackgroundTask failed", err);

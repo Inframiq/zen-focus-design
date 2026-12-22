@@ -1,5 +1,6 @@
 import { storage, STORAGE_KEYS } from "./storage";
 import { logger } from "./logger";
+import { localDateStr } from "./dates";
 import * as Notifications from "expo-notifications";
 
 export type HabitStatus = "pending" | "active" | "asking" | "done" | "missed";
@@ -27,7 +28,7 @@ export interface HabitsState {
 }
 
 export function todayStr() {
-  return new Date().toISOString().split("T")[0];
+  return localDateStr();
 }
 
 export function nowHHMM() {
@@ -61,7 +62,8 @@ export function computeStatus(habit: Habit): HabitStatus {
   return "pending";
 }
 
-function resetHabits(state: HabitsState): HabitsState {
+/** On a new local day, returns the habits reset for it; otherwise the same state. */
+export function rolloverHabits(state: HabitsState): HabitsState {
   if (state.lastResetDate === todayStr()) return state;
   return {
     habits: state.habits.map((h) => ({
@@ -78,20 +80,19 @@ function resetHabits(state: HabitsState): HabitsState {
 export async function loadHabits(): Promise<HabitsState> {
   const saved = await storage.get<HabitsState>(STORAGE_KEYS.HABITS);
   const base = saved ?? { habits: [], lastResetDate: todayStr() };
-  return resetHabits(base);
+  return rolloverHabits(base);
 }
 
 export async function saveHabits(state: HabitsState): Promise<void> {
   await storage.set(STORAGE_KEYS.HABITS, state);
 
-  // Snapshot today's completion into history
+  // Snapshot the day's completion into history
   try {
     const history =
       (await storage.get<Record<string, Record<string, boolean>>>(
         STORAGE_KEYS.HABITS_HISTORY
       )) ?? {};
-    const today = todayStr();
-    history[today] = Object.fromEntries(
+    history[state.lastResetDate] = Object.fromEntries(
       state.habits.map((h) => [h.id, h.status === "done"])
     );
     // Prune history older than 30 days
@@ -115,7 +116,9 @@ export async function loadHabitHistory(): Promise<
   );
 }
 
-/** Schedule a daily local nudge notification for a habit. */
+const nudgeId = (habitId: string) => `habit-nudge-${habitId}`;
+
+/** Schedule a daily local nudge notification for a habit, replacing any earlier one. */
 export async function scheduleHabitNudge(
   habit: Habit
 ): Promise<string | undefined> {
@@ -127,14 +130,14 @@ export async function scheduleHabitNudge(
     const nudgeM = wrapped % 60;
 
     const id = await Notifications.scheduleNotificationAsync({
+      identifier: nudgeId(habit.id),
       content: {
         title: `${habit.emoji} ${habit.name}`,
         body: `Starting in ${habit.nudgeBefore} minutes — get ready!`,
         data: { type: "habit_nudge", habitId: habit.id },
       },
       trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.CALENDAR,
-        repeats: true,
+        type: Notifications.SchedulableTriggerInputTypes.DAILY,
         hour: nudgeH,
         minute: nudgeM,
       },
@@ -147,6 +150,22 @@ export async function scheduleHabitNudge(
       err
     );
     return undefined;
+  }
+}
+
+/** Schedules any nudge that's missing, e.g. for habits saved by versions where scheduling failed. */
+export async function ensureHabitNudges(habits: Habit[]): Promise<void> {
+  try {
+    const scheduled = new Set(
+      (await Notifications.getAllScheduledNotificationsAsync()).map((n) => n.identifier)
+    );
+    for (const habit of habits) {
+      if (scheduled.has(nudgeId(habit.id))) continue;
+      await cancelHabitNudge(habit.notificationId); // an older version's random id
+      await scheduleHabitNudge(habit);
+    }
+  } catch (err) {
+    logger.warn("habits-storage", "ensureHabitNudges failed", err);
   }
 }
 

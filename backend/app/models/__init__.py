@@ -5,12 +5,14 @@ from app.models.habit_log import HabitLog
 from app.models.attention_score import AttentionScore
 from app.models.ai_conversation import AIConversation, AIMessage
 from app.models.reflection import Reflection
-from app.models.refresh_token import RefreshToken
 from app.models.notification_preferences import NotificationPreferences
 from app.models.subscription import Subscription
+from app.models.focus_lock import FocusLock
+from app.models.screen_time import AppUsageEntry, ScreenTimeReport
 
 __all__ = [
     "User", "FocusSession", "Habit", "HabitLog", "AttentionScore",
-    "AIConversation", "AIMessage", "Reflection", "RefreshToken",
-    "NotificationPreferences", "Subscription",
+    "AIConversation", "AIMessage", "Reflection",
+    "NotificationPreferences", "Subscription", "FocusLock",
+    "AppUsageEntry", "ScreenTimeReport",
 ]

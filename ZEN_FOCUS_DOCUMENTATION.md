@@ -1,3 +1,5 @@
+> **Outdated:** parts of this document describe the old web app, which has been removed. See [README.md](README.md) for the current setup.
+
 # Zen Focus — App Documentation
 
 > Version: 1.0 (Dev)
@@ -487,7 +489,7 @@ Selecting an option shows a gratitude/awareness response. User can reflect again
 
 ## 16. Backend API Reference
 
-Base URL: `http://localhost:8001` (dev)
+Base URL: `http://localhost:8000` (dev)
 All endpoints require: `Authorization: Bearer <supabase_jwt>`
 
 ---
@@ -841,7 +843,7 @@ attention_score = max(0, min(100, round(focus_pts + habit_pts - distract_pen)))
 ```bash
 VITE_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJhbGciOiJ...
-VITE_API_URL=http://localhost:8001
+VITE_API_URL=http://localhost:8000
 ```
 
 ### Backend (`backend/.env`)
@@ -863,7 +865,7 @@ DATABASE_URL=postgresql+asyncpg://postgres:PASSWORD@db.xxxx.supabase.co:5432/pos
 ### Prerequisites
 - Node.js 18+ / Bun
 - Python 3.11+
-- Supabase project (with tables created via `backend/rls_policies.sql`)
+- Supabase project (with tables created via `backend/supabase_schema.sql`, then `backend/rls_policies.sql`)
 - Anthropic API key
 
 ### Backend
@@ -872,8 +874,8 @@ cd backend
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # fill in keys
-python3 dev_server.py
-# Runs on http://localhost:8001
+uvicorn main:app --port 8000 --reload   # needs Redis running
+# Runs on http://localhost:8000
 ```
 
 ### Frontend
@@ -897,7 +899,7 @@ npm run test:watch  # Watch mode
 
 ### First-time setup
 1. Create a Supabase project
-2. Run `backend/rls_policies.sql` in Supabase SQL Editor to create all tables and RLS policies
+2. In the Supabase SQL Editor, run `backend/supabase_schema.sql` (tables), then `backend/rls_policies.sql` (access rules)
 3. Copy your Supabase URL, anon key, service role key, and JWT secret into both `.env` files
 4. Add your Anthropic API key to `backend/.env`
 5. Start both servers

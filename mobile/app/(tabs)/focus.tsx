@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from "react";
-import { View, Text, ScrollView, TouchableOpacity, Vibration } from "react-native";
+import React, { useState, useEffect, useCallback } from "react";
+import { AppState, View, Text, ScrollView, TouchableOpacity, Vibration } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTabFocus } from "@/lib/tab-focus";
 import Svg, { Circle } from "react-native-svg";
@@ -8,6 +8,13 @@ import { useAuth } from "@/lib/auth-context";
 import { apiFetch } from "@/lib/api";
 import { consumeFocusAutostart } from "@/lib/focus-signal";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
+import { localDateStr } from "@/lib/dates";
+import { logger } from "@/lib/logger";
+import { cancelFocusDone, scheduleFocusDone } from "@/lib/reminders";
+import {
+  type FocusTimer, extendTimer, focusMinutes, idleTimer, pauseTimer,
+  remainingSec, resumeTimer, startTimer, tickTimer,
+} from "@/lib/focus-timer";
 
 const DURATIONS = [
   { label: "5 min",  seconds: 300 },
@@ -23,14 +30,14 @@ const DURATIONS = [
 const LADDER_DURATIONS = [30, 60, 120, 180, 300];
 
 async function accumulateFocusMinutes(minutes: number) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateStr();
   const saved = await storage.get<{ date: string; minutes: number }>(STORAGE_KEYS.FOCUS_MINUTES_TODAY);
   const current = saved?.date === today ? saved.minutes : 0;
   await storage.set(STORAGE_KEYS.FOCUS_MINUTES_TODAY, { date: today, minutes: current + minutes });
 }
 
 async function advanceLadderIfMatch(completedSeconds: number) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateStr();
   const saved = await storage.get<{ date: string; count: number }>(STORAGE_KEYS.LADDER_PROGRESS);
   const count = saved?.date === today ? saved.count : 0;
   if (count >= LADDER_DURATIONS.length) return; // already complete
@@ -39,84 +46,75 @@ async function advanceLadderIfMatch(completedSeconds: number) {
   }
 }
 
-type SessionState = "idle" | "active" | "paused" | "done";
-
 const RING_R = 120;
 const RING_SIZE = 280;
 const CIRCUMFERENCE = 2 * Math.PI * RING_R;
 
 export default function FocusScreen() {
   const { session } = useAuth();
-  const [selectedDuration, setSelectedDuration] = useState(1500);
-  const [sessionTitle, setSessionTitle] = useState<string | null>(null);
-  const [state, setState] = useState<SessionState>("idle");
-  const [remaining, setRemaining] = useState(1500);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const startedAtRef = useRef<number>(0);
-  const savedRef = useRef(false);
+  const [timer, setTimer] = useState<FocusTimer>(() => idleTimer(1500));
+  const [now, setNow] = useState(() => Date.now());
+  const { status: state, durationSec: selectedDuration, title: sessionTitle } = timer;
+  const remaining = remainingSec(timer, now);
+
+  // Every change goes through here, so the saved copy and the alert always match
+  const update = useCallback((next: FocusTimer) => {
+    setTimer(next);
+    setNow(Date.now());
+    if (next.status === "active" || next.status === "paused") storage.set(STORAGE_KEYS.FOCUS_TIMER, next);
+    else storage.remove(STORAGE_KEYS.FOCUS_TIMER);
+    if (next.status === "active" && next.endsAt) scheduleFocusDone(next.endsAt);
+    else if (next.status !== "done") cancelFocusDone(); // when done, the alert is already firing
+  }, []);
+
+  const complete = useCallback((done: FocusTimer) => {
+    update(done);
+    Vibration.vibrate([0, 500, 200, 500]);
+    const minutes = focusMinutes(done);
+    accumulateFocusMinutes(minutes);
+    advanceLadderIfMatch(done.durationSec);
+    if (session?.access_token) {
+      apiFetch("/focus/sessions", session.access_token, {
+        method: "POST",
+        body: JSON.stringify({ duration_minutes: minutes }),
+      }).catch((err) => logger.warn("focus", "session not saved to server", err));
+    }
+  }, [session, update]);
+
+  // Pick a running session back up after the app was closed
+  useEffect(() => {
+    storage.get<FocusTimer>(STORAGE_KEYS.FOCUS_TIMER).then((saved) => {
+      if (saved) setTimer((t) => (t.status === "idle" ? saved : t));
+    });
+  }, []);
 
   useEffect(() => {
-    if (state === "active") {
-      intervalRef.current = setInterval(() => {
-        setRemaining((r) => {
-          if (r <= 1) {
-            clearInterval(intervalRef.current!);
-            setState("done");
-            Vibration.vibrate([0, 500, 200, 500]);
-            if (session?.access_token && !savedRef.current) {
-              savedRef.current = true;
-              const actualMins = Math.max(1, Math.round((Date.now() - startedAtRef.current) / 60000));
-              accumulateFocusMinutes(actualMins).catch(() => {});
-              apiFetch("/focus/sessions", session.access_token, {
-                method: "POST",
-                body: JSON.stringify({ duration_minutes: actualMins }),
-              }).catch(() => {});
-              advanceLadderIfMatch(selectedDuration).catch(() => {});
-            }
-            return 0;
-          }
-          return r - 1;
-        });
-      }, 1000);
-    } else {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    }
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-  }, [state]);
+    if (state !== "active") return;
+    const check = () => {
+      const at = Date.now();
+      const next = tickTimer(timer, at);
+      if (next === timer) setNow(at);
+      else complete(next);
+    };
+    check();
+    const id = setInterval(check, 1000);
+    const sub = AppState.addEventListener("change", (s) => { if (s === "active") check(); });
+    return () => { clearInterval(id); sub.remove(); };
+  }, [timer, state, complete]);
 
   const { isFocused } = useTabFocus(1);
   useEffect(() => {
     if (!isFocused) return;
     consumeFocusAutostart().then((signal) => {
-      if (signal) {
-        savedRef.current = false;
-        startedAtRef.current = Date.now();
-        setSelectedDuration(signal.duration);
-        setRemaining(signal.duration);
-        setSessionTitle(signal.title);
-        setState("active");
-      } else {
-        setSessionTitle(null);
-      }
+      if (signal) update(startTimer(signal.duration, Date.now(), signal.title));
     });
-  }, [isFocused]);
+  }, [isFocused, update]);
 
-  const start = () => {
-    savedRef.current = false;
-    startedAtRef.current = Date.now();
-    setSessionTitle(null); // manual start — no mission title
-    setRemaining(selectedDuration);
-    setState("active");
-  };
-
-  const extendFive = () => {
-    setRemaining((r) => r + 300);
-    setSelectedDuration((d) => d + 300);
-  };
-
-  const pause  = () => setState("paused");
-  const resume = () => setState("active");
-  const reset  = () => { setState("idle"); setSessionTitle(null); setRemaining(selectedDuration); };
+  const start      = () => update(startTimer(selectedDuration, Date.now()));
+  const extendFive = () => update(extendTimer(timer, 300));
+  const pause      = () => update(pauseTimer(timer, Date.now()));
+  const resume     = () => update(resumeTimer(timer, Date.now()));
+  const reset      = () => update(idleTimer(selectedDuration));
 
   const minutes = Math.floor(remaining / 60);
   const seconds = remaining % 60;
@@ -229,7 +227,7 @@ export default function FocusScreen() {
                   return (
                     <TouchableOpacity
                       key={d.seconds}
-                      onPress={() => { setSelectedDuration(d.seconds); setRemaining(d.seconds); }}
+                      onPress={() => setTimer(idleTimer(d.seconds))}
                       style={{
                         borderRadius: 16, paddingHorizontal: 16, paddingVertical: 10,
                         backgroundColor: active ? "#221B6B" : "#F8F6F3",

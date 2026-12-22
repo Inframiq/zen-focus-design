@@ -5,7 +5,6 @@ import { logger } from "./logger";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
     shouldPlaySound: true,
     shouldSetBadge: false,
     shouldShowBanner: true,
@@ -87,9 +86,10 @@ export async function scheduleHalfwayReminder(
         data: { type: "LOCK_REMINDER" },
       },
       trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
         seconds: halfwaySecs,
         repeats: false,
-      } as Notifications.TimeIntervalTriggerInput,
+      },
     });
   } catch (err) {
     logger.warn("notifications", "scheduleHalfwayReminder failed", err);
@@ -98,8 +98,14 @@ export async function scheduleHalfwayReminder(
 
 export async function cancelAllLockNotifications(): Promise<void> {
   try {
-    await Notifications.dismissAllNotificationsAsync();
-    await Notifications.cancelAllScheduledNotificationsAsync();
+    // Only the lock's own: habit nudges and daily reminders must survive.
+    const isLock = (data?: Record<string, unknown>) => String(data?.type ?? "").startsWith("LOCK_");
+    for (const n of await Notifications.getAllScheduledNotificationsAsync()) {
+      if (isLock(n.content.data)) await Notifications.cancelScheduledNotificationAsync(n.identifier);
+    }
+    for (const n of await Notifications.getPresentedNotificationsAsync()) {
+      if (isLock(n.request.content.data)) await Notifications.dismissNotificationAsync(n.request.identifier);
+    }
   } catch (err) {
     logger.warn("notifications", "cancelAllLockNotifications failed", err);
   }

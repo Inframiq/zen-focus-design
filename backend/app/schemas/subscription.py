@@ -22,7 +22,7 @@ class PlanResponse(BaseModel):
 
 
 class SubscriptionResponse(BaseModel):
-    id: uuid.UUID
+    id: uuid.UUID | None
     plan_type: Literal["free", "pro_monthly", "pro_annual"]
     status: str
     is_pro: bool

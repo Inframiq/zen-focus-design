@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { useFocusLock } from "@/hooks/use-focus-lock";
 import { useAppState } from "@/hooks/use-app-state";
 

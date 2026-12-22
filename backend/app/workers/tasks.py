@@ -12,15 +12,18 @@ def _run(coro):
 
 
 @celery_app.task(bind=True, max_retries=3, default_retry_delay=60)
-def recalculate_daily_score(self, user_id: str, discipline_mode: str):
-    """Triggered on session end or habit completion."""
+def recalculate_daily_score(self, user_id: str):
+    """Recalculate one user's score on demand. Requests do this inline themselves."""
     async def _run_task():
         from app.core.database import AsyncSessionLocal
+        from app.models.user import User
         from app.services.progress_service import upsert_daily_score
         import uuid
 
         async with AsyncSessionLocal() as db:
-            await upsert_daily_score(db, uuid.UUID(user_id), discipline_mode)
+            user = await db.get(User, uuid.UUID(user_id))
+            if user:
+                await upsert_daily_score(db, user)
 
     try:
         _run(_run_task())
@@ -39,12 +42,12 @@ def nightly_score_recalculation():
         from sqlalchemy import select
 
         async with AsyncSessionLocal() as db:
-            result = await db.execute(select(User.id, User.discipline_mode))
-            for user_id, discipline_mode in result.all():
+            result = await db.execute(select(User))
+            for user in result.scalars().all():
                 try:
-                    await upsert_daily_score(db, user_id, discipline_mode)
+                    await upsert_daily_score(db, user)
                 except Exception as exc:
-                    logger.error(f"Nightly score failed for {user_id}: {exc}")
+                    logger.error(f"Nightly score failed for {user.id}: {exc}")
 
     _run(_run_task())
 

@@ -1,12 +1,15 @@
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, and_
+from sqlalchemy import delete, or_, select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
 
 from app.models.habit import Habit
 from app.models.habit_log import HabitLog
+from app.schemas.habit import SyncedHabit
 
 
 async def create_habit(db: AsyncSession, user_id: uuid.UUID, name: str, description: str | None, icon: str | None) -> Habit:
@@ -46,58 +49,77 @@ async def delete_habit(db: AsyncSession, user_id: uuid.UUID, habit_id: uuid.UUID
     await db.commit()
 
 
-async def complete_habit(db: AsyncSession, user_id: uuid.UUID, habit_id: uuid.UUID, target_date: date | None = None) -> HabitLog:
-    target_date = target_date or date.today()
+async def complete_habit(db: AsyncSession, user_id: uuid.UUID, habit_id: uuid.UUID, day: date) -> HabitLog:
+    """day is the calendar day in the user's own timezone."""
+    habit = (await db.execute(
+        select(Habit.id).where(Habit.id == habit_id, Habit.user_id == user_id, Habit.is_active == True)
+    )).scalar_one_or_none()
+    if not habit:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Habit not found")
 
-    # Check existing completion for this date
-    result = await db.execute(
-        select(HabitLog).where(
-            HabitLog.habit_id == habit_id,
-            HabitLog.user_id == user_id,
-            func.date(HabitLog.completed_at) == target_date,
-        )
-    )
-    if result.scalar_one_or_none():
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Already completed today")
-
-    log = HabitLog(habit_id=habit_id, user_id=user_id)
+    log = HabitLog(habit_id=habit_id, user_id=user_id, completed_on=day)
     db.add(log)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Already completed today")
     await db.refresh(log)
     return log
 
 
-async def uncomplete_habit(db: AsyncSession, user_id: uuid.UUID, habit_id: uuid.UUID):
-    result = await db.execute(
-        select(HabitLog).where(
-            HabitLog.habit_id == habit_id,
-            HabitLog.user_id == user_id,
-            func.date(HabitLog.completed_at) == date.today(),
+async def uncomplete_habit(db: AsyncSession, user_id: uuid.UUID, habit_id: uuid.UUID, day: date):
+    await db.execute(
+        delete(HabitLog).where(
+            HabitLog.habit_id == habit_id, HabitLog.user_id == user_id, HabitLog.completed_on == day
         )
     )
-    log = result.scalar_one_or_none()
-    if log:
-        await db.delete(log)
-        await db.commit()
+    await db.commit()
 
 
-async def get_habits_today(db: AsyncSession, user_id: uuid.UUID) -> list[dict]:
+async def get_habits_today(db: AsyncSession, user_id: uuid.UUID, today: date) -> list[dict]:
     habits = await get_habits(db, user_id)
-    today = date.today()
-
-    completed_ids = set()
-    if habits:
-        habit_ids = [h.id for h in habits]
-        result = await db.execute(
-            select(HabitLog.habit_id).where(
-                HabitLog.user_id == user_id,
-                HabitLog.habit_id.in_(habit_ids),
-                func.date(HabitLog.completed_at) == today,
-            )
-        )
-        completed_ids = {row[0] for row in result.all()}
-
+    result = await db.execute(
+        select(HabitLog.habit_id).where(HabitLog.user_id == user_id, HabitLog.completed_on == today)
+    )
+    completed_ids = set(result.scalars().all())
     return [
         {**h.__dict__, "completed_today": h.id in completed_ids, "streak": 0}
         for h in habits
     ]
+
+
+async def sync_habits(db: AsyncSession, user_id: uuid.UUID, habits: list[SyncedHabit], today: date):
+    """Upsert the phone's habits, retire any it no longer has, and match today's completions."""
+    by_client_id = {h.client_id: h for h in habits}
+
+    await db.execute(
+        update(Habit)
+        .where(
+            Habit.user_id == user_id,
+            Habit.is_active == True,
+            or_(Habit.client_id.is_(None), Habit.client_id.not_in(by_client_id)),
+        )
+        .values(is_active=False)
+    )
+
+    # Fixed order, so two syncs at once can't deadlock on each other's rows.
+    for client_id, habit in sorted(by_client_id.items()):
+        values = {"name": habit.name, "icon": habit.icon, "is_active": True}
+        habit_id = (await db.execute(
+            insert(Habit)
+            .values(user_id=user_id, client_id=client_id, **values)
+            .on_conflict_do_update(index_elements=["user_id", "client_id"], set_=values)
+            .returning(Habit.id)
+        )).scalar_one()
+        if habit.done:
+            await db.execute(
+                insert(HabitLog)
+                .values(habit_id=habit_id, user_id=user_id, completed_on=today)
+                .on_conflict_do_nothing(index_elements=["habit_id", "completed_on"])
+            )
+        else:
+            await db.execute(
+                delete(HabitLog).where(HabitLog.habit_id == habit_id, HabitLog.completed_on == today)
+            )
+    await db.commit()

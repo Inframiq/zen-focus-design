@@ -1,73 +1,65 @@
-# Welcome to your Lovable project
+# Zen Focus
 
-## Project info
+A native iOS and Android app for building focus: timed sessions, daily habits, app blocking, and an AI coach called the Monk.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+- `mobile/`: the app (React Native, Expo)
+- `backend/`: the API (FastAPI, Postgres on Supabase, Redis)
 
-## How can I edit this code?
+## Set up the database
 
-There are several ways of editing your application.
+In the Supabase SQL Editor, run these in order. Both are safe to run again.
 
-**Use Lovable**
+1. `backend/supabase_schema.sql` creates the tables, or repairs ones made by an older version.
+2. `backend/rls_policies.sql` sets who can read and change what.
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+## Run the backend
 
-Changes made via Lovable will be committed automatically to this repo.
+Needs Python 3.12 and Redis.
 
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+```bash
+cd backend
+pip install -r requirements.txt
+cp .env.example .env            # then fill in your keys
+uvicorn main:app --port 8000 --reload
 ```
 
-**Edit a file directly in GitHub**
+`main.py` is the only server. `docker compose up` starts it together with Redis and the background worker.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Run the app
 
-**Use GitHub Codespaces**
+```bash
+cd mobile
+npm install
+cp .env.example .env            # then fill in your keys
+npx expo run:android
+```
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+App blocking needs this full build; it doesn't work in Expo Go. On a real phone, `localhost` means the phone itself, so set `EXPO_PUBLIC_API_URL` to your computer's network address or run `adb reverse tcp:8000 tcp:8000`.
 
-## What technologies are used for this project?
+## Check your changes
 
-This project is built with:
+```bash
+cd mobile && npm run typecheck && npm run lint && npm test
+cd backend && pip install -r requirements-dev.txt && pytest
+```
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+The backend tests start their own temporary Postgres and never touch your Supabase project.
 
-## How can I deploy this project?
+## Release build (Android)
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+Create an upload key, then add these to `~/.gradle/gradle.properties`. Never commit them.
 
-## Can I connect a custom domain to my Lovable project?
+```
+ZENFOCUS_UPLOAD_STORE_FILE=/path/to/upload.jks
+ZENFOCUS_UPLOAD_STORE_PASSWORD=...
+ZENFOCUS_UPLOAD_KEY_ALIAS=...
+ZENFOCUS_UPLOAD_KEY_PASSWORD=...
+```
 
-Yes, you can!
+Without them, a release build comes out unsigned.
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+## Not available yet
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+- **App blocking on iPhone.** It needs Apple's Family Controls approval, an app picker and extension targets set up in Xcode.
+- **Paying for Pro.** No payment provider is connected.
+- **Server push notifications.** Reminders are scheduled on the phone instead.

@@ -1,5 +1,7 @@
+import logging
 import uuid
-from fastapi import APIRouter, Depends, Request
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from redis.asyncio import Redis
@@ -10,10 +12,33 @@ from app.core.limiter import limiter
 from app.core.features import check_ai_message_limit, increment_ai_message_count
 from app.api.deps import get_current_user
 from app.models.user import User
-from app.schemas.ai import ChatRequest, ConversationResponse, ConversationListItem
+from app.schemas.ai import ChatRequest, CoachRequest, CoachResponse, ConversationResponse, ConversationListItem
+from app.agents.coaching_agent import CoachingAgent
 from app.services import ai_service
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
+
+
+@router.post("/coach", response_model=CoachResponse)
+@limiter.limit("10/minute")
+async def coach(
+    request: Request,
+    body: CoachRequest,
+    current_user: User = Depends(get_current_user),
+    redis: Redis = Depends(get_redis),
+    usage: dict = Depends(check_ai_message_limit),
+):
+    """One coach reply. The phone keeps the chat history; nothing is stored here."""
+    try:
+        reply = await CoachingAgent().chat([t.model_dump() for t in body.history], body.message)
+    except Exception:
+        logger.exception("Coach reply failed")
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The coach is unavailable right now.")
+
+    # Counted only after a reply, so failures don't use up a free message.
+    used = None if usage["is_pro"] else await increment_ai_message_count(str(current_user.id), redis)
+    return {"message": reply, "ai_messages_used_today": used, "ai_messages_limit": usage["limit"]}
 
 
 @router.post("/chat")
@@ -41,7 +66,6 @@ async def chat(
         return StreamingResponse(event_generator(), media_type="text/event-stream")
 
     # Non-streaming fallback
-    from app.agents.coaching_agent import CoachingAgent
     from app.services.ai_service import get_or_create_conversation, get_behavior_context, _persist_messages
     from sqlalchemy import select
     from app.models.ai_conversation import AIMessage
@@ -86,24 +110,19 @@ async def get_conversation(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    from fastapi import HTTPException, status
     from sqlalchemy import select
-    from app.models.ai_conversation import AIConversation, AIMessage
+    from sqlalchemy.orm import selectinload
+    from app.models.ai_conversation import AIConversation
 
     result = await db.execute(
-        select(AIConversation).where(
-            AIConversation.id == conversation_id,
-            AIConversation.user_id == current_user.id,
-        )
+        select(AIConversation)
+        .where(AIConversation.id == conversation_id, AIConversation.user_id == current_user.id)
+        .options(selectinload(AIConversation.messages))
     )
     conv = result.scalar_one_or_none()
     if not conv:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
 
-    msg_result = await db.execute(
-        select(AIMessage).where(AIMessage.conversation_id == conv.id).order_by(AIMessage.created_at)
-    )
-    conv.messages = msg_result.scalars().all()
     return conv
 
 

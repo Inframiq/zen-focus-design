@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { View, Text, TouchableOpacity, Animated } from "react-native";
+import { View, Text, TouchableOpacity } from "react-native";
 import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { openTab } from "@/lib/tab-focus";
 import { triggerFocusAutostart } from "@/lib/focus-signal";
 
 const FOCUS_OPTIONS = [
@@ -17,7 +18,7 @@ export default function QuickFocusFAB() {
   const startSession = async (minutes: number) => {
     setOpen(false);
     await triggerFocusAutostart({ duration: minutes * 60, title: `${minutes} min focus` });
-    router.navigate("/(tabs)/focus" as any);
+    openTab("focus");
   };
 
   return (

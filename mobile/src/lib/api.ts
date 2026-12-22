@@ -5,7 +5,7 @@ const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "";
 export async function apiFetch(
   path: string,
   token: string,
-  options: RequestInit = {}
+  { timeoutMs = 8000, ...options }: RequestInit & { timeoutMs?: number } = {}
 ): Promise<Response> {
   if (!API_URL) {
     logger.error(
@@ -16,7 +16,7 @@ export async function apiFetch(
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000); // 8 s timeout
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(`${API_URL}${path}`, {
       ...options,
@@ -31,5 +31,8 @@ export async function apiFetch(
     clearTimeout(timer);
   }
 }
+
+/** AI replies regularly take longer than the usual limit. */
+export const AI_TIMEOUT_MS = 45_000;
 
 export { API_URL };

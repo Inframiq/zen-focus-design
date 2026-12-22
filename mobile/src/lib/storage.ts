@@ -29,6 +29,7 @@ export const storage = {
   },
 };
 
+// Every key must start with "zen_": clearLocalData() finds them by that prefix.
 export const STORAGE_KEYS = {
   DISCIPLINE: "zen_discipline",
   ONBOARDING_DONE: "zen_onboarding_done",
@@ -38,4 +39,10 @@ export const STORAGE_KEYS = {
   COACH_HISTORY: "zen_coach_history",
   LADDER_PROGRESS: "zen_ladder_progress",
   FOCUS_MINUTES_TODAY: "zen_focus_minutes_today",
+  FOCUS_TIMER: "zen_focus_timer",
+  HAD_ACTIVE_LOCK: "zen_had_active_lock",
+  REMINDER_PREFS: "zen_reminder_prefs",
+  REFLECTIONS: "zen_reflections",
+  SCREEN_GUARD: "zen_screen_guard",
+  DATA_OWNER: "zen_data_owner",
 };

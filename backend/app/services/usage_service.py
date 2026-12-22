@@ -1,15 +1,15 @@
 import uuid
-from datetime import date, datetime, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
+from sqlalchemy import select
 from redis.asyncio import Redis
 
 from app.models.screen_time import ScreenTimeReport, AppUsageEntry
 from app.models.ai_conversation import AIConversation, AIMessage
-from app.models.focus_session import FocusSession
-from app.schemas.usage import UsageReportRequest, UsageReportResponse, InterventionDecision
+from app.schemas.usage import UsageReportRequest, UsageReportResponse, InterventionDecision, LockSuggestion
 from app.agents.intervention_agent import InterventionAgent
+from app.services.progress_service import get_focus_totals
+from app.utils.timezone import local_day_bounds, today_in_tz
 
 INTERVENTION_COOLDOWN_SECONDS = 1200  # 20 minutes
 
@@ -20,6 +20,7 @@ async def process_usage_report(
     user_id: uuid.UUID,
     payload: UsageReportRequest,
     discipline_mode: str,
+    timezone_name: str,
 ) -> UsageReportResponse:
     no_intervention = InterventionDecision(
         should_intervene=False, urgency="none",
@@ -59,16 +60,8 @@ async def process_usage_report(
     rolling_social = sum(r.total_social_minutes for r in rolling)
 
     # 4. Today's focus minutes
-    today = date.today()
-    focus_result = await db.execute(
-        select(func.coalesce(func.sum(FocusSession.actual_duration), 0))
-        .where(
-            FocusSession.user_id == user_id,
-            FocusSession.status == "completed",
-            func.date(FocusSession.started_at) == today,
-        )
-    )
-    focus_minutes_today = int(focus_result.scalar_one())
+    start, end = local_day_bounds(timezone_name, today_in_tz(timezone_name))
+    focus_minutes_today, _, _ = await get_focus_totals(db, user_id, start, end)
 
     # 5. Build agent context
     context = {
@@ -111,5 +104,6 @@ async def process_usage_report(
         notification_body=decision_raw.get("notification_body", ""),
         coach_preload_message=decision_raw.get("coach_preload_message", ""),
         conversation_id=conv.id,
+        lock_suggestion=decision_raw.get("lock_suggestion") or LockSuggestion(ask=False),
     )
     return UsageReportResponse(report_id=report.id, intervention=decision)

@@ -9,7 +9,11 @@ import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
+import { useSubscription } from "@/hooks/use-subscription";
 import { apiFetch } from "@/lib/api";
+import { clearLocalData } from "@/lib/local-data";
+import { logger } from "@/lib/logger";
+import { deactivateNativeLock } from "@/lib/native-lock";
 
 const C = {
   bg: "#F8F6F3", card: "#F5F0E8", muted: "#EAE3DA",
@@ -102,8 +106,9 @@ function SectionCard({ children }: { children: React.ReactNode }) {
 
 export default function AccountScreen() {
   const router = useRouter();
-  const { session, user } = useAuth();
-  const isPro = false;
+  const { session, user, signOut } = useAuth();
+  const { subscription } = useSubscription();
+  const isPro = subscription?.is_pro ?? false;
 
   const sessionDefaults = (): PersonalInfo => ({
     displayName:
@@ -118,7 +123,6 @@ export default function AccountScreen() {
 
   const [info, setInfo] = useState<PersonalInfo>(sessionDefaults);
   const [draft, setDraft] = useState<PersonalInfo>(sessionDefaults);
-  const [loading, setLoading] = useState(false);
   const [editingPersonal, setEditingPersonal] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -129,15 +133,17 @@ export default function AccountScreen() {
   const [passwordSaved, setPasswordSaved] = useState(false);
   const [pwError, setPwError] = useState("");
   const [savingPw, setSavingPw] = useState(false);
+  const [personalError, setPersonalError] = useState("");
 
   // Delete state
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   // Load data from API
   useEffect(() => {
     const token = session?.access_token;
-    if (!token) { setLoading(false); return; }
+    if (!token) return;
     const base = sessionDefaults();
     apiFetch("/users/me", token)
       .then((r) => r.ok ? r.json() : null)
@@ -157,34 +163,43 @@ export default function AccountScreen() {
           setDraft(loaded);
         }
       })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [session]);
+      .catch((err) => logger.warn("account", "could not load profile", err));
+    // Only when the account changes: a token refresh mustn't overwrite what's being typed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   const savePersonal = async () => {
     const token = session?.access_token;
     if (!token) return;
+    const toInt = (v: string) => (/^\d+$/.test(v.trim()) ? parseInt(v, 10) : null);
+    if (!draft.displayName.trim()) return setPersonalError("Your name can't be empty.");
+    if ([draft.age, draft.daily_focus_goal].some((v) => v && toInt(v) === null)) {
+      return setPersonalError("Age and focus goal must be whole numbers.");
+    }
     setSaving(true);
+    setPersonalError("");
     try {
-      await apiFetch("/users/me", token, {
+      const res = await apiFetch("/users/me", token, {
         method: "PUT",
         body: JSON.stringify({
-          display_name: draft.displayName,
+          display_name: draft.displayName.trim(),
           gender: draft.gender || null,
-          age: draft.age ? parseInt(draft.age) : null,
+          age: toInt(draft.age),
           occupation: draft.occupation || null,
           work_start_time: draft.work_start_time || null,
           work_end_time: draft.work_end_time || null,
-          daily_focus_goal: draft.daily_focus_goal ? parseInt(draft.daily_focus_goal) : null,
+          daily_focus_goal: toInt(draft.daily_focus_goal),
         }),
       });
-      if (draft.displayName) {
-        await supabase.auth.updateUser({ data: { display_name: draft.displayName } });
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      await supabase.auth.updateUser({ data: { display_name: draft.displayName.trim() } });
       setInfo(draft);
-    } catch (_) {}
+      setEditingPersonal(false);
+    } catch (err) {
+      logger.warn("account", "profile not saved", err);
+      setPersonalError("Your changes couldn't be saved. Please try again.");
+    }
     setSaving(false);
-    setEditingPersonal(false);
   };
 
   const savePassword = async () => {
@@ -223,21 +238,23 @@ export default function AccountScreen() {
   const handleDeleteAccount = async () => {
     if (!session?.access_token) return;
     setDeleting(true);
+    setDeleteError("");
     try {
-      const res = await apiFetch("/users/me", session.access_token, { method: "DELETE" });
-      if (res.ok || res.status === 204) {
-        await supabase.auth.signOut();
-      } else {
-        const body = await res.json().catch(() => ({}));
-        setPwError(body.detail || "Failed to delete account.");
+      const res = await apiFetch("/users/me", session.access_token, { method: "DELETE", timeoutMs: 20_000 });
+      if (!res.ok) {
+        setDeleteError("Your account couldn't be deleted. Please try again.");
         setDeleting(false);
-        setShowDeleteModal(false);
+        return;
       }
     } catch {
-      setPwError("Network error. Please try again.");
+      setDeleteError("Network error. Please try again.");
       setDeleting(false);
-      setShowDeleteModal(false);
+      return;
     }
+    // The account is gone: leave nothing of it on this phone
+    await deactivateNativeLock().catch((err) => logger.warn("account", "could not clear lock", err));
+    await signOut();
+    await clearLocalData();
   };
 
   return (
@@ -309,7 +326,7 @@ export default function AccountScreen() {
             {editingPersonal && (
               <View style={{ flexDirection: "row", gap: 10, marginBottom: 16 }}>
                 <TouchableOpacity
-                  onPress={() => { setDraft(info); setEditingPersonal(false); }}
+                  onPress={() => { setDraft(info); setPersonalError(""); setEditingPersonal(false); }}
                   style={{
                     flex: 1, paddingVertical: 10, borderRadius: 14, alignItems: "center",
                     borderWidth: 1, borderColor: C.border, backgroundColor: C.muted + "60",
@@ -335,6 +352,10 @@ export default function AccountScreen() {
                 </TouchableOpacity>
               </View>
             )}
+
+            {personalError ? (
+              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "#EF4444", marginBottom: 12 }}>{personalError}</Text>
+            ) : null}
 
             <View style={{ gap: 16 }}>
               {/* Display Name */}
@@ -577,7 +598,7 @@ export default function AccountScreen() {
               <View>
                 <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg }}>Current Plan</Text>
                 <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 14, color: C.fg, marginTop: 2 }}>
-                  {isPro ? "Pro Monthly" : "Free"}
+                  {!isPro ? "Free" : subscription?.plan_type === "pro_annual" ? "Pro Annual" : "Pro Monthly"}
                 </Text>
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -609,17 +630,16 @@ export default function AccountScreen() {
                 <View>
                   <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 14, color: C.fg }}>Payment Method</Text>
                   <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg }}>
-                    {isPro ? "•••• •••• •••• 4242" : "No payment on file"}
+                    No payment on file
                   </Text>
                 </View>
               </View>
-              {isPro && <Feather name="chevron-right" size={15} color={C.mutedFg} />}
             </View>
 
             {!isPro && (
               <View style={{ paddingTop: 12, borderTopWidth: 1, borderTopColor: C.border }}>
                 <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, textAlign: "center" }}>
-                  Upgrade to Pro to see billing history and manage payments.
+                  Pro subscriptions aren't available yet.
                 </Text>
               </View>
             )}
@@ -660,6 +680,9 @@ export default function AccountScreen() {
                   Are you sure? This will permanently erase your profile, focus history, habits, and all settings. This cannot be undone.
                 </Text>
               </View>
+              {deleteError ? (
+              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "#EF4444", marginBottom: 12 }}>{deleteError}</Text>
+            ) : null}
               <View style={{ flexDirection: "row", gap: 10 }}>
                 <TouchableOpacity
                   onPress={() => setShowDeleteModal(false)}

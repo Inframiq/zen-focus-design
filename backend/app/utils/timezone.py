@@ -1,16 +1,24 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
+
 import pytz
 
 
-def now_in_tz(tz_str: str) -> datetime:
-    tz = pytz.timezone(tz_str)
-    return datetime.now(tz)
+def is_valid_timezone(tz_str: str) -> bool:
+    return tz_str in pytz.all_timezones_set
 
 
-def today_in_tz(tz_str: str):
-    return now_in_tz(tz_str).date()
+def _tz(tz_str: str | None):
+    """Falls back to UTC so one bad stored value can't break every request."""
+    return pytz.timezone(tz_str) if tz_str and is_valid_timezone(tz_str) else pytz.utc
 
 
-def utc_to_local(dt: datetime, tz_str: str) -> datetime:
-    tz = pytz.timezone(tz_str)
-    return dt.astimezone(tz)
+def today_in_tz(tz_str: str | None) -> date:
+    return datetime.now(_tz(tz_str)).date()
+
+
+def local_day_bounds(tz_str: str | None, day: date) -> tuple[datetime, datetime]:
+    """UTC start (inclusive) and end (exclusive) of a calendar day in tz_str."""
+    tz = _tz(tz_str)
+    start = tz.localize(datetime.combine(day, time.min))
+    end = tz.localize(datetime.combine(day + timedelta(days=1), time.min))
+    return start.astimezone(timezone.utc), end.astimezone(timezone.utc)

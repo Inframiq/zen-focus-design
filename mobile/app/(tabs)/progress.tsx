@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
-import { useTabFocus } from "@/lib/tab-focus";
+import { openTab, useTabFocus } from "@/lib/tab-focus";
 import { Feather } from "@expo/vector-icons";
 import Svg, { Path, Defs, LinearGradient as SvgGradient, Stop, Line, Text as SvgText } from "react-native-svg";
-import { useAuth } from "@/lib/auth-context";
-import { apiFetch } from "@/lib/api";
+import { lastNDays, localDateStr } from "@/lib/dates";
 import { loadHabitHistory, loadHabits } from "@/lib/habits-storage";
 import { useHomeStats } from "@/hooks/use-home-stats";
 
@@ -15,7 +13,6 @@ interface ProgressData {
   weekly: { label: string; score: number; focus_minutes: number }[];
   focus_minutes_this_week: number;
   streak: number;
-  current_level: number;
 }
 
 function formatFocusMinutes(mins: number) {
@@ -23,16 +20,6 @@ function formatFocusMinutes(mins: number) {
   const h = Math.floor(mins / 60);
   const m = mins % 60;
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
-}
-
-function last7Days() {
-  const days: string[] = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    days.push(d.toISOString().split("T")[0]);
-  }
-  return days;
 }
 
 const DAY_ABBR = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -109,14 +96,16 @@ function AreaChart({ data, width = 300, height = 150 }: { data: { label: string;
 }
 
 export default function ProgressScreen() {
-  const { session } = useAuth();
-  const router = useRouter();
   const [mode, setMode] = useState<"daily" | "weekly">("daily");
-  const [data, setData] = useState<ProgressData | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [charts, setCharts] = useState<Pick<ProgressData, "daily" | "weekly"> | null>(null);
   const [habitHistory, setHabitHistory] = useState<Record<string, Record<string, boolean>>>({});
   const [habitMeta, setHabitMeta] = useState<{ id: string; name: string; emoji: string }[]>([]);
   const { stats: homeStats, refetch } = useHomeStats();
+  const data: ProgressData | null = charts && {
+    ...charts,
+    streak: homeStats.streak,
+    focus_minutes_this_week: homeStats.weeklyFocusMinutes,
+  };
 
   const { isFocused } = useTabFocus(3);
   useEffect(() => {
@@ -127,7 +116,7 @@ export default function ProgressScreen() {
       setHabitHistory(history);
       setHabitMeta(habitsState.habits.map((h) => ({ id: h.id, name: h.name, emoji: h.emoji })));
 
-      const days = last7Days();
+      const days = lastNDays(7);
 
       const daily = days.map((d) => {
         const completions = Object.values(history[d] ?? {});
@@ -142,7 +131,7 @@ export default function ProgressScreen() {
         const weekDays = Array.from({ length: 7 }, (__, j) => {
           const d = new Date();
           d.setDate(d.getDate() - (3 - i) * 7 - (6 - j));
-          return d.toISOString().split("T")[0];
+          return localDateStr(d);
         });
         const scores = weekDays.map((d) => {
           const c = Object.values(history[d] ?? {});
@@ -152,26 +141,9 @@ export default function ProgressScreen() {
         return { label: `W${i + 1}`, score: avg, focus_minutes: 0 };
       });
 
-      setData((prev) => ({
-        daily,
-        weekly,
-        focus_minutes_this_week: prev?.focus_minutes_this_week ?? 0,
-        streak: prev?.streak ?? 0,
-        current_level: prev?.current_level ?? 1,
-      }));
+      setCharts({ daily, weekly });
     });
-  }, [isFocused]);
-
-  // Sync streak + focus minutes from homeStats (which calls /progress/summary)
-  useEffect(() => {
-    if (homeStats.streak > 0 || homeStats.weeklyFocusMinutes > 0) {
-      setData((prev) => prev ? {
-        ...prev,
-        streak: homeStats.streak,
-        focus_minutes_this_week: homeStats.weeklyFocusMinutes,
-      } : prev);
-    }
-  }, [homeStats.streak, homeStats.weeklyFocusMinutes]);
+  }, [isFocused, refetch]);
 
   const { width: screenWidth } = useWindowDimensions();
   const cardWidth = screenWidth - 40; // 20px margin each side
@@ -179,7 +151,7 @@ export default function ProgressScreen() {
 
   const rawPoints = mode === "daily" ? (data?.daily ?? []) : (data?.weekly ?? []);
 
-  const days = last7Days();
+  const days = lastNDays(7);
   const habitIds = Array.from(new Set(days.flatMap((d) => Object.keys(habitHistory[d] ?? {}))));
   const { ladderTasks, tasksDoneToday, streak: homeStreak, ladderCompleteToday } = homeStats;
 
@@ -203,7 +175,7 @@ export default function ProgressScreen() {
           </Text>
         </View>
 
-        {/* Attention Score Chart */}
+        {/* Habit Completion Chart */}
         <View style={{
           marginHorizontal: 20, marginTop: 20, marginBottom: 16,
           backgroundColor: "#F5F0E8", borderRadius: 20, padding: 20,
@@ -214,7 +186,7 @@ export default function ProgressScreen() {
           <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 4 }}>
             <View>
               <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "#9D9BAE", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 2 }}>
-                Attention Score
+                Habit Completion
               </Text>
               <View style={{ flexDirection: "row", alignItems: "baseline", gap: 2 }}>
                 <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 36, color: "#171534", lineHeight: 40 }}>
@@ -248,7 +220,7 @@ export default function ProgressScreen() {
           </View>
 
           {/* Chart */}
-          {loading ? (
+          {!charts ? (
             <View style={{ height: 150, alignItems: "center", justifyContent: "center" }}>
               <ActivityIndicator color="#5B5BD6" />
             </View>
@@ -397,7 +369,7 @@ export default function ProgressScreen() {
             <View style={{ alignItems: "center", paddingVertical: 20 }}>
               <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: "#6D6B80", marginBottom: 12 }}>No habits set up yet.</Text>
               <TouchableOpacity
-                onPress={() => router.push("/(tabs)/habits" as any)}
+                onPress={() => openTab("habits")}
                 style={{ backgroundColor: "rgba(59,59,143,0.08)", borderRadius: 12, paddingHorizontal: 16, paddingVertical: 8 }}
               >
                 <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 12, color: "#221B6B" }}>+ Add habits</Text>
@@ -434,7 +406,7 @@ export default function ProgressScreen() {
                   </View>
                 );
               })}
-              <TouchableOpacity onPress={() => router.push("/(tabs)/habits" as any)} style={{ alignItems: "center", paddingTop: 4 }}>
+              <TouchableOpacity onPress={() => openTab("habits")} style={{ alignItems: "center", paddingTop: 4 }}>
                 <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "#6D6B80" }}>Manage habits →</Text>
               </TouchableOpacity>
             </>

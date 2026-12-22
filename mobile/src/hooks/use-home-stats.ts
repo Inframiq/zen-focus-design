@@ -1,6 +1,8 @@
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { apiFetch } from "@/lib/api";
+import { localDateStr } from "@/lib/dates";
+import { getDistractionCount } from "@/lib/native-lock";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 
 export interface LadderTask {
@@ -53,10 +55,10 @@ export function useHomeStats() {
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const refetch = () => setRefreshKey((k) => k + 1);
+  const refetch = useCallback(() => setRefreshKey((k) => k + 1), []);
 
   useEffect(() => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDateStr();
 
     // Read ladder progress from local storage (resets automatically on a new day)
     storage.get<{ date: string; count: number }>(STORAGE_KEYS.LADDER_PROGRESS).then((saved) => {
@@ -68,15 +70,20 @@ export function useHomeStats() {
       }));
     });
 
-    if (!session?.access_token) { setLoading(false); return; }
-    apiFetch("/progress/summary", session.access_token)
+    const token = session?.access_token;
+    if (!token) { setLoading(false); return; }
+    // Report app opens first, so the score that comes back includes them
+    getDistractionCount()
+      .then((count) => apiFetch("/progress/distractions", token, { method: "PUT", body: JSON.stringify({ count }) }))
+      .catch(() => {})
+      .then(() => apiFetch("/progress/summary", token))
       .then((r) => r.ok ? r.json() : null)
       .then((data) => {
         if (data) {
           setStats((prev) => ({
             ...prev,
             attentionScore:       data.today_score             ?? 0,
-            scoreDelta:           data.weekly_average           ?? 0,
+            scoreDelta:           data.score_delta              ?? 0,
             streak:               data.current_streak           ?? 0,
             weeklyFocusMinutes:   data.weekly_focus_minutes     ?? 0,
             focusSessionsToday:   data.focus_sessions_today     ?? 0,
