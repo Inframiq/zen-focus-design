@@ -10,3 +10,10 @@ expo-env.d.ts
 
 # Android debug keystore (auto-regenerated)
 android/app/debug.keystore
+
+# Kotlin compiler session files
+android/.kotlin/
+
+# Upload keys
+*.jks
+*.keystore

@@ -1,6 +1,6 @@
 import { createClient, processLock } from "@supabase/supabase-js";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
+import { authStorage } from "./auth-storage";
 
 // Env vars are validated at startup by validateEnv() in _layout.tsx.
 // Empty strings here prevent a crash at module load time if they're missing;
@@ -8,9 +8,14 @@ import { Platform } from "react-native";
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? "";
 
+// Same as Supabase's own default. Set explicitly because session.ts reads it.
+const projectRef = supabaseUrl.replace(/^https?:\/\//, "").split(/[.:/]/)[0];
+export const AUTH_STORAGE_KEY = `sb-${projectRef}-auth-token`;
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
-    storage: AsyncStorage,
+    storage: authStorage,
+    storageKey: AUTH_STORAGE_KEY,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
@@ -23,3 +28,15 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     ...(Platform.OS === "web" ? { lock: processLock } : {}),
   },
 });
+
+/** A separate client that keeps its sign-in in memory only. For password resets. */
+export const createRecoveryClient = () =>
+  createClient(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      storageKey: `${AUTH_STORAGE_KEY}-recovery`,
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      ...(Platform.OS === "web" ? { lock: processLock } : {}),
+    },
+  });

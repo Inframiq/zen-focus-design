@@ -1,7 +1,7 @@
 import React, { useState, useRef } from "react";
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
-  Animated, Dimensions, Platform,
+  Animated, Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -15,8 +15,6 @@ const C = {
   mutedFg: "#6D6B80", fg: "#171534", primary: "#221B6B",
   accent: "#C59B35", border: "#E3DAD0",
 };
-
-const { width: SCREEN_W } = Dimensions.get("window");
 
 const GENDERS = [
   { id: "male", label: "Male" },
@@ -47,6 +45,7 @@ export default function OnboardingScreen() {
   const [step, setStep] = useState(0);
   const slideAnim = useRef(new Animated.Value(0)).current;
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   const [age, setAge] = useState("");
   const [gender, setGender] = useState("");
@@ -69,23 +68,28 @@ export default function OnboardingScreen() {
   };
 
   const finish = async (skip = false) => {
-    await storage.set(STORAGE_KEYS.ONBOARDING_DONE, true);
-    if (!skip && session?.access_token) {
-      setSaving(true);
-      await apiFetch("/users/me", session.access_token, {
-        method: "PUT",
-        body: JSON.stringify({
-          age: age ? parseInt(age) : null,
-          gender: gender || null,
-          occupation: occupation || null,
-          work_start_time: workStart,
-          work_end_time: workEnd,
-          daily_focus_goal: focusGoal,
-          onboarding_complete: true,
-        }),
-      }).catch(() => {});
-      setSaving(false);
+    const token = session?.access_token;
+    if (!token || saving) return;
+    const answers = {
+      age: age ? parseInt(age, 10) : null,
+      gender: gender || null,
+      occupation: occupation || null,
+      work_start_time: workStart,
+      work_end_time: workEnd,
+      daily_focus_goal: focusGoal,
+    };
+    setSaving(true);
+    setError("");
+    const saved = await apiFetch("/users/me", token, {
+      method: "PUT",
+      body: JSON.stringify({ ...(skip ? {} : answers), onboarding_complete: true }),
+    }).then((r) => r.ok, () => false);
+    setSaving(false);
+    if (!saved && !skip) {
+      setError("Your answers couldn't be saved. Check your connection and try again, or skip for now.");
+      return;
     }
+    await storage.set(STORAGE_KEYS.ONBOARDING_DONE, true);
     router.replace("/(tabs)");
   };
 
@@ -105,7 +109,7 @@ export default function OnboardingScreen() {
         placeholder="Your age"
         placeholderTextColor={C.mutedFg}
         value={age}
-        onChangeText={setAge}
+        onChangeText={(v) => setAge(v.replace(/\D/g, ""))}
         keyboardType="number-pad"
         maxLength={3}
       />
@@ -135,7 +139,7 @@ export default function OnboardingScreen() {
     // Step 1 — Occupation
     <Animated.View key="1" style={{ transform: [{ translateX: slideAnim }] }}>
       <Text style={headingStyle}>What do you do?</Text>
-      <Text style={subStyle}>Your AI coach tailors its guidance to your work context.</Text>
+      <Text style={subStyle}>A little about how you spend your days.</Text>
       <Text style={labelStyle}>Occupation</Text>
       <TextInput
         style={inputStyle}
@@ -149,11 +153,11 @@ export default function OnboardingScreen() {
     // Step 2 — Work hours
     <Animated.View key="2" style={{ transform: [{ translateX: slideAnim }] }}>
       <Text style={headingStyle}>Your work hours</Text>
-      <Text style={subStyle}>We'll schedule focus nudges during your productive hours.</Text>
+      <Text style={subStyle}>When does your working day usually start and end?</Text>
 
       <Text style={labelStyle}>Work Start</Text>
       <TouchableOpacity
-        onPress={() => setShowStartPicker(true)}
+        onPress={() => setShowStartPicker((v) => !v)}
         style={{ ...inputStyle, marginBottom: 24 }}
       >
         <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.fg }}>{workStart}</Text>
@@ -163,13 +167,13 @@ export default function OnboardingScreen() {
           value={fromHHMM(workStart)}
           mode="time"
           display={Platform.OS === "ios" ? "spinner" : "default"}
-          onChange={(_, d) => { setShowStartPicker(false); if (d) setWorkStart(toHHMM(d)); }}
+          onChange={(_, d) => { if (Platform.OS !== "ios") setShowStartPicker(false); if (d) setWorkStart(toHHMM(d)); }}
         />
       )}
 
       <Text style={labelStyle}>Work End</Text>
       <TouchableOpacity
-        onPress={() => setShowEndPicker(true)}
+        onPress={() => setShowEndPicker((v) => !v)}
         style={inputStyle}
       >
         <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.fg }}>{workEnd}</Text>
@@ -179,7 +183,7 @@ export default function OnboardingScreen() {
           value={fromHHMM(workEnd)}
           mode="time"
           display={Platform.OS === "ios" ? "spinner" : "default"}
-          onChange={(_, d) => { setShowEndPicker(false); if (d) setWorkEnd(toHHMM(d)); }}
+          onChange={(_, d) => { if (Platform.OS !== "ios") setShowEndPicker(false); if (d) setWorkEnd(toHHMM(d)); }}
         />
       )}
     </Animated.View>,
@@ -234,6 +238,9 @@ export default function OnboardingScreen() {
 
         {/* Navigation */}
         <View style={{ gap: 12, marginTop: 40 }}>
+          {error ? (
+            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: "#EF4444" }}>{error}</Text>
+          ) : null}
           <TouchableOpacity
             onPress={() => { if (step < TOTAL_STEPS - 1) animateTo(step + 1); else finish(false); }}
             disabled={saving}
@@ -255,7 +262,7 @@ export default function OnboardingScreen() {
                 <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>← Back</Text>
               </TouchableOpacity>
             ) : <View />}
-            <TouchableOpacity onPress={() => finish(true)} style={{ paddingVertical: 12 }}>
+            <TouchableOpacity onPress={() => finish(true)} disabled={saving} style={{ paddingVertical: 12 }}>
               <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>Skip for now</Text>
             </TouchableOpacity>
           </View>

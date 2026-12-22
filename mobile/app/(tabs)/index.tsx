@@ -1,8 +1,7 @@
-import React, { useCallback, useEffect } from "react";
+import React, { useEffect } from "react";
 import { View, Text, ScrollView, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
-import { useTabFocus } from "@/lib/tab-focus";
+import { openTab, useTabFocus } from "@/lib/tab-focus";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@/lib/auth-context";
@@ -59,11 +58,10 @@ function ScoreRing({ value }: { value: number }) {
 export default function HomeScreen() {
   const { user } = useAuth();
   const { lock } = useFocusLock();
-  const router = useRouter();
   const { stats, refetch } = useHomeStats();
 
   const { isFocused } = useTabFocus(0);
-  useEffect(() => { if (isFocused) refetch(); }, [isFocused]);
+  useEffect(() => { if (isFocused) refetch(); }, [isFocused, refetch]);
 
   const displayName =
     (user?.user_metadata?.display_name as string) ||
@@ -199,7 +197,7 @@ export default function HomeScreen() {
                 if (activeTask) {
                   await triggerFocusAutostart({ duration: activeTask.duration, title: activeTask.label });
                 }
-                router.navigate("/(tabs)/focus" as any);
+                openTab("focus");
               }}
               style={{
                 marginHorizontal: 24, marginBottom: 20, borderRadius: 24,

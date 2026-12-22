@@ -1,4 +1,5 @@
-import pytest
+from datetime import date
+
 from app.utils.scoring import (
     calculate_daily_score,
     calculate_weekly_rolling_average,
@@ -75,6 +76,15 @@ class TestStreak:
     def test_streak_broken(self):
         result = calculate_streak(["2026-03-01", "2026-03-02", "2026-03-10"])
         assert result["longest_streak"] >= 2
+
+    def test_streak_survives_until_today_is_over(self):
+        today = date(2026, 3, 10)
+        result = calculate_streak(["2026-03-08", "2026-03-09"], today=today)
+        assert result["current_streak"] == 2
+
+    def test_streak_ends_after_a_missed_day(self):
+        result = calculate_streak(["2026-03-07", "2026-03-08"], today=date(2026, 3, 10))
+        assert result["current_streak"] == 0
 
     def test_duplicates_handled(self):
         result = calculate_streak(["2026-03-10", "2026-03-10", "2026-03-09"])

@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { useFocusLock } from "@/hooks/use-focus-lock";
 
 const C = {
@@ -27,15 +27,12 @@ type Step = "blocked" | "typing" | "evaluating" | "approved" | "declined";
 
 export default function MonkGateScreen() {
   const router = useRouter();
-  const { lock, validateUnlock, unlockEarly, fetchLock } = useFocusLock();
+  const { lock, loading, validateUnlock, unlockEarly, fetchLock } = useFocusLock();
   const [step, setStep] = useState<Step>("blocked");
   const [reason, setReason] = useState("");
   const [monkMessage, setMonkMessage] = useState("");
 
-  if (!lock) {
-    router.replace("/(tabs)");
-    return null;
-  }
+  if (!lock) return loading ? null : <Redirect href="/(tabs)" />;
 
   const appsList = lock.locked_apps
     .map((a) => a.charAt(0).toUpperCase() + a.slice(1))

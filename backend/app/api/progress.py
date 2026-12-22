@@ -7,9 +7,10 @@ from app.core.features import get_subscription
 from app.api.deps import get_current_user
 from app.models.user import User
 from app.models.subscription import Subscription
-from app.schemas.progress import ProgressSummaryResponse, AttentionHistoryPoint, StreakResponse
+from app.schemas.progress import ProgressSummaryResponse, ReportDistractionsRequest, AttentionHistoryPoint, StreakResponse
 from app.services import progress_service
-from app.utils.scoring import calculate_streak, get_ladder_levels
+from app.utils.scoring import get_ladder_levels
+from app.utils.timezone import today_in_tz
 
 router = APIRouter()
 
@@ -21,6 +22,16 @@ async def progress_summary(
     db: AsyncSession = Depends(get_db),
 ):
     return await progress_service.get_progress_summary(db, current_user)
+
+
+@router.put("/distractions", status_code=204)
+async def report_distractions(
+    body: ReportDistractionsRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """The phone's count of social app opens today."""
+    await progress_service.upsert_daily_score(db, current_user, reported_distractions=body.count)
 
 
 @router.get("/attention-history", response_model=list[AttentionHistoryPoint])
@@ -44,7 +55,7 @@ async def attention_history(
             },
         )
 
-    return await progress_service.get_attention_history(db, current_user.id, period)
+    return await progress_service.get_attention_history(db, current_user, period)
 
 
 @router.get("/streak", response_model=StreakResponse)
@@ -52,14 +63,7 @@ async def streak(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    from sqlalchemy import select
-    from app.models.attention_score import AttentionScore
-    result = await db.execute(
-        select(AttentionScore.calculation_date)
-        .where(AttentionScore.user_id == current_user.id, AttentionScore.total_score > 0)
-    )
-    dates = [str(row[0]) for row in result.all()]
-    return calculate_streak(dates)
+    return await progress_service.get_streak(db, current_user)
 
 
 @router.get("/ladder")
@@ -70,14 +74,13 @@ async def ladder(
 ):
     from sqlalchemy import select
     from app.models.attention_score import AttentionScore
-    from datetime import date
 
     is_pro = sub is not None and sub.is_pro
 
     result = await db.execute(
         select(AttentionScore).where(
             AttentionScore.user_id == current_user.id,
-            AttentionScore.calculation_date == date.today(),
+            AttentionScore.calculation_date == today_in_tz(current_user.timezone),
         )
     )
     score_row = result.scalar_one_or_none()
@@ -114,13 +117,12 @@ async def behavior_insights(
             },
         )
 
-    from datetime import date, timedelta
+    from datetime import timedelta
     from sqlalchemy import select
     from app.models.attention_score import AttentionScore
     from app.agents.behavior_analysis_agent import BehaviorAnalysisAgent
-    from app.core.redis import get_redis
 
-    since = date.today() - timedelta(days=7)
+    since = today_in_tz(current_user.timezone) - timedelta(days=7)
     result = await db.execute(
         select(AttentionScore)
         .where(AttentionScore.user_id == current_user.id, AttentionScore.calculation_date >= since)

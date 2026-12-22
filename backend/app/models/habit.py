@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import String, DateTime, Boolean, ForeignKey
+from sqlalchemy import String, DateTime, Boolean, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID
 
@@ -14,6 +14,8 @@ class Habit(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # The phone's own ID for a habit it syncs; null for habits made on the server.
+    client_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     icon: Mapped[str | None] = mapped_column(String(50), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
@@ -23,5 +25,9 @@ class Habit(Base):
         onupdate=lambda: datetime.now(timezone.utc),
     )
 
+    __table_args__ = (UniqueConstraint("user_id", "client_id", name="uq_habit_client_id"),)
+
     user: Mapped["User"] = relationship(back_populates="habits")
-    logs: Mapped[list["HabitLog"]] = relationship(back_populates="habit", lazy="select")
+    logs: Mapped[list["HabitLog"]] = relationship(
+        back_populates="habit", lazy="select", cascade="all, delete-orphan", passive_deletes=True
+    )

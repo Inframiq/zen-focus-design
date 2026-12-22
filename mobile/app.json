@@ -39,7 +39,9 @@
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.BIND_ACCESSIBILITY_SERVICE",
         "android.permission.RECEIVE_BOOT_COMPLETED",
-        "android.permission.VIBRATE"
+        "android.permission.VIBRATE",
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR"
       ]
     },
     "web": {
@@ -51,6 +53,12 @@
       "expo-router",
       "expo-font",
       "expo-secure-store",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Zen Focus adds your habits to your calendar when you ask it to."
+        }
+      ],
       [
         "expo-notifications",
         {

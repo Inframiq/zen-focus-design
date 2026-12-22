@@ -1,31 +1,27 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { storage, STORAGE_KEYS } from "./storage";
+import { localDateStr } from "./dates";
+import { useAuth } from "./auth-context";
 
 export type DisciplineMode = "gentle" | "balanced" | "strict";
 
 export const DISCIPLINE_CONFIG: Record<
   DisciplineMode,
-  { label: string; desc: string; decay: number; floorMins: number; color: string }
+  { label: string; desc: string; color: string }
 > = {
   gentle: {
     label: "Gentle",
-    desc: "Nudges slow down gradually (every 3 min minimum)",
-    decay: 0.7,
-    floorMins: 3,
+    desc: "Each social app you open costs 1 point",
     color: "#4ADE80",
   },
   balanced: {
     label: "Balanced",
-    desc: "Firm nudges, floor at 2 minutes",
-    decay: 0.62,
-    floorMins: 2,
+    desc: "Each social app you open costs 2 points",
     color: "#60A5FA",
   },
   strict: {
     label: "Strict",
-    desc: "Aggressive — nudges every 1 min at peak",
-    decay: 0.5,
-    floorMins: 1,
+    desc: "Each social app you open costs 3 points",
     color: "#F87171",
   },
 };
@@ -38,6 +34,8 @@ interface DisciplineStore {
 
 interface DisciplineContextType {
   mode: DisciplineMode;
+  /** False until the saved mode has been read. */
+  loaded: boolean;
   config: (typeof DISCIPLINE_CONFIG)[DisciplineMode];
   changesLeft: number;
   changeMode: (next: DisciplineMode) => boolean;
@@ -45,38 +43,36 @@ interface DisciplineContextType {
 
 const DisciplineContext = createContext<DisciplineContextType>({
   mode: "balanced",
+  loaded: false,
   config: DISCIPLINE_CONFIG.balanced,
   changesLeft: 2,
   changeMode: () => false,
 });
 
-/** ISO date string for today: "YYYY-MM-DD". Locale-independent. */
-function todayISO(): string {
-  return new Date().toISOString().split("T")[0];
-}
-
 export function DisciplineProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const [loaded, setLoaded] = useState(false);
   const [store, setStore] = useState<DisciplineStore>({
     mode: "balanced",
-    date: todayISO(),
+    date: localDateStr(),
     changes: 0,
   });
 
+  // Reload per account, since each has its own saved mode
   useEffect(() => {
+    setLoaded(false);
+    if (!user?.id) return;
     storage.get<DisciplineStore>(STORAGE_KEYS.DISCIPLINE).then((saved) => {
-      if (!saved) return;
-      const today = todayISO();
-      if (saved.date !== today) {
-        // New day — reset change count but keep the chosen mode
-        setStore({ mode: saved.mode, date: today, changes: 0 });
-      } else {
-        setStore(saved);
-      }
+      const today = localDateStr();
+      if (saved?.date === today) setStore(saved);
+      // New day — reset change count but keep the chosen mode
+      else setStore({ mode: saved?.mode ?? "balanced", date: today, changes: 0 });
+      setLoaded(true);
     });
-  }, []);
+  }, [user?.id]);
 
   const changeMode = (next: DisciplineMode): boolean => {
-    const today = todayISO();
+    const today = localDateStr();
     const currentChanges = store.date === today ? store.changes : 0;
     if (currentChanges >= 2) return false;
 
@@ -90,13 +86,14 @@ export function DisciplineProvider({ children }: { children: React.ReactNode }) 
     return true;
   };
 
-  const today = todayISO();
+  const today = localDateStr();
   const changesLeft = store.date === today ? Math.max(0, 2 - store.changes) : 2;
 
   return (
     <DisciplineContext.Provider
       value={{
         mode: store.mode,
+        loaded,
         config: DISCIPLINE_CONFIG[store.mode],
         changesLeft,
         changeMode,

@@ -18,13 +18,13 @@ Usage in a route:
 """
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from datetime import datetime, timedelta, timezone
+
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
-if TYPE_CHECKING:
-    from redis.asyncio import Redis as aioredis  # only used in type hints — not imported at runtime
+from redis.asyncio import Redis
 
 from app.core.database import get_db
 from app.core.redis import get_redis
@@ -104,6 +104,11 @@ PLANS["pro_annual"]["features"] = PLANS["pro_monthly"]["features"]
 FREE_AI_DAILY_LIMIT = 3
 
 
+def ai_usage_key(user_id) -> str:
+    """Redis key for a user's AI messages today. Resets at midnight UTC."""
+    return f"ai_daily_messages:{user_id}:{datetime.now(timezone.utc).date().isoformat()}"
+
+
 # ── Dependency helpers ────────────────────────────────────────────────────────
 
 async def get_subscription(
@@ -148,10 +153,7 @@ async def check_ai_message_limit(
     if is_pro:
         return {"is_pro": True, "used": 0, "limit": None}
 
-    from datetime import date
-    today = date.today().isoformat()
-    key = f"ai_daily_messages:{current_user.id}:{today}"
-    raw = await redis.get(key)
+    raw = await redis.get(ai_usage_key(current_user.id))
     used = int(raw) if raw else 0
 
     if used >= FREE_AI_DAILY_LIMIT:
@@ -162,7 +164,7 @@ async def check_ai_message_limit(
                 "message": f"You have used all {FREE_AI_DAILY_LIMIT} free AI messages for today.",
                 "limit": FREE_AI_DAILY_LIMIT,
                 "used": used,
-                "resets": "midnight",
+                "resets": "midnight UTC",
                 "upgrade_hint": "Upgrade to Pro for unlimited coaching.",
             },
         )
@@ -172,20 +174,9 @@ async def check_ai_message_limit(
 
 async def increment_ai_message_count(user_id: str, redis: Redis):
     """Call this after a successful AI message to track daily usage."""
-    from datetime import date, datetime, timezone
-    import calendar
-
-    today = date.today().isoformat()
-    key = f"ai_daily_messages:{user_id}:{today}"
-
+    key = ai_usage_key(user_id)
     count = await redis.incr(key)
     if count == 1:
-        # Set TTL to expire at midnight UTC
-        now = datetime.now(timezone.utc)
-        midnight = datetime(now.year, now.month, now.day, tzinfo=timezone.utc)
-        from datetime import timedelta
-        midnight += timedelta(days=1)
-        ttl = int((midnight - now).total_seconds())
-        await redis.expire(key, ttl)
-
+        # The key is per UTC day, so it is safe to drop a day later.
+        await redis.expire(key, int(timedelta(days=1).total_seconds()))
     return count

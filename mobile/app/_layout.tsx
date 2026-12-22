@@ -9,6 +9,7 @@ import {
   DMSans_400Regular,
   DMSans_500Medium,
   DMSans_600SemiBold,
+  DMSans_700Bold,
 } from "@expo-google-fonts/dm-sans";
 import * as SplashScreen from "expo-splash-screen";
 import * as Notifications from "expo-notifications";
@@ -22,6 +23,10 @@ import {
 import { registerBackgroundTask } from "@/lib/background-tasks";
 import { validateEnv } from "@/lib/env";
 import AppStateGuard from "@/components/AppStateGuard";
+import ProfileSync from "@/components/ProfileSync";
+import { FocusLockProvider } from "@/hooks/use-focus-lock";
+import { apiFetch } from "@/lib/api";
+import { openTab } from "@/lib/tab-focus";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 // Validate required environment variables as early as possible.
@@ -31,47 +36,68 @@ validateEnv();
 
 SplashScreen.preventAutoHideAsync();
 
+/** Asks the server if this phone doesn't know, so a new phone doesn't repeat onboarding. */
+async function isOnboarded(token: string): Promise<boolean> {
+  if (await storage.get<boolean>(STORAGE_KEYS.ONBOARDING_DONE)) return true;
+  try {
+    const res = await apiFetch("/users/me", token);
+    if (!res.ok || !(await res.json()).onboarding_complete) return false;
+    await storage.set(STORAGE_KEYS.ONBOARDING_DONE, true);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function RootLayoutNav() {
   const { session, loading } = useAuth();
   const router = useRouter();
   const segments = useSegments();
 
+  const token = session?.access_token;
+  const area: string | undefined = segments[0];
+  const needsOnboardingCheck = area === "(auth)" || area === "(tabs)" || !area;
+
   useEffect(() => {
     if (loading) return;
-    const inAuthGroup = segments[0] === "(auth)";
-    const inOnboarding = segments[0] === "onboarding";
-    if (!session && !inAuthGroup) {
-      router.replace("/(auth)/login");
-    } else if (session && inAuthGroup) {
-      // Check if onboarding is complete
-      storage.get<boolean>(STORAGE_KEYS.ONBOARDING_DONE).then((done) => {
-        if (!done) router.replace("/onboarding");
-        else router.replace("/(tabs)");
-      });
-    } else if (session && !inAuthGroup && !inOnboarding) {
-      // Already logged in — check onboarding once
-      storage.get<boolean>(STORAGE_KEYS.ONBOARDING_DONE).then((done) => {
-        if (!done) router.replace("/onboarding");
-      });
+    const inAuthGroup = area === "(auth)";
+    if (!token) {
+      if (!inAuthGroup) router.replace("/(auth)/login");
+      return;
     }
-  }, [session, loading, segments]);
+    if (!needsOnboardingCheck) return;
 
-  // Handle notification taps → navigate to /lock
+    let cancelled = false;
+    isOnboarded(token).then((done) => {
+      if (cancelled) return;
+      if (!done) router.replace("/onboarding");
+      else if (inAuthGroup) router.replace("/(tabs)");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, loading, area, needsOnboardingCheck, router]);
+
+  // Notification taps → the screen they're about
   useEffect(() => {
     const sub = Notifications.addNotificationResponseReceivedListener(
       (response) => {
         const data = response.notification.request.content.data;
-        if (data?.url === "/lock" || data?.type === "LOCK_ACTIVE") {
-          router.push("/lock");
+        if (data?.url === "/lock" || data?.type === "LOCK_ACTIVE") router.push("/lock");
+        else if (data?.url === "/reflection") router.push("/reflection");
+        else if (data?.url === "/focus") {
+          openTab("focus");
+          router.navigate("/(tabs)");
         }
       }
     );
     return () => sub.remove();
-  }, []);
+  }, [router]);
 
   return (
     <>
       <AppStateGuard />
+      <ProfileSync />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />
@@ -100,6 +126,7 @@ export default function RootLayout() {
     DMSans_400Regular,
     DMSans_500Medium,
     DMSans_600SemiBold,
+    DMSans_700Bold,
   });
 
   useEffect(() => {
@@ -117,7 +144,9 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AuthProvider>
         <DisciplineProvider>
-          <RootLayoutNav />
+          <FocusLockProvider>
+            <RootLayoutNav />
+          </FocusLockProvider>
         </DisciplineProvider>
       </AuthProvider>
     </GestureHandlerRootView>

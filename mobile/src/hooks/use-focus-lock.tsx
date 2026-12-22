@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
-import { apiFetch } from "@/lib/api";
+import { AI_TIMEOUT_MS, apiFetch } from "@/lib/api";
 import { logger } from "@/lib/logger";
 import {
   scheduleLockNotification,
@@ -8,40 +8,16 @@ import {
   cancelAllLockNotifications,
   showLockLiftedNotification,
 } from "@/lib/notifications";
-import { storage } from "@/lib/storage";
+import { storage, STORAGE_KEYS } from "@/lib/storage";
+import { type FocusLock, parseLock, readLockResponse } from "@/lib/lock-status";
 import {
   activateNativeLock,
   deactivateNativeLock,
   isAccessibilityEnabled,
   canDrawOverlays,
+  isAppBlockingSupported,
 } from "@/lib/native-lock";
 import { Platform } from "react-native";
-
-export interface FocusLock {
-  id: string;
-  locked_apps: string[];
-  duration_minutes: number;
-  started_at: string;
-  ends_at: string;
-  is_active: boolean;
-  time_remaining_seconds: number;
-  unlocked_early: boolean;
-  unlock_reason: string | null;
-}
-
-/** Narrows an API response to FocusLock, returning null if the shape is wrong. */
-function parseLock(data: unknown): FocusLock | null {
-  if (
-    data === null ||
-    typeof data !== "object" ||
-    !("id" in data) ||
-    !("ends_at" in data) ||
-    !("locked_apps" in data)
-  ) {
-    return null;
-  }
-  return data as FocusLock;
-}
 
 function formatRemaining(secs: number): string {
   const h = Math.floor(secs / 3600);
@@ -51,7 +27,10 @@ function formatRemaining(secs: number): string {
   return `${secs}s`;
 }
 
-export function useFocusLock() {
+const secondsLeft = (lock: FocusLock) =>
+  Math.max(0, Math.floor((new Date(lock.ends_at).getTime() - Date.now()) / 1000));
+
+function useFocusLockState() {
   const { session } = useAuth();
   const [lock, setLock] = useState<FocusLock | null>(null);
   const [loading, setLoading] = useState(true);
@@ -59,9 +38,27 @@ export function useFocusLock() {
   // Skip the next scheduled poll after a local create/unlock to avoid stale refetch
   const skipNextPollRef = useRef(false);
 
+  const handleLockEnded = useCallback(async () => {
+    const ended = prevLockRef.current;
+    prevLockRef.current = null; // first, so a second check can't notify again
+    setLock(null);
+    await storage.remove(STORAGE_KEYS.HAD_ACTIVE_LOCK);
+    if (!ended) return;
+    await deactivateNativeLock(); // it may have been ended from another device
+    await cancelAllLockNotifications();
+    await showLockLiftedNotification();
+  }, []);
+
+  const endIfExpired = useCallback(async () => {
+    const current = prevLockRef.current;
+    if (current && secondsLeft(current) === 0) await handleLockEnded();
+  }, [handleLockEnded]);
+
   const fetchLock = useCallback(async () => {
     if (!session?.access_token) {
-      setLoading(false);
+      setLock(null);
+      prevLockRef.current = null;
+      setLoading(true); // unknown until someone is signed in and the server has answered
       return;
     }
 
@@ -71,40 +68,25 @@ export function useFocusLock() {
     }
 
     try {
-      const r = await apiFetch("/focus/lock/active", session.access_token);
-
-      if (r.status === 401) {
-        // Session expired — Supabase's autoRefreshToken should prevent this,
-        // but if it happens, stop polling and let the auth listener handle redirect.
-        logger.warn("useFocusLock", "fetchLock: 401 received, session expired");
-        setLoading(false);
-        return;
+      const status = await readLockResponse(
+        await apiFetch("/focus/lock/active", session.access_token)
+      );
+      if (status.kind === "locked") {
+        setLock(status.lock);
+        prevLockRef.current = status.lock;
+        await storage.set(STORAGE_KEYS.HAD_ACTIVE_LOCK, true);
+      } else if (status.kind === "none") {
+        await handleLockEnded();
+      } else {
+        // An error says nothing about the lock. Keep it until its own end time.
+        await endIfExpired();
       }
-
-      const raw = r.ok ? await r.json() : null;
-      const data = raw ? parseLock(raw) : null;
-
-      if (data === null && raw !== null) {
-        logger.warn("useFocusLock", "fetchLock: unexpected response shape", raw);
-      }
-
-      setLock(data);
-
-      if (!data && prevLockRef.current) {
-        await cancelAllLockNotifications();
-        await showLockLiftedNotification();
-        await storage.remove("zen_had_active_lock");
-      }
-      if (data) {
-        await storage.set("zen_had_active_lock", true);
-      }
-      prevLockRef.current = data;
     } catch (err) {
-      logger.error("useFocusLock", "fetchLock failed", err);
-      // Do not clear lock on network error — keep last known state
+      logger.warn("useFocusLock", "fetchLock failed", err);
+      await endIfExpired(); // offline: keep the last known state
     }
     setLoading(false);
-  }, [session]);
+  }, [session, handleLockEnded, endIfExpired]);
 
   useEffect(() => {
     fetchLock();
@@ -112,12 +94,27 @@ export function useFocusLock() {
     return () => clearInterval(interval);
   }, [fetchLock]);
 
+  // Re-check as soon as the lock runs out, instead of at the next poll
+  useEffect(() => {
+    if (!lock) return;
+    // At least 5 s, so a phone clock ahead of the server's doesn't cause rapid requests
+    const t = setTimeout(fetchLock, Math.max(5, secondsLeft(lock) + 1) * 1000);
+    return () => clearTimeout(t);
+  }, [lock, fetchLock]);
+
   // Returns null on success, or an error message string on failure.
   const createLock = async (
     apps: string[],
     duration_minutes: number
   ): Promise<string | null> => {
     if (!session?.access_token) return "You're not signed in. Please sign in and try again.";
+
+    // Never claim a lock this phone can't enforce.
+    if (!isAppBlockingSupported()) {
+      return Platform.OS === "ios"
+        ? "App blocking isn't available on iPhone yet."
+        : "App blocking needs the full Zen Focus app. It doesn't work in Expo Go.";
+    }
 
     // Pre-check native permissions before touching the backend.
     if (Platform.OS === "android") {
@@ -185,7 +182,7 @@ export function useFocusLock() {
     setLock(createdLock);
     prevLockRef.current = createdLock;
     skipNextPollRef.current = true;
-    await storage.set("zen_had_active_lock", true);
+    await storage.set(STORAGE_KEYS.HAD_ACTIVE_LOCK, true);
 
     const halfwaySecs = Math.floor(createdLock.time_remaining_seconds / 2);
     const appNames = apps.map((a) => a.charAt(0).toUpperCase() + a.slice(1));
@@ -210,7 +207,7 @@ export function useFocusLock() {
       skipNextPollRef.current = true;
       await cancelAllLockNotifications();
       await deactivateNativeLock();
-      await storage.remove("zen_had_active_lock");
+      await storage.remove(STORAGE_KEYS.HAD_ACTIVE_LOCK);
       return true;
     } catch (err) {
       logger.error("useFocusLock", "unlockEarly failed", err);
@@ -233,6 +230,7 @@ export function useFocusLock() {
         "/focus/lock/validate-unlock",
         session.access_token,
         {
+          timeoutMs: AI_TIMEOUT_MS,
           method: "POST",
           body: JSON.stringify({
             reason: trimmed,
@@ -240,10 +238,7 @@ export function useFocusLock() {
             minutes_elapsed: lock
               ? Math.max(
                   1,
-                  Math.floor(
-                    (lock.duration_minutes * 60 - lock.time_remaining_seconds) /
-                      60
-                  )
+                  Math.floor(lock.duration_minutes - secondsLeft(lock) / 60)
                 )
               : 0,
             duration_minutes: lock?.duration_minutes ?? 0,
@@ -285,7 +280,7 @@ export function useFocusLock() {
     );
     await scheduleLockNotification(
       appNames,
-      formatRemaining(lock.time_remaining_seconds),
+      formatRemaining(secondsLeft(lock)),
       lock.ends_at
     );
   }, [lock]);
@@ -299,4 +294,18 @@ export function useFocusLock() {
     validateUnlock,
     notifyBackground,
   };
+}
+
+type FocusLockValue = ReturnType<typeof useFocusLockState>;
+const FocusLockContext = createContext<FocusLockValue | null>(null);
+
+/** Holds the one shared lock state, so every screen agrees and polls once. */
+export function FocusLockProvider({ children }: { children: React.ReactNode }) {
+  return <FocusLockContext.Provider value={useFocusLockState()}>{children}</FocusLockContext.Provider>;
+}
+
+export function useFocusLock(): FocusLockValue {
+  const value = useContext(FocusLockContext);
+  if (!value) throw new Error("useFocusLock needs FocusLockProvider");
+  return value;
 }

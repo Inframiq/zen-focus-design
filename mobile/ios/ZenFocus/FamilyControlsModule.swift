@@ -48,27 +48,14 @@ class FamilyControlsModule: NSObject {
     // MARK: - App Blocking
 
     /**
-     * Lock the given app bundle IDs using ManagedSettings shield.
-     * `appIds` should be an array of bundle identifier strings, e.g. ["com.instagram.ios"].
+     * Not available yet. iOS identifies apps by opaque tokens that only the
+     * FamilyActivityPicker can provide; they can't be made from bundle IDs. This
+     * fails rather than reporting a lock that blocks nothing.
      */
     @objc func lockApps(_ appIds: [String],
                          resolver resolve: @escaping RCTPromiseResolveBlock,
                          rejecter reject: @escaping RCTPromiseRejectBlock) {
-        var tokens = Set<ApplicationToken>()
-
-        // Build ApplicationToken set from bundle IDs
-        // NOTE: In production, use FamilyActivityPicker UI to get ApplicationTokens
-        // from user selection (tokens are opaque and cannot be constructed from bundle IDs directly).
-        // This is a placeholder that demonstrates the API shape.
-        // The real app should store tokens from the picker and use them here.
-
-        store.shield.applications = tokens.isEmpty ? nil : tokens
-
-        // Store locked app IDs in UserDefaults for the AccessibilityService equivalent
-        UserDefaults(suiteName: "group.com.zenfocus.app")?.set(appIds, forKey: "locked_apps")
-        UserDefaults(suiteName: "group.com.zenfocus.app")?.set(true, forKey: "lock_active")
-
-        resolve(true)
+        reject("NOT_AVAILABLE", "App blocking isn't available on iOS yet.", nil)
     }
 
     /** Remove all shields. */
@@ -96,7 +83,7 @@ class FamilyControlsModule: NSObject {
         let center = DeviceActivityCenter()
         let activityName = DeviceActivityName("com.zenfocus.focuslock")
 
-        guard let endsAt = ISO8601DateFormatter().date(from: endsAtISO) else {
+        guard let endsAt = Self.parseISO(endsAtISO) else {
             reject("DATE_ERROR", "Invalid date format", nil)
             return
         }
@@ -132,7 +119,7 @@ class FamilyControlsModule: NSObject {
     @objc func getDistractionCount(_ resolve: RCTPromiseResolveBlock,
                                     rejecter reject: RCTPromiseRejectBlock) {
         let defaults = UserDefaults(suiteName: "group.com.zenfocus.app")
-        let today = ISO8601DateFormatter().string(from: Date()).prefix(10).description
+        let today = Self.localToday()
         let storedDate = defaults?.string(forKey: "distraction_date") ?? ""
         let count = storedDate == today ? (defaults?.integer(forKey: "distraction_count") ?? 0) : 0
         resolve(count)
@@ -142,10 +129,28 @@ class FamilyControlsModule: NSObject {
     @objc func resetDistractionCount(_ resolve: RCTPromiseResolveBlock,
                                       rejecter reject: RCTPromiseRejectBlock) {
         let defaults = UserDefaults(suiteName: "group.com.zenfocus.app")
-        let today = ISO8601DateFormatter().string(from: Date()).prefix(10).description
+        let today = Self.localToday()
         defaults?.set(today, forKey: "distraction_date")
         defaults?.set(0, forKey: "distraction_count")
         resolve(true)
+    }
+
+    // MARK: - Dates
+
+    /// Accepts times with or without fractional seconds; the default parser rejects the former.
+    private static func parseISO(_ text: String) -> Date? {
+        let formatter = ISO8601DateFormatter()
+        if let date = formatter.date(from: text) { return date }
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter.date(from: text)
+    }
+
+    /// yyyy-MM-dd in the phone's timezone. ShieldActionExtension must use the same format.
+    private static func localToday() -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: Date())
     }
 
     // MARK: - RCT

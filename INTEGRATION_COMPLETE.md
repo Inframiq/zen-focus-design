@@ -1,3 +1,5 @@
+> **Outdated:** parts of this document describe the old web app, which has been removed. See [README.md](README.md) for the current setup.
+
 # ✅ Supabase Integration - COMPLETE
 
 ## Integration Summary
@@ -100,7 +102,7 @@ npm run dev
 
 # Terminal 2 - Backend (after completing steps 1-2)
 cd backend
-python -m uvicorn app.main:app --reload
+python -m uvicorn main:app --reload
 # Opens at http://localhost:8000
 ```
 
@@ -191,7 +193,7 @@ async def get_profile(user: User = Depends(get_current_user)):
 - [ ] Verify user appears in Supabase dashboard
 - [ ] Sign in with the created account
 - [ ] Verify redirected to dashboard
-- [ ] Start backend: `python -m uvicorn app.main:app --reload`
+- [ ] Start backend: `python -m uvicorn main:app --reload`
 - [ ] Test API endpoint: `curl -H "Authorization: Bearer TOKEN" http://localhost:8000/users/me`
 
 ---

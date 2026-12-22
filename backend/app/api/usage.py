@@ -23,5 +23,5 @@ async def report_usage(
     redis: Redis = Depends(get_redis),
 ):
     return await usage_service.process_usage_report(
-        db, redis, current_user.id, body, current_user.discipline_mode
+        db, redis, current_user.id, body, current_user.discipline_mode, current_user.timezone
     )

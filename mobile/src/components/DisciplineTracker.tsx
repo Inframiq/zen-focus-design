@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { View, Text, AppState } from "react-native";
 import Svg, { Path, Circle } from "react-native-svg";
+import { localDateStr } from "@/lib/dates";
 import { getDistractionCount } from "@/lib/native-lock";
 import { loadHabits } from "@/lib/habits-storage";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
@@ -9,42 +10,6 @@ import type { HomeStats } from "@/hooks/use-home-stats";
 interface Props {
   stats: HomeStats;
 }
-
-// ── Emboss icon container styles (match web icon-emboss-* CSS) ────────────────
-const emboss = {
-  base: {
-    width: 40, height: 40, borderRadius: 14, // rounded-2xl like web
-    alignItems: "center" as const, justifyContent: "center" as const,
-    borderWidth: 1,
-  },
-  muted: {
-    backgroundColor: "#F5F2EC",
-    borderColor: "rgba(255,255,255,0.88)",
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  primary: {
-    backgroundColor: "rgba(34,27,107,0.15)",
-    borderColor: "rgba(255,255,255,0.55)",
-    shadowColor: "#221B6B",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  accent: {
-    backgroundColor: "rgba(197,155,53,0.22)",
-    borderColor: "rgba(255,255,255,0.50)",
-    shadowColor: "#C59B35",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-};
 
 // ── Lucide-matching SVG icons at 18×18 (same as web) ─────────────────────────
 function BrainIcon({ color }: { color: string }) {
@@ -84,7 +49,7 @@ function ZapIcon({ color }: { color: string }) {
 
 function readHabitStats(cb: (done: number, total: number) => void) {
   loadHabits().then((state) => {
-    const today = new Date().toISOString().split("T")[0];
+    const today = localDateStr();
     if (state.lastResetDate !== today) {
       cb(0, state.habits.length);
       return;
@@ -110,11 +75,11 @@ export default function DisciplineTracker({ stats }: Props) {
 
   // Keep local focus minutes in sync when backend stats arrive
   useEffect(() => {
-    if (stats.focusMinutesToday > focusMinutes) setFocusMinutes(stats.focusMinutesToday);
+    setFocusMinutes((prev) => Math.max(prev, stats.focusMinutesToday));
   }, [stats.focusMinutesToday]);
 
   const refresh = useCallback(() => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDateStr();
     storage.get<{ date: string; minutes: number }>(STORAGE_KEYS.FOCUS_MINUTES_TODAY).then((saved) => {
       const local = saved?.date === today ? saved.minutes : 0;
       setFocusMinutes((prev) => Math.max(prev, local));

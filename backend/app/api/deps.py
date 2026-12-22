@@ -4,6 +4,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import JWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from app.core.database import get_db
 from app.core.security import decode_supabase_token
@@ -47,7 +48,15 @@ async def _get_or_create_profile(
         display_name=display_name or email.split("@")[0],
     )
     db.add(user)
-    await db.flush()
+    try:
+        await db.flush()
+    except IntegrityError:
+        # The app sends several requests at once after sign-up; another one won.
+        await db.rollback()
+        existing = (await db.execute(select(User).where(User.id == uid))).scalar_one_or_none()
+        if existing is None:
+            raise
+        return existing
 
     for h in DEFAULT_HABITS:
         db.add(Habit(user_id=uid, **h))

@@ -1,3 +1,5 @@
+> **Outdated:** parts of this document describe the old web app, which has been removed. See [README.md](README.md) for the current setup.
+
 # Supabase Integration Setup Guide
 
 ## ✅ Completed Steps
@@ -129,7 +131,7 @@ npm run dev
 1. Start the backend:
 ```bash
 cd backend
-python -m uvicorn app.main:app --reload
+python -m uvicorn main:app --reload
 ```
 
 2. Test the auth status endpoint:

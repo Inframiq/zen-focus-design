@@ -1,13 +1,14 @@
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
-  AppState,
+  Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
-import { getDistractionCount } from "@/lib/native-lock";
+import { logger } from "@/lib/logger";
+import { type Guard, guardProgress, loadGuard, startGuard, stopGuard } from "@/lib/screen-guard";
 
 const C = {
   bg: "#F8F6F3",
@@ -31,8 +32,6 @@ const APPS = [
 
 const NUDGE_INTERVALS = [15, 20, 25, 30];
 
-type Mode = "collapsed" | "expanded" | "active";
-
 function formatElapsed(seconds: number): string {
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
@@ -43,45 +42,29 @@ function formatElapsed(seconds: number): string {
 }
 
 export default function AppGuard() {
-  const [mode, setMode] = useState<Mode>("collapsed");
+  const [guard, setGuard] = useState<Guard | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
   const [selectedApps, setSelectedApps] = useState<string[]>(["instagram", "youtube", "twitter", "tiktok"]);
   const [nudgeInterval, setNudgeInterval] = useState(20);
-  const [elapsed, setElapsed] = useState(0);
-  const [distractionCount, setDistractionCount] = useState(0);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const appStateRef = useRef(AppState.currentState);
+  const mode = guard ? "active" : expanded ? "expanded" : "collapsed";
 
-  const loadDistractionCount = useCallback(async () => {
-    const count = await getDistractionCount();
-    setDistractionCount(count);
+  // Pick a running guard back up after the app was closed
+  useEffect(() => {
+    loadGuard().then(setGuard);
   }, []);
 
   useEffect(() => {
-    if (mode === "active") {
-      loadDistractionCount();
-      intervalRef.current = setInterval(() => {
-        setElapsed((e) => e + 1);
-        loadDistractionCount();
-      }, 1000);
-    }
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, [mode]);
+    if (!guard) return;
+    const tick = () => setNow(Date.now());
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [guard]);
 
-  useEffect(() => {
-    const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active" && appStateRef.current !== "active" && mode === "active") {
-        loadDistractionCount();
-      }
-      appStateRef.current = state;
-    });
-    return () => sub.remove();
-  }, [mode]);
-
-  const nudgesGiven = Math.floor(elapsed / (nudgeInterval * 60));
-  const secondsUntilNextNudge = (nudgeInterval * 60) - (elapsed % (nudgeInterval * 60));
-  const nextNudgeLabel = `Next nudge in ${Math.floor(secondsUntilNextNudge / 60)}m ${secondsUntilNextNudge % 60}s`;
+  const { elapsedSec, nudges, nextNudgeSec } = guard
+    ? guardProgress(guard, now)
+    : { elapsedSec: 0, nudges: 0, nextNudgeSec: 0 };
 
   const toggleApp = (id: string) => {
     setSelectedApps((prev) =>
@@ -89,22 +72,30 @@ export default function AppGuard() {
     );
   };
 
-  const handleStart = () => {
-    setElapsed(0);
-    setDistractionCount(0);
-    setMode("active");
+  const names = (ids: string[]) => ids.map((id) => APPS.find((a) => a.id === id)?.label ?? id);
+  const summary = (labels: string[]) =>
+    labels.length <= 2 ? labels.join(" & ") : `${labels[0]} & ${labels.length - 1} more`;
+
+  const handleStart = async () => {
+    try {
+      setGuard(await startGuard(names(selectedApps), nudgeInterval));
+      setExpanded(false);
+    } catch (err) {
+      logger.error("AppGuard", "could not start", err);
+      Alert.alert("Screen Guard couldn't start", "Check that notifications are allowed for Zen Focus.");
+    }
   };
 
-  const handleStop = () => {
-    setMode("collapsed");
-    setElapsed(0);
+  const handleStop = async () => {
+    setGuard(null);
+    await stopGuard();
   };
 
   // ── Collapsed ──────────────────────────────────────────────────────────────
   if (mode === "collapsed") {
     return (
       <TouchableOpacity
-        onPress={() => setMode("expanded")}
+        onPress={() => setExpanded(true)}
         style={{
           marginHorizontal: 20,
           marginBottom: 20,
@@ -146,11 +137,7 @@ export default function AppGuard() {
           <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, marginTop: 1 }}>
             {selectedApps.length === 0
               ? "Select apps to guard"
-              : selectedApps.length === 1
-              ? `Guarding ${selectedApps[0]}`
-              : selectedApps.length === 2
-              ? `Guarding ${selectedApps[0]} & ${selectedApps[1]}`
-              : `Guarding ${selectedApps[0]} & ${selectedApps.length - 1} more`}
+              : `Guard ${summary(names(selectedApps))}`}
           </Text>
         </View>
         <Feather name="chevron-down" size={16} color={C.mutedFg} />
@@ -159,7 +146,7 @@ export default function AppGuard() {
   }
 
   // ── Active ─────────────────────────────────────────────────────────────────
-  if (mode === "active") {
+  if (guard) {
     return (
       <View
         style={{
@@ -205,22 +192,22 @@ export default function AppGuard() {
           <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 4 }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 28, color: "#FFFFFF", lineHeight: 32 }}>
-                {formatElapsed(elapsed)}
+                {formatElapsed(elapsedSec)}
               </Text>
               <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "rgba(255,255,255,0.5)", marginTop: 2 }}>
-                combined on {selectedApps.slice(0, 2).join(" & ")}{selectedApps.length > 2 ? ` & ${selectedApps.length - 2} more` : ""}
+                since you started guarding {summary(guard.apps)}
               </Text>
 
               {/* Nudge dots */}
               <View style={{ flexDirection: "row", gap: 6, marginTop: 12, flexWrap: "wrap" }}>
-                {Array.from({ length: Math.max(nudgesGiven + 2, 5) }).map((_, i) => (
+                {Array.from({ length: Math.max(nudges + 2, 5) }).map((_, i) => (
                   <View
                     key={i}
                     style={{
                       width: 8, height: 8, borderRadius: 4,
-                      backgroundColor: i < nudgesGiven
+                      backgroundColor: i < nudges
                         ? "rgba(255,255,255,0.85)"
-                        : i === nudgesGiven
+                        : i === nudges
                         ? "rgba(255,255,255,0.35)"
                         : "rgba(255,255,255,0.12)",
                     }}
@@ -228,8 +215,8 @@ export default function AppGuard() {
                 ))}
               </View>
               <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 10, color: "rgba(255,255,255,0.35)", marginTop: 6 }}>
-                {nudgesGiven > 0 ? `${nudgesGiven} nudge${nudgesGiven > 1 ? "s" : ""} sent · ` : ""}
-                Next in {nextNudgeLabel}
+                {nudges > 0 ? `${nudges} nudge${nudges > 1 ? "s" : ""} sent · ` : ""}
+                Next nudge in {formatElapsed(nextNudgeSec)}
               </Text>
             </View>
 
@@ -259,11 +246,11 @@ export default function AppGuard() {
 
           {/* App chips */}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.08)" }}>
-            {selectedApps.map((id) => {
-              const app = APPS.find((a) => a.id === id);
+            {guard.apps.map((label) => {
+              const app = APPS.find((a) => a.label === label);
               return (
                 <View
-                  key={id}
+                  key={label}
                   style={{
                     flexDirection: "row", alignItems: "center", gap: 4,
                     borderRadius: 20, paddingHorizontal: 8, paddingVertical: 3,
@@ -272,7 +259,7 @@ export default function AppGuard() {
                 >
                   <Text style={{ fontSize: 10 }}>{app?.icon}</Text>
                   <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "rgba(255,255,255,0.6)" }}>
-                    {app?.label}
+                    {label}
                   </Text>
                 </View>
               );
@@ -283,7 +270,7 @@ export default function AppGuard() {
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 }}>
             <Feather name="clock" size={12} color="rgba(255,255,255,0.3)" />
             <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 10, color: "rgba(255,255,255,0.3)" }}>
-              Intervals: {nudgeInterval}m → {nudgeInterval * 2}m → every 2m
+              A nudge every {guard.intervalMin} minutes until you stop
             </Text>
           </View>
         </LinearGradient>
@@ -330,12 +317,12 @@ export default function AppGuard() {
             Screen Guard
           </Text>
         </View>
-        <TouchableOpacity onPress={() => setMode("collapsed")} style={{ padding: 4 }}>
+        <TouchableOpacity onPress={() => setExpanded(false)} style={{ padding: 4 }}>
           <Feather name="chevron-up" size={18} color={C.mutedFg} />
         </TouchableOpacity>
       </View>
 
-      {/* Discipline mode badge */}
+      {/* Badge */}
       <View
         style={{
           flexDirection: "row",
@@ -352,18 +339,18 @@ export default function AppGuard() {
       >
         <Feather name="zap" size={12} color={C.primary} />
         <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: C.primary }}>
-          Discipline Mode — nudges & awareness
+          Nudges & awareness
         </Text>
       </View>
 
       {/* Notice */}
       <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, lineHeight: 18, marginBottom: 16 }}>
-        You'll receive gentle nudges via notification when you open these apps.
+        You'll get a gentle notification at a steady interval until you stop. Zen Focus can't see how long you spend in each app.
       </Text>
 
       {/* App selection */}
       <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, letterSpacing: 2, textTransform: "uppercase", marginBottom: 10 }}>
-        Monitor apps
+        Apps to stay away from
       </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
         {APPS.map((app) => {
@@ -406,7 +393,7 @@ export default function AppGuard() {
 
       {/* Nudge interval */}
       <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, letterSpacing: 2, textTransform: "uppercase", marginBottom: 10 }}>
-        First nudge after
+        Nudge every
       </Text>
       <View style={{ flexDirection: "row", gap: 8, marginBottom: 20 }}>
         {NUDGE_INTERVALS.map((mins) => {
@@ -438,11 +425,6 @@ export default function AppGuard() {
         })}
       </View>
 
-      {/* Escalation preview */}
-      <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: C.mutedFg, marginBottom: 16 }}>
-        Nudges every {nudgeInterval} min → {nudgeInterval * 2} min → then every hour
-      </Text>
-
       {/* Start button */}
       <TouchableOpacity
         onPress={handleStart}
@@ -467,11 +449,7 @@ export default function AppGuard() {
         }}>
           {selectedApps.length === 0
             ? "Select at least one app"
-            : selectedApps.length === 1
-            ? `Start guarding ${selectedApps[0]}`
-            : selectedApps.length === 2
-            ? `Start guarding ${selectedApps[0]} & ${selectedApps[1]}`
-            : `Start guarding ${selectedApps[0]} & ${selectedApps.length - 1} more`}
+            : `Start guarding ${summary(names(selectedApps))}`}
         </Text>
       </TouchableOpacity>
     </View>

@@ -1,6 +1,6 @@
 import uuid
 from datetime import date
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class AttentionScoreResponse(BaseModel):
@@ -16,6 +16,10 @@ class AttentionScoreResponse(BaseModel):
     distraction_count: int
 
     model_config = {"from_attributes": True}
+
+
+class ReportDistractionsRequest(BaseModel):
+    count: int = Field(ge=0, le=10_000)  # social app opens today
 
 
 class StreakResponse(BaseModel):
@@ -34,6 +38,7 @@ class LadderLevel(BaseModel):
 
 class ProgressSummaryResponse(BaseModel):
     today_score: int
+    score_delta: int  # today minus yesterday; 0 if there was no yesterday
     current_streak: int
     longest_streak: int
     weekly_average: float

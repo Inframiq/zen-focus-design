@@ -7,14 +7,16 @@
  * can capture the misconfiguration without hard-crashing.
  */
 
-const REQUIRED_ENV = [
-  "EXPO_PUBLIC_SUPABASE_URL",
-  "EXPO_PUBLIC_SUPABASE_ANON_KEY",
-  "EXPO_PUBLIC_API_URL",
-] as const;
+// Written out in full because Expo only substitutes literal process.env.NAME
+// references at build time; process.env[name] is always undefined in a release.
+const REQUIRED_ENV = {
+  EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,
+  EXPO_PUBLIC_SUPABASE_ANON_KEY: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+  EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL,
+};
 
 export function validateEnv(): void {
-  const missing = REQUIRED_ENV.filter((key) => !process.env[key]);
+  const missing = Object.entries(REQUIRED_ENV).filter(([, value]) => !value).map(([name]) => name);
   if (missing.length === 0) return;
 
   const msg =
@@ -24,7 +26,6 @@ export function validateEnv(): void {
   if (__DEV__) {
     throw new Error(msg);
   } else {
-    // eslint-disable-next-line no-console
     console.error(msg);
   }
 }

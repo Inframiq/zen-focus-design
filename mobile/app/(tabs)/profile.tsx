@@ -7,7 +7,11 @@ import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useAuth } from "@/lib/auth-context";
+import ConfirmModal from "@/components/ConfirmModal";
+import { useSubscription } from "@/hooks/use-subscription";
 import { apiFetch } from "@/lib/api";
+import { loadReminderPrefs, type ReminderPrefs, saveReminderPref } from "@/lib/reminders";
+import { useTabFocus } from "@/lib/tab-focus";
 import { useDiscipline, DISCIPLINE_CONFIG, DisciplineMode } from "@/lib/discipline-context";
 
 const C = {
@@ -16,7 +20,7 @@ const C = {
   accent: "#C59B35", border: "#E3DAD0",
 };
 
-const PRO_FEATURES: Array<{ icon: React.ComponentProps<typeof Feather>["name"]; label: string }> = [
+const PRO_FEATURES: { icon: React.ComponentProps<typeof Feather>["name"]; label: string }[] = [
   { icon: "message-circle", label: "Unlimited AI Coaching" },
   { icon: "trending-up",    label: "Full Attention Ladder — All 5 Levels" },
   { icon: "zap",            label: "Behavior Insights & Advanced Analytics" },
@@ -30,25 +34,33 @@ const LOCKED_FEATURES = [
   "Deep Focus Monk Mode",
 ];
 
-const MOCK_IS_PRO = false;
-const MOCK_AI_USED = 2;
-const MOCK_AI_LIMIT = 3;
-const MOCK_PLAN = "Pro Monthly";
-const MOCK_RENEWAL = "Apr 12, 2026";
+const PROFILE_TAB = 4;
 
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, session, signOut } = useAuth();
   const { mode, changesLeft, changeMode } = useDiscipline();
   const [dbDisplayName, setDbDisplayName] = useState<string | null>(null);
-  const [isPro, setIsPro] = useState(MOCK_IS_PRO);
-  const [aiUsed] = useState(MOCK_AI_USED);
+  const { subscription, refetch } = useSubscription();
   const [showUpgrade, setShowUpgrade] = useState(false);
-  const [notifications, setNotifications] = useState({ morning: true, evening: true, focus: false });
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [notifications, setNotifications] = useState<ReminderPrefs | null>(null);
 
-  const aiLimit = MOCK_AI_LIMIT;
+  const isPro = subscription?.is_pro ?? false;
+  const aiUsed = subscription?.ai_messages_used_today ?? 0;
+  const aiLimit = subscription?.ai_messages_limit ?? 3;
   const depleted = aiUsed >= aiLimit;
   const canChange = changesLeft > 0;
+
+  useEffect(() => {
+    loadReminderPrefs().then(setNotifications);
+  }, []);
+
+  // The message count changes while chatting, so look again each time this tab opens
+  const { isFocused } = useTabFocus(PROFILE_TAB);
+  useEffect(() => {
+    if (isFocused) refetch();
+  }, [isFocused, refetch]);
 
   useEffect(() => {
     if (!session?.access_token) return;
@@ -65,13 +77,6 @@ export default function ProfileScreen() {
   const email = user?.email ?? "";
   const MAX_DAILY = 2;
 
-  const handleSignOut = () => {
-    Alert.alert("Sign out", "Are you sure?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Sign out", style: "destructive", onPress: signOut },
-    ]);
-  };
-
   const handleModeChange = (next: DisciplineMode) => {
     if (next === mode) return;
     const ok = changeMode(next);
@@ -80,6 +85,14 @@ export default function ProfileScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <ConfirmModal
+        visible={confirmSignOut}
+        title="Sign out?"
+        message="Your habits stay on this phone for when you sign back in."
+        confirmLabel="Sign out"
+        onConfirm={() => { setConfirmSignOut(false); signOut(); }}
+        onCancel={() => setConfirmSignOut(false)}
+      />
       <SafeAreaView style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
 
@@ -143,7 +156,7 @@ export default function ProfileScreen() {
                   <View style={{ backgroundColor: "hsl(42,65%,52%)", borderRadius: 12, paddingHorizontal: 8, paddingVertical: 2 }}>
                     <Text style={{ fontFamily: "DMSans_700Bold", fontSize: 10, color: "#FFFFFF", letterSpacing: 1.2 }}>PRO</Text>
                   </View>
-                  <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 13, color: "#FFFFFF" }}>{MOCK_PLAN}</Text>
+                  <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 13, color: "#FFFFFF" }}>{subscription?.plan_type === "pro_annual" ? "Pro Annual" : "Pro Monthly"}</Text>
                   <View style={{ marginLeft: "auto", flexDirection: "row", alignItems: "center", gap: 6 }}>
                     <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: "#4ADE80" }} />
                     <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "rgba(255,255,255,0.5)" }}>Active</Text>
@@ -163,23 +176,14 @@ export default function ProfileScreen() {
                   ))}
                 </View>
 
-                {/* Footer */}
-                <View style={{
-                  flexDirection: "row", alignItems: "center", paddingTop: 16,
-                  borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.1)",
-                }}>
-                  <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "rgba(255,255,255,0.35)" }}>
-                    Renews {MOCK_RENEWAL}
+                {subscription?.end_date && (
+                  <Text style={{
+                    fontFamily: "DMSans_400Regular", fontSize: 11, color: "rgba(255,255,255,0.35)",
+                    paddingTop: 16, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.1)",
+                  }}>
+                    {subscription.status === "cancelled" ? "Ends" : "Renews"} {new Date(subscription.end_date).toLocaleDateString()}
                   </Text>
-                  <TouchableOpacity onPress={() => setIsPro(false)} style={{ marginLeft: "auto" }}>
-                    <Text style={{
-                      fontFamily: "DMSans_400Regular", fontSize: 11,
-                      color: "rgba(255,255,255,0.35)", textDecorationLine: "underline",
-                    }}>
-                      Cancel
-                    </Text>
-                  </TouchableOpacity>
-                </View>
+                )}
               </LinearGradient>
             ) : (
               /* Free card */
@@ -206,19 +210,19 @@ export default function ProfileScreen() {
                       fontFamily: "DMSans_600SemiBold", fontSize: 12,
                       color: depleted ? "#EF4444" : C.fg,
                     }}>
-                      {aiUsed} / {aiLimit}
+                      {subscription ? `${aiUsed} / ${aiLimit}` : "–"}
                     </Text>
                   </View>
                   <View style={{ height: 6, borderRadius: 3, backgroundColor: C.muted, overflow: "hidden" }}>
                     <View style={{
                       height: 6, borderRadius: 3,
-                      width: `${(aiUsed / aiLimit) * 100}%` as any,
+                      width: `${Math.min(100, (aiUsed / aiLimit) * 100)}%` as any,
                       backgroundColor: depleted ? "#EF4444" : C.primary,
                     }} />
                   </View>
                   {depleted && (
                     <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 10, color: "#EF4444", marginTop: 4 }}>
-                      Daily limit reached. Resets at midnight.
+                      Daily limit reached. Resets at midnight UTC.
                     </Text>
                   )}
                 </View>
@@ -265,7 +269,7 @@ export default function ProfileScreen() {
                 </Text>
               </View>
               <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: C.mutedFg, marginBottom: 16 }}>
-                Affects Screen Guard nudge frequency. Max {MAX_DAILY} changes per day.
+                Sets how much each social app you open lowers your score. Max {MAX_DAILY} changes per day.
               </Text>
               <View style={{ gap: 8 }}>
                 {(["gentle", "balanced", "strict"] as DisciplineMode[]).map((m) => {
@@ -315,16 +319,20 @@ export default function ProfileScreen() {
                 <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 16, color: C.fg }}>Notifications</Text>
               </View>
               <View style={{ gap: 16 }}>
-                {[
+                {([
                   { key: "morning", label: "Morning focus reminder" },
                   { key: "evening", label: "Evening reflection reminder" },
                   { key: "focus",   label: "Focus session alerts" },
-                ].map((item) => (
+                ] as const).map((item) => (
                   <View key={item.key} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                     <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.fg }}>{item.label}</Text>
                     <Switch
-                      value={notifications[item.key as keyof typeof notifications]}
-                      onValueChange={(v) => setNotifications((p) => ({ ...p, [item.key]: v }))}
+                      value={notifications?.[item.key] ?? false}
+                      disabled={!notifications}
+                      onValueChange={(v) => {
+                        setNotifications((p) => p && { ...p, [item.key]: v });
+                        saveReminderPref(item.key, v);
+                      }}
                       trackColor={{ false: C.muted, true: C.primary }}
                       thumbColor="#FFFFFF"
                     />
@@ -343,13 +351,13 @@ export default function ProfileScreen() {
                 <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 16, color: C.fg }}>Privacy</Text>
               </View>
               <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: C.mutedFg, lineHeight: 20 }}>
-                Your focus data stays private and secure. AI Monk processes insights on-device and never shares your personal data.
+                Your focus history and profile are stored in your account. What you write to the Monk, including reasons for unlocking early, is sent to an AI provider to write the reply.
               </Text>
             </View>
 
             {/* ── Sign out ──────────────────────────────────── */}
             <TouchableOpacity
-              onPress={handleSignOut}
+              onPress={() => setConfirmSignOut(true)}
               style={{
                 flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10,
                 paddingVertical: 16, borderRadius: 18,
@@ -388,9 +396,7 @@ export default function ProfileScreen() {
               </Text>
 
               {/* Monthly plan */}
-              <TouchableOpacity
-                onPress={() => { setIsPro(true); setShowUpgrade(false); }}
-                activeOpacity={0.9}
+              <View
                 style={{ borderRadius: 20, overflow: "hidden", marginBottom: 12 }}
               >
                 <LinearGradient
@@ -407,12 +413,10 @@ export default function ProfileScreen() {
                     </Text>
                   </View>
                 </LinearGradient>
-              </TouchableOpacity>
+              </View>
 
               {/* Annual plan */}
-              <TouchableOpacity
-                onPress={() => { setIsPro(true); setShowUpgrade(false); }}
-                activeOpacity={0.9}
+              <View
                 style={{ borderRadius: 20, overflow: "hidden", marginBottom: 24 }}
               >
                 <LinearGradient
@@ -437,10 +441,10 @@ export default function ProfileScreen() {
                     </Text>
                   </View>
                 </LinearGradient>
-              </TouchableOpacity>
+              </View>
 
               <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, textAlign: "center" }}>
-                Cancel anytime. No hidden fees.
+                Pro isn't available yet, so you can't be charged. These are the planned prices.
               </Text>
             </View>
           </View>

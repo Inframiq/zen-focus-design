@@ -51,11 +51,10 @@ class Subscription(Base):
 
     @property
     def is_pro(self) -> bool:
-        from datetime import datetime, timezone
         if self.plan_type == "free":
             return False
-        if self.status != "active":
-            return False
-        if self.end_date and self.end_date < datetime.now(timezone.utc):
-            return False
-        return True
+        in_paid_period = self.end_date is not None and self.end_date > datetime.now(timezone.utc)
+        if self.status == "active":
+            return self.end_date is None or in_paid_period
+        # Cancelling stops renewal; the period already paid for stays usable.
+        return self.status == "cancelled" and in_paid_period

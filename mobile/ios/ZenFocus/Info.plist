@@ -31,6 +31,10 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Zen Focus adds your habits to your calendar when you ask it to.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Zen Focus adds your habits to your calendar when you ask it to.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>SplashScreen</string>
 	<key>UIRequiredDeviceCapabilities</key>

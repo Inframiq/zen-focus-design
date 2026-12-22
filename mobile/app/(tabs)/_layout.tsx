@@ -1,7 +1,7 @@
-import React, { useEffect, useState, useCallback, useRef } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { View, Text, TouchableOpacity, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { usePathname, useRouter } from "expo-router";
+import { usePathname } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { GestureDetector, Gesture } from "react-native-gesture-handler";
 import Reanimated, {
@@ -12,7 +12,7 @@ import Reanimated, {
   type SharedValue,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
-import { TabFocusContext } from "@/lib/tab-focus";
+import { onOpenTab, TabFocusContext } from "@/lib/tab-focus";
 
 // Screen components — rendered in the pager
 import HomeScreen    from "./index";
@@ -192,41 +192,35 @@ function TabBar({
 export default function TabsLayout() {
   const { width: W } = useWindowDimensions();
   const pathname     = usePathname();
-  const router       = useRouter();
 
-  const [activeIndex, setActiveIndex] = useState(0);
+  // The route only matters for where to start; after that the pager is in charge
+  const [activeIndex, setActiveIndex] = useState(() =>
+    Math.max(0, TABS.findIndex((t) => t.path === pathname))
+  );
 
   // UI-thread copy so gesture callbacks don't capture stale JS state
-  const activeIndexSV  = useSharedValue(0);
-  const translateX     = useSharedValue(0);
-  // Flag: true when pathname change was triggered by us — skip re-animating
-  const isInternalNav  = useRef(false);
+  const activeIndexSV  = useSharedValue(activeIndex);
+  const translateX     = useSharedValue(-activeIndex * W);
 
-  // Sync when Expo Router navigates programmatically (e.g. home screen → focus tab)
+  // Keep the page aligned when the screen width changes
   useEffect(() => {
-    const idx = TABS.findIndex((t) => t.path === pathname);
-    if (idx < 0 || idx === activeIndexSV.value) return;
-    activeIndexSV.value = idx;
-    setActiveIndex(idx);
-    if (isInternalNav.current) {
-      // Our own goToTab triggered this — animation is already running, don't restart it
-      isInternalNav.current = false;
-    } else {
-      // Truly external navigation — animate to the new tab
-      translateX.value = withSpring(-idx * W, SPRING);
-    }
-  }, [pathname, W]);
+    translateX.value = -activeIndexSV.value * W;
+  }, [W, activeIndexSV, translateX]);
 
   // Called from gesture onEnd and tab bar press
-  const goToTab = useCallback(
-    (idx: number) => {
-      isInternalNav.current = true;
-      setActiveIndex(idx);
-      Haptics.selectionAsync();
-      router.navigate(TABS[idx].path as any);
-    },
-    [router]
-  );
+  const goToTab = useCallback((idx: number) => {
+    setActiveIndex(idx);
+    Haptics.selectionAsync();
+  }, []);
+
+  const slideTo = useCallback((idx: number) => {
+    activeIndexSV.value = idx;
+    translateX.value = withSpring(-idx * W, SPRING);
+    setActiveIndex(idx);
+  }, [W, activeIndexSV, translateX]);
+
+  // Buttons and notifications that open a tab
+  useEffect(() => onOpenTab((name) => slideTo(TABS.findIndex((t) => t.name === name))), [slideTo]);
 
   // ── Swipe gesture (runs on UI thread for zero-lag tracking) ──────────────
   const swipe = Gesture.Pan()
@@ -300,9 +294,8 @@ export default function TabsLayout() {
           translateX={translateX}
           W={W}
           onTabPress={(idx) => {
-            activeIndexSV.value = idx;
-            translateX.value = withSpring(-idx * W, SPRING);
-            goToTab(idx);
+            slideTo(idx);
+            Haptics.selectionAsync();
           }}
         />
       </View>

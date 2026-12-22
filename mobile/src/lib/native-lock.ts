@@ -9,6 +9,15 @@ import { NativeModules, Platform } from "react-native";
 
 const { AccessibilityServiceModule, FamilyControlsModule } = NativeModules;
 
+/**
+ * Whether this build can really block apps. iOS needs Family Controls app
+ * extensions and Apple's entitlement, which aren't set up yet.
+ */
+export function isAppBlockingSupported(): boolean {
+  if (Platform.OS === "web") return true; // dev-only target: lets the lock UI be tested
+  return Platform.OS === "android" && !!AccessibilityServiceModule;
+}
+
 // ── Android ──────────────────────────────────────────────────────────────────
 
 export async function isAccessibilityEnabled(): Promise<boolean> {
@@ -101,7 +110,8 @@ export async function resetDistractionCount(): Promise<void> {
 // ── iOS Authorization ─────────────────────────────────────────────────────────
 
 export async function requestFamilyControlsAuth(): Promise<boolean> {
-  if (Platform.OS !== "ios" || !FamilyControlsModule) return true;
+  if (Platform.OS !== "ios") return true;
+  if (!FamilyControlsModule) return false;
   try {
     await FamilyControlsModule.requestAuthorization();
     return true;
@@ -113,6 +123,7 @@ export async function requestFamilyControlsAuth(): Promise<boolean> {
 export async function getFamilyControlsStatus(): Promise<
   "approved" | "denied" | "notDetermined" | "unknown"
 > {
-  if (Platform.OS !== "ios" || !FamilyControlsModule) return "approved";
+  if (Platform.OS !== "ios") return "approved";
+  if (!FamilyControlsModule) return "unknown";
   return FamilyControlsModule.getAuthorizationStatus();
 }

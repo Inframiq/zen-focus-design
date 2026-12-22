@@ -9,7 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
-import { FocusLock } from "@/hooks/use-focus-lock";
+import type { FocusLock } from "@/lib/lock-status";
 
 const C = {
   bg: "#F8F6F3", card: "#F5F0E8", muted: "#EAE3DA",

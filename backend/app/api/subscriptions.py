@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, status as http_status
 from sqlalchemy.ext.asyncio import AsyncSession
 from redis.asyncio import Redis
 
@@ -33,29 +35,22 @@ async def get_my_subscription(
     return data
 
 
-@router.post("/subscribe", response_model=SubscriptionResponse)
+@router.post("/subscribe", status_code=http_status.HTTP_501_NOT_IMPLEMENTED)
 async def subscribe(
     body: SubscribeRequest,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-    redis: Redis = Depends(get_redis),
 ):
     """
-    Activate a Pro subscription for the current user.
+    Not available until a payment provider is connected.
 
-    In production this endpoint is called AFTER your payment provider confirms
-    the charge (Stripe webhook / Apple IAP receipt validation / Google Play).
-    Pass the provider's subscription ID in payment_provider_id for reconciliation.
+    Pro must only be granted after the server itself has verified a payment
+    (Stripe webhook signature, or App Store / Google Play receipt validation).
+    Never trust payment_provider_id from the client.
     """
-    sub = await subscription_service.subscribe(
-        db,
-        current_user.id,
-        body.plan_type,
-        body.payment_provider,
-        body.payment_provider_id,
+    raise HTTPException(
+        status_code=http_status.HTTP_501_NOT_IMPLEMENTED,
+        detail={"code": "PAYMENTS_UNAVAILABLE", "message": "Pro subscriptions aren't available yet."},
     )
-    data = await subscription_service.build_subscription_response(sub, current_user.id, redis)
-    return data
 
 
 @router.post("/cancel", response_model=SubscriptionResponse)
@@ -85,10 +80,7 @@ async def restore_subscription(
     Re-activate a cancelled subscription before end_date passes.
     Used when a user cancels then changes their mind.
     """
-    from fastapi import HTTPException, status as http_status
-    from datetime import datetime, timezone
-
-    if sub is None or sub.plan_type == "free":
+    if sub is None or sub.plan_type == "free" or sub.status not in ("active", "cancelled"):
         raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail="No Pro subscription to restore")
 
     if sub.end_date and sub.end_date < datetime.now(timezone.utc):

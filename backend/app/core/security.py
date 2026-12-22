@@ -1,6 +1,5 @@
 import logging
 from datetime import datetime, timezone
-from functools import lru_cache
 
 import httpx
 from jose import JWTError, jwk, jwt
@@ -10,18 +9,25 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 
 
-@lru_cache(maxsize=1)
+_jwks_cache: list[dict] = []
+
+
 def _fetch_jwks() -> list[dict]:
     """
-    Fetch Supabase's public JWKS once and cache it for the lifetime of the process.
+    Fetch Supabase's public JWKS and cache it for the lifetime of the process.
+    Failures are not cached, so a network blip can't lock everyone out.
     Used to verify ES256-signed JWTs (newer Supabase projects).
     """
+    global _jwks_cache
+    if _jwks_cache:
+        return _jwks_cache
     url = f"{settings.SUPABASE_URL}/auth/v1/.well-known/jwks.json"
     try:
         response = httpx.get(url, timeout=10)
         response.raise_for_status()
         keys = response.json().get("keys", [])
         logger.info("Loaded %d key(s) from Supabase JWKS", len(keys))
+        _jwks_cache = keys
         return keys
     except Exception as e:
         logger.warning("Failed to fetch Supabase JWKS from %s: %s", url, e)

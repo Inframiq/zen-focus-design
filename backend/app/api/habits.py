@@ -4,9 +4,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.api.deps import get_current_user
 from app.models.user import User
-from app.schemas.habit import CreateHabitRequest, UpdateHabitRequest, HabitResponse, HabitWithStatus
-from app.services import habit_service
-from app.workers.tasks import recalculate_daily_score
+from app.schemas.habit import CreateHabitRequest, UpdateHabitRequest, HabitResponse, HabitWithStatus, SyncHabitsRequest, SyncHabitsResponse
+from app.services import habit_service, progress_service
+from app.utils.timezone import today_in_tz
 import uuid
 
 router = APIRouter()
@@ -34,7 +34,24 @@ async def habits_today(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    return await habit_service.get_habits_today(db, current_user.id)
+    return await habit_service.get_habits_today(db, current_user.id, today_in_tz(current_user.timezone))
+
+
+@router.put("/sync", response_model=SyncHabitsResponse)
+async def sync_habits(
+    body: SyncHabitsRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Make the server match the phone's full habit list and today's completions.
+    The phone owns habits; this keeps scores and streaks correct. Repeatable.
+    """
+    await habit_service.sync_habits(
+        db, current_user.id, body.habits, today_in_tz(current_user.timezone)
+    )
+    score, _ = await progress_service.upsert_daily_score(db, current_user)
+    return {"completed": score.habits_completed, "total": score.habits_total}
 
 
 @router.put("/{habit_id}", response_model=HabitResponse)
@@ -62,8 +79,10 @@ async def complete_habit(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    log = await habit_service.complete_habit(db, current_user.id, habit_id)
-    recalculate_daily_score.delay(str(current_user.id), current_user.discipline_mode)
+    log = await habit_service.complete_habit(
+        db, current_user.id, habit_id, today_in_tz(current_user.timezone)
+    )
+    await progress_service.upsert_daily_score(db, current_user)
     return {"id": str(log.id), "completed_at": log.completed_at}
 
 
@@ -73,4 +92,7 @@ async def uncomplete_habit(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    await habit_service.uncomplete_habit(db, current_user.id, habit_id)
+    await habit_service.uncomplete_habit(
+        db, current_user.id, habit_id, today_in_tz(current_user.timezone)
+    )
+    await progress_service.upsert_daily_score(db, current_user)

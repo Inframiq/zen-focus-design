@@ -9,28 +9,18 @@ export function useAppState(callbacks: {
   onBackground?: () => void;
   onForeground?: () => void;
 }) {
-  const appStateRef = useRef<AppStateStatus>(AppState.currentState);
+  const latest = useRef(callbacks);
+  useEffect(() => {
+    latest.current = callbacks;
+  });
 
   useEffect(() => {
-    const subscription = AppState.addEventListener("change", (nextState) => {
-      const prev = appStateRef.current;
-      appStateRef.current = nextState;
-
-      if (
-        (prev === "active") &&
-        (nextState === "background" || nextState === "inactive")
-      ) {
-        callbacks.onBackground?.();
-      }
-
-      if (
-        (prev === "background" || prev === "inactive") &&
-        nextState === "active"
-      ) {
-        callbacks.onForeground?.();
-      }
+    let prev: AppStateStatus = AppState.currentState;
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (prev === "active" && next !== "active") latest.current.onBackground?.();
+      if (prev !== "active" && next === "active") latest.current.onForeground?.();
+      prev = next;
     });
-
     return () => subscription.remove();
-  }, [callbacks.onBackground, callbacks.onForeground]);
+  }, []);
 }

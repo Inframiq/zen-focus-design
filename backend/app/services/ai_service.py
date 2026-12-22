@@ -1,6 +1,6 @@
 import uuid
 import json
-import asyncio
+import logging
 from datetime import date, timedelta
 from typing import AsyncGenerator
 
@@ -15,6 +15,8 @@ from app.models.habit_log import HabitLog
 from app.models.user import User
 from app.agents.behavior_analysis_agent import BehaviorAnalysisAgent
 from app.agents.coaching_agent import CoachingAgent
+
+logger = logging.getLogger(__name__)
 
 BEHAVIOR_CACHE_TTL = 3600  # 1 hour
 
@@ -104,10 +106,8 @@ async def stream_chat(
 
     full_text = "".join(full_response)
 
-    # Persist messages in background
-    asyncio.create_task(
-        _persist_messages(db, conv.id, message, full_text)
-    )
+    # Awaited: a detached task could outlive the request's database session.
+    await _persist_messages(db, conv.id, message, full_text)
 
     yield json.dumps({"chunk": "", "done": True, "conversation_id": str(conv.id)})
 
@@ -118,6 +118,7 @@ async def _persist_messages(db: AsyncSession, conversation_id: uuid.UUID, user_m
         db.add(AIMessage(conversation_id=conversation_id, role="assistant", content=assistant_msg))
         await db.commit()
     except Exception:
+        logger.exception("Could not save chat messages")
         await db.rollback()
 
 
