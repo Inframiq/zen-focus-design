@@ -12,6 +12,14 @@ In the Supabase SQL Editor, run these in order. Both are safe to run again.
 1. `backend/supabase_schema.sql` creates the tables, or repairs ones made by an older version.
 2. `backend/rls_policies.sql` sets who can read and change what.
 
+## Set up the password reset email
+
+The app asks for a code, but Supabase's default email only contains a link. In the Supabase dashboard, open the **Reset Password** email template (under Authentication) and replace the link with:
+
+```html
+<p>Your Zen Focus code is <strong>{{ .Token }}</strong></p>
+```
+
 ## Run the backend
 
 Needs Python 3.12 and Redis.

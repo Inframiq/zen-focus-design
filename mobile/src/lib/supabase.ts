@@ -28,3 +28,15 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     ...(Platform.OS === "web" ? { lock: processLock } : {}),
   },
 });
+
+/** A separate client that keeps its sign-in in memory only. For password resets. */
+export const createRecoveryClient = () =>
+  createClient(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      storageKey: `${AUTH_STORAGE_KEY}-recovery`,
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      ...(Platform.OS === "web" ? { lock: processLock } : {}),
+    },
+  });

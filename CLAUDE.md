@@ -39,7 +39,7 @@ mobile/
 │   │   └── profile.tsx         # Discipline mode + account link + sign out
 │   ├── (auth)/
 │   │   ├── login.tsx           # Sign in / sign up + forgot password link
-│   │   └── forgot-password.tsx # Password reset via Supabase email
+│   │   └── forgot-password.tsx # Password reset with an emailed code (src/lib/password-reset.ts)
 │   ├── _layout.tsx             # Root layout (auth guard, onboarding check, notification tap handler)
 │   ├── account.tsx             # Account settings (edit name, change password, delete account)
 │   ├── lock.tsx                # Focus Lock screen
