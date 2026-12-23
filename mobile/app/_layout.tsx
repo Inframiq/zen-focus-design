@@ -12,6 +12,7 @@ import {
   DMSans_700Bold,
 } from "@expo-google-fonts/dm-sans";
 import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
 import * as Notifications from "expo-notifications";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { DisciplineProvider } from "@/lib/discipline-context";
@@ -27,6 +28,7 @@ import ProfileSync from "@/components/ProfileSync";
 import { FocusLockProvider } from "@/hooks/use-focus-lock";
 import { apiFetch } from "@/lib/api";
 import { openTab } from "@/lib/tab-focus";
+import { shouldSkipLogin } from "@/lib/skip-login";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 // Validate required environment variables as early as possible.
@@ -62,6 +64,10 @@ function RootLayoutNav() {
     if (loading) return;
     const inAuthGroup = area === "(auth)";
     if (!token) {
+      if (shouldSkipLogin()) {
+        if (inAuthGroup) router.replace("/(tabs)");
+        return;
+      }
       if (!inAuthGroup) router.replace("/(auth)/login");
       return;
     }
@@ -96,6 +102,8 @@ function RootLayoutNav() {
 
   return (
     <>
+      {/* Every screen is light, even when the phone is in dark mode */}
+      <StatusBar style="dark" />
       <AppStateGuard />
       <ProfileSync />
       <Stack screenOptions={{ headerShown: false }}>
