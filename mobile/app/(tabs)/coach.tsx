@@ -73,6 +73,7 @@ export default function CoachScreen() {
 
   const hasConversation = messages.length > 1;
 
+  // Raised cards need solid backgrounds: Android draws the shadow through see-through ones
   const renderMessage = ({ item }: { item: Message }) => {
     const isUser = item.role === "user";
     return (
@@ -82,7 +83,7 @@ export default function CoachScreen() {
             <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: "#E8A838", marginTop: 16, flexShrink: 0 }} />
             <View style={{
               flex: 1, paddingHorizontal: 20, paddingVertical: 16, borderRadius: 20,
-              backgroundColor: "rgba(255,253,249,0.98)",
+              backgroundColor: "#FFFDF9",
               shadowColor: "#171534", shadowOffset: { width: 0, height: 6 },
               shadowOpacity: 0.38, shadowRadius: 7, elevation: 18,
               borderWidth: 1, borderColor: "rgba(232,222,210,0.6)",
@@ -166,7 +167,8 @@ export default function CoachScreen() {
         {/* Messages */}
         <FlatList
           ref={flatListRef}
-          data={messages}
+          // The opening card already shows the greeting until there's a conversation
+          data={hasConversation ? messages : []}
           keyExtractor={(m) => m.id}
           renderItem={renderMessage}
           contentContainerStyle={{ paddingTop: 8, paddingBottom: 8 }}
@@ -177,7 +179,7 @@ export default function CoachScreen() {
                 {/* Opening card */}
                 <View style={{
                   paddingHorizontal: 20, paddingVertical: 20, borderRadius: 20,
-                  backgroundColor: "rgba(255,253,249,0.95)",
+                  backgroundColor: "#FFFDF9",
                   shadowColor: "#171534", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.35, shadowRadius: 7, elevation: 18,
                   borderWidth: 1, borderColor: "rgba(232,222,210,0.6)",
                   marginBottom: 24,
@@ -197,7 +199,7 @@ export default function CoachScreen() {
                     style={{
                       flexDirection: "row", alignItems: "center", justifyContent: "space-between",
                       paddingHorizontal: 16, paddingVertical: 14, borderRadius: 18, marginBottom: 8,
-                      backgroundColor: "rgba(255,252,248,0.9)",
+                      backgroundColor: "#FEFBF7",
                       borderWidth: 1, borderColor: "rgba(200,185,165,0.5)",
                       shadowColor: "#171534", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.30, shadowRadius: 4, elevation: 10,
                     }}
@@ -216,7 +218,7 @@ export default function CoachScreen() {
                 <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: "#E8A838", marginTop: 16, flexShrink: 0 }} />
                 <View style={{
                   paddingHorizontal: 20, paddingVertical: 16, borderRadius: 20,
-                  backgroundColor: "rgba(255,253,249,0.98)",
+                  backgroundColor: "#FFFDF9",
                   borderWidth: 1, borderColor: "rgba(232,222,210,0.6)",
                   flexDirection: "row", gap: 6, alignItems: "center",
                 }}>
@@ -234,7 +236,7 @@ export default function CoachScreen() {
           <View style={{
             flexDirection: "row", alignItems: "flex-end", gap: 10,
             paddingHorizontal: 16, paddingVertical: 12, borderRadius: 24,
-            backgroundColor: "rgba(255,253,248,0.95)",
+            backgroundColor: "#FFFDF8",
             borderWidth: 1, borderColor: "rgba(200,185,165,0.5)",
             shadowColor: "#171534", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.30, shadowRadius: 6, elevation: 12,
           }}>

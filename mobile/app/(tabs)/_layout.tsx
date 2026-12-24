@@ -49,6 +49,21 @@ const TABS = [
 // Only the 5 visible tabs are swipeable
 const SWIPE_COUNT = 5;
 
+// Habits has no button of its own; it opens from Progress, so Progress stays lit
+const LAST_BAR_INDEX = SWIPE_COUNT - 1;
+const HABITS_BAR_INDEX = TABS.findIndex((t) => t.name === "progress");
+
+// Pager position (0 = Home … 5 = Habits) → position of the highlight in the bar.
+// It holds on the last button until halfway to Habits, so pulling past the edge of
+// Profile doesn't move it.
+function barPosition(translateX: number, W: number) {
+  "worklet";
+  const t = -translateX / W;
+  if (t <= LAST_BAR_INDEX) return Math.max(0, t);
+  const amt = Math.min(1, Math.max(0, (t - LAST_BAR_INDEX - 0.5) * 2));
+  return LAST_BAR_INDEX + (HABITS_BAR_INDEX - LAST_BAR_INDEX) * amt;
+}
+
 // ── Tab bar item ─────────────────────────────────────────────────────────────
 // Reads translateX (continuous float) so it fades in real-time as you drag,
 // not just when the discrete activeIndex integer flips.
@@ -69,19 +84,19 @@ function TabItem({
 }) {
   // amt: 1.0 = fully focused, 0.0 = fully unfocused — updates every frame during drag
   const focusedStyle = useAnimatedStyle(() => {
-    const t   = -translateX.value / W;          // continuous float, e.g. 1.6 while dragging
+    const t   = barPosition(translateX.value, W); // continuous float, e.g. 1.6 while dragging
     const amt = Math.max(0, 1 - Math.abs(t - tabIndex));
     return { opacity: amt };
   });
 
   const mutedStyle = useAnimatedStyle(() => {
-    const t   = -translateX.value / W;
+    const t   = barPosition(translateX.value, W);
     const amt = Math.max(0, 1 - Math.abs(t - tabIndex));
     return { opacity: 1 - amt };
   });
 
   const scaleStyle = useAnimatedStyle(() => {
-    const t   = -translateX.value / W;
+    const t   = barPosition(translateX.value, W);
     const amt = Math.max(0, 1 - Math.abs(t - tabIndex));
     return { transform: [{ scale: 0.92 + amt * 0.08 }] };
   });
@@ -135,9 +150,7 @@ function TabBar({
 
   // Single pill slides continuously across the bar as you drag
   const pillStyle = useAnimatedStyle(() => {
-    const t       = -translateX.value / W;
-    const clamped = Math.max(0, Math.min(barTabs.length - 1, t));
-    const center  = clamped * tabW + tabW / 2;
+    const center = barPosition(translateX.value, W) * tabW + tabW / 2;
     return { transform: [{ translateX: center - pillW / 2 }] };
   });
 
