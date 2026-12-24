@@ -75,10 +75,10 @@ export default function LoginScreen() {
             }}>
               <Image source={require("../../assets/icon.png")} style={{ width: 96, height: 96, borderRadius: 24 }} accessibilityIgnoresInvertColors />
             </View>
-            <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 36, color: C.fg, marginBottom: 6 }}>
+            <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 36, color: C.fg, marginBottom: 6 }}>
               Zen Monk
             </Text>
-            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>
+            <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg }}>
               Mindful productivity, every day
             </Text>
           </View>
@@ -89,7 +89,7 @@ export default function LoginScreen() {
               style={{
                 backgroundColor: C.card, color: C.fg, borderRadius: 18,
                 paddingHorizontal: 16, paddingVertical: 16, fontSize: 14,
-                borderWidth: 1.5, borderColor: C.border, fontFamily: "DMSans_400Regular",
+                borderWidth: 1.5, borderColor: C.border, fontFamily: "HankenGrotesk_400Regular",
               }}
               placeholder="Email"
               placeholderTextColor={C.mutedFg}
@@ -103,7 +103,7 @@ export default function LoginScreen() {
               style={{
                 backgroundColor: C.card, color: C.fg, borderRadius: 18,
                 paddingHorizontal: 16, paddingVertical: 16, fontSize: 14,
-                borderWidth: 1.5, borderColor: C.border, fontFamily: "DMSans_400Regular",
+                borderWidth: 1.5, borderColor: C.border, fontFamily: "HankenGrotesk_400Regular",
               }}
               placeholder="Password"
               placeholderTextColor={C.mutedFg}
@@ -113,10 +113,10 @@ export default function LoginScreen() {
             />
 
             {error ? (
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "#DC2626", textAlign: "center" }}>{error}</Text>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#DC2626", textAlign: "center" }}>{error}</Text>
             ) : null}
             {notice ? (
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: C.fg, textAlign: "center", lineHeight: 20 }}>{notice}</Text>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: C.fg, textAlign: "center", lineHeight: 20 }}>{notice}</Text>
             ) : null}
 
             <TouchableOpacity
@@ -133,14 +133,14 @@ export default function LoginScreen() {
               {loading ? (
                 <ActivityIndicator color="#F5F0E8" />
               ) : (
-                <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 16, color: canSubmit ? "#F5F0E8" : C.mutedFg }}>
+                <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 16, color: canSubmit ? "#F5F0E8" : C.mutedFg }}>
                   {isSignUp ? "Create Account" : "Sign In"}
                 </Text>
               )}
             </TouchableOpacity>
 
             <TouchableOpacity onPress={() => { setIsSignUp((v) => !v); setError(""); setNotice(""); }} style={{ paddingVertical: 12, alignItems: "center" }}>
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg }}>
                 {isSignUp ? "Already have an account? Sign in" : "No account? Sign up"}
               </Text>
             </TouchableOpacity>
@@ -150,7 +150,7 @@ export default function LoginScreen() {
                 onPress={() => router.push("/(auth)/forgot-password")}
                 style={{ paddingVertical: 8, alignItems: "center" }}
               >
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, textDecorationLine: "underline" }}>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, textDecorationLine: "underline" }}>
                   Forgot password?
                 </Text>
               </TouchableOpacity>

@@ -44,8 +44,8 @@ export default function QuickFocusFAB() {
             }}
             activeOpacity={0.85}
           >
-            <Text style={{ fontSize: 11 }}>🔒</Text>
-            <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 12, color: "#FFFFFF" }}>
+            <Text style={{ fontSize: 12 }}>🔒</Text>
+            <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 12, color: "#FFFFFF" }}>
               Lock Apps
             </Text>
           </TouchableOpacity>
@@ -63,7 +63,7 @@ export default function QuickFocusFAB() {
               }}
               activeOpacity={0.8}
             >
-              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 12, color: "#171534" }}>
+              <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 12, color: "#171534" }}>
                 {opt.label}
               </Text>
             </TouchableOpacity>
@@ -95,7 +95,7 @@ export default function QuickFocusFAB() {
           : <Text style={{ fontSize: 13 }}>⚡</Text>
         }
         {!open && (
-          <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 12, color: "#FFFFFF" }}>
+          <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 12, color: "#FFFFFF" }}>
             Quick Focus
           </Text>
         )}

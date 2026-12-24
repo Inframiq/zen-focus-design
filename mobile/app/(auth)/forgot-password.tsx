@@ -16,7 +16,7 @@ const C = {
 const inputStyle = {
   backgroundColor: C.card, color: C.fg, borderRadius: 18,
   paddingHorizontal: 16, paddingVertical: 16, fontSize: 14,
-  borderWidth: 1.5, borderColor: C.border, fontFamily: "DMSans_400Regular",
+  borderWidth: 1.5, borderColor: C.border, fontFamily: "HankenGrotesk_400Regular",
 } as const;
 
 export default function ForgotPasswordScreen() {
@@ -64,13 +64,13 @@ export default function ForgotPasswordScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 32 }}>
-            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>← Back</Text>
+            <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg }}>← Back</Text>
           </TouchableOpacity>
 
-          <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 32, color: C.fg, marginBottom: 8 }}>
+          <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 32, color: C.fg, marginBottom: 8 }}>
             {reset ? "Set a New Password" : "Reset Password"}
           </Text>
-          <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg, lineHeight: 22, marginBottom: 32 }}>
+          <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg, lineHeight: 22, marginBottom: 32 }}>
             {reset
               ? `If ${email.trim()} has an account, we've sent it a code. Enter it below with your new password.`
               : "Enter your email and we'll send you a code to set a new password."}
@@ -127,7 +127,7 @@ export default function ForgotPasswordScreen() {
             )}
 
             {error || notice ? (
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: error ? "#DC2626" : C.mutedFg, textAlign: "center" }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: error ? "#DC2626" : C.mutedFg, textAlign: "center" }}>
                 {error || notice}
               </Text>
             ) : null}
@@ -145,14 +145,14 @@ export default function ForgotPasswordScreen() {
             >
               {loading
                 ? <ActivityIndicator color={C.primary} />
-                : <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: canSubmit ? "#F5F0E8" : C.mutedFg }}>
+                : <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: canSubmit ? "#F5F0E8" : C.mutedFg }}>
                     {reset ? "Change Password" : "Send Code"}
                   </Text>}
             </TouchableOpacity>
 
             {reset && (
               <TouchableOpacity onPress={sendCode} disabled={loading} style={{ alignItems: "center", paddingVertical: 8 }}>
-                <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 13, color: C.primary }}>Send a new code</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 13, color: C.primary }}>Send a new code</Text>
               </TouchableOpacity>
             )}
           </View>

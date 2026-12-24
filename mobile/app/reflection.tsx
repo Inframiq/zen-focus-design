@@ -47,14 +47,14 @@ export default function ReflectionScreen() {
         }}>
           <Text style={{ fontSize: 30 }}>🙏</Text>
         </View>
-        <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 22, color: C.fg, marginBottom: 8 }}>
+        <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 22, color: C.fg, marginBottom: 8 }}>
           Nice awareness.
         </Text>
-        <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>
+        <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg }}>
           We'll improve tomorrow.
         </Text>
         <TouchableOpacity onPress={() => setSelected(null)} style={{ marginTop: 32 }}>
-          <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, textDecorationLine: "underline" }}>
+          <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, textDecorationLine: "underline" }}>
             Reflect again
           </Text>
         </TouchableOpacity>
@@ -63,7 +63,7 @@ export default function ReflectionScreen() {
           style={{ marginTop: 16, paddingVertical: 12, paddingHorizontal: 32, borderRadius: 16, backgroundColor: C.primary }}
           activeOpacity={0.85}
         >
-          <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 14, color: "#FFFFFF" }}>
+          <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: "#FFFFFF" }}>
             Return home
           </Text>
         </TouchableOpacity>
@@ -81,10 +81,10 @@ export default function ReflectionScreen() {
         <Text style={{ fontSize: 26 }}>🌙</Text>
       </View>
 
-      <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 26, color: C.fg, marginBottom: 8 }}>
+      <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 26, color: C.fg, marginBottom: 8 }}>
         Evening Reflection
       </Text>
-      <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg, marginBottom: 32, textAlign: "center" }}>
+      <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg, marginBottom: 32, textAlign: "center" }}>
         What distracted you most today?
       </Text>
 
@@ -111,7 +111,7 @@ export default function ReflectionScreen() {
             }}>
               <Text style={{ fontSize: 20 }}>{d.emoji}</Text>
             </View>
-            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.fg }}>{d.label}</Text>
+            <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.fg }}>{d.label}</Text>
           </TouchableOpacity>
         ))}
       </View>

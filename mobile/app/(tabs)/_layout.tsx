@@ -116,7 +116,7 @@ function TabItem({
         {/* White (active) icon — fades in as finger drags toward this tab */}
         <Reanimated.View style={[{ alignItems: "center", position: "absolute" }, focusedStyle]}>
           <Feather name={icon as any} size={18} color="#FFFFFF" style={{ marginBottom: 2 }} />
-          <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 9, color: "#FFFFFF", letterSpacing: 0.3 }}>
+          <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 11, color: "#FFFFFF" }}>
             {label}
           </Text>
         </Reanimated.View>
@@ -124,7 +124,7 @@ function TabItem({
         {/* Muted icon — provides the container's intrinsic size */}
         <Reanimated.View style={[{ alignItems: "center" }, mutedStyle]}>
           <Feather name={icon as any} size={18} color={MUTED_FG} style={{ marginBottom: 2 }} />
-          <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 9, color: MUTED_FG, letterSpacing: 0.3 }}>
+          <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 11, color: MUTED_FG }}>
             {label}
           </Text>
         </Reanimated.View>

@@ -45,11 +45,11 @@ function ScoreRing({ value }: { value: number }) {
         <Circle cx={SIZE/2} cy={SIZE/2} r={R} fill="none" stroke={fillColor} strokeWidth={SW}
           strokeLinecap="round" strokeDasharray={CIRC} strokeDashoffset={offset} />
       </Svg>
-      <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 26, color: C.fg, lineHeight: 28 }}>
+      <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 26, letterSpacing: -0.7, color: C.fg, lineHeight: 28 }}>
         {value}
       </Text>
-      <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 8, color: C.mutedFg, letterSpacing: 1, textTransform: "uppercase" }}>
-        score
+      <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 11, color: C.mutedFg }}>
+        Score
       </Text>
     </View>
   );
@@ -95,13 +95,13 @@ export default function HomeScreen() {
         >
           {/* Header */}
           <View style={{ paddingHorizontal: 24, paddingTop: 32, paddingBottom: 8 }}>
-            <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 11, color: C.mutedFg, letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 }}>
+            <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.mutedFg, marginBottom: 4 }}>
               {timeLabel}
             </Text>
-            <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 42, color: C.fg, lineHeight: 48, marginBottom: 4 }}>
+            <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 42, color: C.fg, lineHeight: 48, marginBottom: 4 }}>
               {displayName}
             </Text>
-            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>
+            <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg }}>
               {subtitle}
             </Text>
           </View>
@@ -119,14 +119,14 @@ export default function HomeScreen() {
           }}>
             <ScoreRing value={attentionScore} />
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 2 }}>
-                Attention Score
+              <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.mutedFg, marginBottom: 2 }}>
+                Attention score
               </Text>
               <View style={{ flexDirection: "row", alignItems: "baseline", gap: 3 }}>
-                <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 48, color: C.fg, lineHeight: 52 }}>
+                <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 48, letterSpacing: -1.2, color: C.fg, lineHeight: 52 }}>
                   {attentionScore}
                 </Text>
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg, marginBottom: 6 }}>/ 100</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg, marginBottom: 6 }}>/ 100</Text>
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
                 <Feather
@@ -134,7 +134,7 @@ export default function HomeScreen() {
                   size={12}
                   color={scoreDeltaColor}
                 />
-                <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 12, color: scoreDeltaColor }}>
+                <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 12, color: scoreDeltaColor }}>
                   {scoreDeltaLabel}
                 </Text>
               </View>
@@ -173,10 +173,10 @@ export default function HomeScreen() {
               </Svg>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 14, color: C.fg }}>
+              <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: C.fg }}>
                 {streak > 0 ? `${streak}-day streak` : "Start your streak"}
               </Text>
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, marginTop: 1 }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, marginTop: 1 }}>
                 {streak > 0 ? "Keep the fire alive" : "Complete a focus session today"}
               </Text>
             </View>
@@ -218,19 +218,19 @@ export default function HomeScreen() {
                 }} />
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 12 }}>
                   <Feather name="zap" size={11} color="rgba(255,255,255,0.4)" />
-                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "rgba(255,255,255,0.4)", letterSpacing: 2, textTransform: "uppercase" }}>
-                    Today's Focus Mission
+                  <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "rgba(255,255,255,0.4)" }}>
+                    Today's focus mission
                   </Text>
                 </View>
 
                 {ladderCompleteToday ? (
                   <>
-                    <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 28, color: "#FFFFFF", marginBottom: 6, lineHeight: 34 }}>
+                    <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 28, color: "#FFFFFF", marginBottom: 6, lineHeight: 34 }}>
                       All 5 done!
                     </Text>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 20 }}>
                       <Feather name="check-circle" size={13} color={C.accent} />
-                      <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.accent }}>
+                      <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.accent }}>
                         Day complete — streak continues
                       </Text>
                     </View>
@@ -239,19 +239,19 @@ export default function HomeScreen() {
                       paddingVertical: 16, alignItems: "center",
                       borderWidth: 1, borderColor: "rgba(255,255,255,0.12)",
                     }}>
-                      <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 14, color: "rgba(255,255,255,0.5)" }}>
+                      <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 14, color: "rgba(255,255,255,0.5)" }}>
                         Come back tomorrow
                       </Text>
                     </View>
                   </>
                 ) : activeTask ? (
                   <>
-                    <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 28, color: "#FFFFFF", marginBottom: 6, lineHeight: 34 }}>
+                    <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 28, color: "#FFFFFF", marginBottom: 6, lineHeight: 34 }}>
                       {activeTask.label}
                     </Text>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 20 }}>
                       <Feather name="clock" size={12} color="rgba(255,255,255,0.45)" />
-                      <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "rgba(255,255,255,0.45)" }}>
+                      <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "rgba(255,255,255,0.45)" }}>
                         {activeTask.duration < 60 ? `${activeTask.duration} seconds` : `${Math.floor(activeTask.duration/60)} minute${Math.floor(activeTask.duration/60)>1?"s":""}`} · Task {tasksDoneToday + 1} of 5
                       </Text>
                     </View>
@@ -267,7 +267,7 @@ export default function HomeScreen() {
                       }}>
                         <Feather name="play" size={12} color="white" />
                       </View>
-                      <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: "#FFFFFF" }}>
+                      <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: "#FFFFFF" }}>
                         Begin Session
                       </Text>
                     </View>
@@ -287,26 +287,26 @@ export default function HomeScreen() {
             {/* Header */}
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 20 }}>
               <View>
-                <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, letterSpacing: 2, textTransform: "uppercase", marginBottom: 3 }}>
-                  Attention Ladder
+                <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.mutedFg, marginBottom: 3 }}>
+                  Attention ladder
                 </Text>
-                <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 26, color: C.fg }}>
+                <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 26, color: C.fg }}>
                   {ladderCompleteToday ? "All Done!" : `Task ${tasksDoneToday + 1} of ${ladderTasks.length}`}
                 </Text>
               </View>
               <View style={{ alignItems: "flex-end" }}>
                 {ladderCompleteToday ? (
-                  <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 12, color: C.accent }}>Day complete ✦</Text>
+                  <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 12, color: C.accent }}>Day complete ✦</Text>
                 ) : ladderTasks[tasksDoneToday + 1] ? (
                   <>
-                    <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, textTransform: "uppercase", letterSpacing: 1 }}>Next up</Text>
-                    <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 12, color: C.accent, marginTop: 2 }}>
+                    <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.mutedFg }}>Next up</Text>
+                    <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 12, color: C.accent, marginTop: 2 }}>
                       {ladderTasks[tasksDoneToday + 1].label}
                     </Text>
                   </>
                 ) : null}
                 {streak > 0 && (
-                  <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 10, color: C.mutedFg, marginTop: 2 }}>{streak} day streak</Text>
+                  <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, marginTop: 2 }}>{streak} day streak</Text>
                 )}
               </View>
             </View>
@@ -359,13 +359,13 @@ export default function HomeScreen() {
                       {isDone
                         ? <Feather name="check" size={14} color="#FFFFFF" />
                         : isActive
-                        ? <Text style={{ fontSize: 12, fontFamily: "DMSans_600SemiBold", color: "#FFFFFF" }}>{String(task.level)}</Text>
+                        ? <Text style={{ fontSize: 12, fontFamily: "HankenGrotesk_600SemiBold", color: "#FFFFFF" }}>{String(task.level)}</Text>
                         : <Feather name="lock" size={13} color={C.mutedFg} />}
                     </View>
 
                     <Text style={{
                       flex: 1, zIndex: 1,
-                      fontFamily: isDone ? "DMSans_500Medium" : isActive ? "DMSans_600SemiBold" : "DMSans_400Regular",
+                      fontFamily: isDone ? "HankenGrotesk_500Medium" : isActive ? "HankenGrotesk_600SemiBold" : "HankenGrotesk_400Regular",
                       fontSize: 14,
                       color: isActive ? "#FFFFFF" : isDone ? "#6B5A1E" : C.mutedFg,
                     }}>
@@ -373,12 +373,12 @@ export default function HomeScreen() {
                     </Text>
 
                     {isActive && (
-                      <Text style={{ zIndex: 1, fontFamily: "DMSans_500Medium", fontSize: 10, color: "rgba(255,255,255,0.55)", textTransform: "uppercase", letterSpacing: 1 }}>
+                      <Text style={{ zIndex: 1, fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "rgba(255,255,255,0.55)" }}>
                         Active
                       </Text>
                     )}
                     {isDone && (
-                      <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.accent, letterSpacing: 0.5 }}>
+                      <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.accent }}>
                         Done ✦
                       </Text>
                     )}

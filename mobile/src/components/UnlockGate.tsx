@@ -71,20 +71,20 @@ export default function UnlockGate({ lock, onClose, onUnlocked, validateUnlock, 
 
           {/* Header */}
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
-            <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 22, color: C.fg }}>
+            <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 22, color: C.fg }}>
               Reflect with the Monk
             </Text>
             <TouchableOpacity onPress={onClose} style={{ padding: 8, marginRight: -8 }}>
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 16, color: C.mutedFg }}>✕</Text>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 16, color: C.mutedFg }}>✕</Text>
             </TouchableOpacity>
           </View>
 
           {step === "prompt" && (
             <View>
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg, lineHeight: 22, marginBottom: 20 }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg, lineHeight: 22, marginBottom: 20 }}>
                 You locked{" "}
-                <Text style={{ color: C.fg, fontFamily: "DMSans_600SemiBold" }}>{appsList}</Text> for{" "}
-                <Text style={{ color: C.fg, fontFamily: "DMSans_600SemiBold" }}>{lock.duration_minutes} minutes</Text>.
+                <Text style={{ color: C.fg, fontFamily: "HankenGrotesk_600SemiBold" }}>{appsList}</Text> for{" "}
+                <Text style={{ color: C.fg, fontFamily: "HankenGrotesk_600SemiBold" }}>{lock.duration_minutes} minutes</Text>.
                 {"\n\n"}The monk listens. Why do you need to unlock early?
               </Text>
               <TouchableOpacity
@@ -96,14 +96,14 @@ export default function UnlockGate({ lock, onClose, onUnlocked, validateUnlock, 
                 }}
                 activeOpacity={0.85}
               >
-                <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: "#F5F0E8" }}>Share my reason</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: "#F5F0E8" }}>Share my reason</Text>
               </TouchableOpacity>
             </View>
           )}
 
           {step === "typing" && (
             <View>
-              <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, textTransform: "uppercase", letterSpacing: 2, marginBottom: 12 }}>
+              <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.mutedFg, marginBottom: 12 }}>
                 Your reason
               </Text>
               <TextInput
@@ -111,7 +111,7 @@ export default function UnlockGate({ lock, onClose, onUnlocked, validateUnlock, 
                   backgroundColor: C.bg, color: C.fg, borderRadius: 18,
                   paddingHorizontal: 16, paddingVertical: 14, minHeight: 120, fontSize: 14,
                   borderWidth: 1.5, borderColor: C.border,
-                  fontFamily: "DMSans_400Regular", textAlignVertical: "top",
+                  fontFamily: "HankenGrotesk_400Regular", textAlignVertical: "top",
                   marginBottom: 16,
                 }}
                 placeholder="Be honest — the monk sees through pretense..."
@@ -132,7 +132,7 @@ export default function UnlockGate({ lock, onClose, onUnlocked, validateUnlock, 
                 }}
                 activeOpacity={0.85}
               >
-                <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: reason.trim() ? "#F5F0E8" : C.mutedFg }}>
+                <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: reason.trim() ? "#F5F0E8" : C.mutedFg }}>
                   Ask the monk
                 </Text>
               </TouchableOpacity>
@@ -142,7 +142,7 @@ export default function UnlockGate({ lock, onClose, onUnlocked, validateUnlock, 
           {step === "evaluating" && (
             <View style={{ alignItems: "center", paddingVertical: 32 }}>
               <ActivityIndicator size="large" color={C.primary} />
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg, marginTop: 16 }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg, marginTop: 16 }}>
                 The monk considers your words...
               </Text>
             </View>
@@ -154,13 +154,13 @@ export default function UnlockGate({ lock, onClose, onUnlocked, validateUnlock, 
                 backgroundColor: "rgba(22,163,74,0.08)", borderRadius: 18, padding: 16, marginBottom: 16,
                 borderWidth: 1.5, borderColor: "rgba(22,163,74,0.3)",
               }}>
-                <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "#16A34A", textTransform: "uppercase", letterSpacing: 2, marginBottom: 8 }}>
-                  Monk's Response
+                <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "#16A34A", marginBottom: 8 }}>
+                  Monk's response
                 </Text>
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.fg, lineHeight: 22 }}>{monkMessage}</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.fg, lineHeight: 22 }}>{monkMessage}</Text>
               </View>
               {unlockFailed && (
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "#DC2626", textAlign: "center", marginBottom: 10 }}>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#DC2626", textAlign: "center", marginBottom: 10 }}>
                   Your apps couldn't be unlocked. Check your connection and try again.
                 </Text>
               )}
@@ -174,10 +174,10 @@ export default function UnlockGate({ lock, onClose, onUnlocked, validateUnlock, 
                 }}
                 activeOpacity={0.85}
               >
-                <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: "white" }}>Unlock Apps</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: "white" }}>Unlock Apps</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={onClose} style={{ paddingVertical: 12, alignItems: "center" }}>
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>Keep them locked</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg }}>Keep them locked</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -188,10 +188,10 @@ export default function UnlockGate({ lock, onClose, onUnlocked, validateUnlock, 
                 backgroundColor: "rgba(197,155,53,0.08)", borderRadius: 18, padding: 16, marginBottom: 16,
                 borderWidth: 1.5, borderColor: "rgba(197,155,53,0.35)",
               }}>
-                <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.accent, textTransform: "uppercase", letterSpacing: 2, marginBottom: 8 }}>
-                  Monk's Response
+                <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.accent, marginBottom: 8 }}>
+                  Monk's response
                 </Text>
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.fg, lineHeight: 22 }}>{monkMessage}</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.fg, lineHeight: 22 }}>{monkMessage}</Text>
               </View>
               <TouchableOpacity
                 onPress={() => { setStep("typing"); setReason(""); }}
@@ -202,10 +202,10 @@ export default function UnlockGate({ lock, onClose, onUnlocked, validateUnlock, 
                 }}
                 activeOpacity={0.85}
               >
-                <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: "#F5F0E8" }}>Try again</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: "#F5F0E8" }}>Try again</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={onClose} style={{ paddingVertical: 12, alignItems: "center" }}>
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>Return to focus</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg }}>Return to focus</Text>
               </TouchableOpacity>
             </View>
           )}

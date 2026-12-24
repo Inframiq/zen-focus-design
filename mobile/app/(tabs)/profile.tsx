@@ -98,7 +98,7 @@ export default function ProfileScreen() {
 
           {/* Header */}
           <View style={{ paddingHorizontal: 24, paddingTop: 32, paddingBottom: 8 }}>
-            <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 28, color: C.fg }}>
+            <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 28, color: C.fg }}>
               Profile
             </Text>
           </View>
@@ -126,10 +126,10 @@ export default function ProfileScreen() {
                 <Feather name="user" size={22} color="#F8F6F3" />
               </LinearGradient>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 18, color: C.fg }}>
+                <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 18, color: C.fg }}>
                   {displayName}
                 </Text>
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, marginTop: 1 }}>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, marginTop: 1 }}>
                   {email}
                 </Text>
               </View>
@@ -154,15 +154,15 @@ export default function ProfileScreen() {
                 {/* Header */}
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 }}>
                   <View style={{ backgroundColor: "hsl(42,65%,52%)", borderRadius: 12, paddingHorizontal: 8, paddingVertical: 2 }}>
-                    <Text style={{ fontFamily: "DMSans_700Bold", fontSize: 10, color: "#FFFFFF", letterSpacing: 1.2 }}>PRO</Text>
+                    <Text style={{ fontFamily: "HankenGrotesk_700Bold", fontSize: 12, color: "#FFFFFF" }}>PRO</Text>
                   </View>
-                  <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 13, color: "#FFFFFF" }}>{subscription?.plan_type === "pro_annual" ? "Pro Annual" : "Pro Monthly"}</Text>
+                  <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 13, color: "#FFFFFF" }}>{subscription?.plan_type === "pro_annual" ? "Pro Annual" : "Pro Monthly"}</Text>
                   <View style={{ marginLeft: "auto", flexDirection: "row", alignItems: "center", gap: 6 }}>
                     <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: "#4ADE80" }} />
-                    <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "rgba(255,255,255,0.5)" }}>Active</Text>
+                    <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "rgba(255,255,255,0.5)" }}>Active</Text>
                   </View>
                 </View>
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "rgba(255,255,255,0.35)", marginBottom: 20 }}>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "rgba(255,255,255,0.35)", marginBottom: 20 }}>
                   Train Your Attention
                 </Text>
 
@@ -171,14 +171,14 @@ export default function ProfileScreen() {
                   {PRO_FEATURES.map(({ label }) => (
                     <View key={label} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                       <Feather name="check" size={14} color="hsl(42,65%,52%)" />
-                      <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: "rgba(255,255,255,0.7)" }}>{label}</Text>
+                      <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: "rgba(255,255,255,0.7)" }}>{label}</Text>
                     </View>
                   ))}
                 </View>
 
                 {subscription?.end_date && (
                   <Text style={{
-                    fontFamily: "DMSans_400Regular", fontSize: 11, color: "rgba(255,255,255,0.35)",
+                    fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "rgba(255,255,255,0.35)",
                     paddingTop: 16, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.1)",
                   }}>
                     {subscription.status === "cancelled" ? "Ends" : "Renews"} {new Date(subscription.end_date).toLocaleDateString()}
@@ -194,9 +194,9 @@ export default function ProfileScreen() {
                 {/* Plan badge row */}
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
                   <View style={{ backgroundColor: C.muted, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 2 }}>
-                    <Text style={{ fontFamily: "DMSans_700Bold", fontSize: 10, color: C.mutedFg, letterSpacing: 1 }}>FREE</Text>
+                    <Text style={{ fontFamily: "HankenGrotesk_700Bold", fontSize: 12, color: C.mutedFg }}>FREE</Text>
                   </View>
-                  <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg }}>Build Awareness</Text>
+                  <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg }}>Build Awareness</Text>
                 </View>
 
                 {/* AI Messages Today */}
@@ -204,10 +204,10 @@ export default function ProfileScreen() {
                   <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                       <Feather name="message-circle" size={14} color={C.mutedFg} />
-                      <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.fg }}>AI Messages Today</Text>
+                      <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.fg }}>AI Messages Today</Text>
                     </View>
                     <Text style={{
-                      fontFamily: "DMSans_600SemiBold", fontSize: 12,
+                      fontFamily: "HankenGrotesk_600SemiBold", fontSize: 12,
                       color: depleted ? "#EF4444" : C.fg,
                     }}>
                       {subscription ? `${aiUsed} / ${aiLimit}` : "–"}
@@ -221,7 +221,7 @@ export default function ProfileScreen() {
                     }} />
                   </View>
                   {depleted && (
-                    <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 10, color: "#EF4444", marginTop: 4 }}>
+                    <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#EF4444", marginTop: 4 }}>
                       Daily limit reached. Resets at midnight UTC.
                     </Text>
                   )}
@@ -232,7 +232,7 @@ export default function ProfileScreen() {
                   {LOCKED_FEATURES.map((feat) => (
                     <View key={feat} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                       <Feather name="lock" size={12} color={C.mutedFg} />
-                      <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg }}>{feat}</Text>
+                      <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg }}>{feat}</Text>
                     </View>
                   ))}
                 </View>
@@ -248,7 +248,7 @@ export default function ProfileScreen() {
                     start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
                     style={{ paddingVertical: 14, alignItems: "center" }}
                   >
-                    <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 14, color: "#FFFFFF" }}>Upgrade to Pro</Text>
+                    <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: "#FFFFFF" }}>Upgrade to Pro</Text>
                   </LinearGradient>
                 </TouchableOpacity>
               </View>
@@ -262,13 +262,13 @@ export default function ProfileScreen() {
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                   <Feather name="shield" size={16} color={C.primary} />
-                  <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 16, color: C.fg }}>Discipline Mode</Text>
+                  <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 18, color: C.fg }}>Discipline Mode</Text>
                 </View>
-                <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 11, color: canChange ? C.mutedFg : "#8B3A1A" }}>
+                <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: canChange ? C.mutedFg : "#8B3A1A" }}>
                   {canChange ? `${changesLeft} change${changesLeft !== 1 ? "s" : ""} left today` : "Locked until tomorrow"}
                 </Text>
               </View>
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: C.mutedFg, marginBottom: 16 }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, marginBottom: 16 }}>
                 Sets how much each social app you open lowers your score. Max {MAX_DAILY} changes per day.
               </Text>
               <View style={{ gap: 8 }}>
@@ -291,16 +291,16 @@ export default function ProfileScreen() {
                       activeOpacity={0.7}
                     >
                       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                        <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 14, color: isActive ? cfg.color : C.fg }}>
+                        <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: isActive ? cfg.color : C.fg }}>
                           {cfg.label}
                         </Text>
                         {isActive && (
-                          <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 10, color: cfg.color, textTransform: "uppercase", letterSpacing: 1 }}>
+                          <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 12, color: cfg.color }}>
                             Active
                           </Text>
                         )}
                       </View>
-                      <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, marginTop: 2 }}>
+                      <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, marginTop: 2 }}>
                         {cfg.desc}
                       </Text>
                     </TouchableOpacity>
@@ -316,7 +316,7 @@ export default function ProfileScreen() {
             }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 16 }}>
                 <Feather name="bell" size={16} color={C.primary} />
-                <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 16, color: C.fg }}>Notifications</Text>
+                <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 18, color: C.fg }}>Notifications</Text>
               </View>
               <View style={{ gap: 16 }}>
                 {([
@@ -325,7 +325,7 @@ export default function ProfileScreen() {
                   { key: "focus",   label: "Focus session alerts" },
                 ] as const).map((item) => (
                   <View key={item.key} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                    <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.fg }}>{item.label}</Text>
+                    <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.fg }}>{item.label}</Text>
                     <Switch
                       value={notifications?.[item.key] ?? false}
                       disabled={!notifications}
@@ -348,9 +348,9 @@ export default function ProfileScreen() {
             }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 }}>
                 <Feather name="lock" size={16} color={C.primary} />
-                <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 16, color: C.fg }}>Privacy</Text>
+                <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 18, color: C.fg }}>Privacy</Text>
               </View>
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: C.mutedFg, lineHeight: 20 }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: C.mutedFg, lineHeight: 20 }}>
                 Your focus history and profile are stored in your account. What you write to the Monk, including reasons for unlocking early, is sent to an AI provider to write the reply.
               </Text>
             </View>
@@ -367,7 +367,7 @@ export default function ProfileScreen() {
               activeOpacity={0.8}
             >
               <Feather name="log-out" size={16} color="#EF4444" />
-              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 14, color: "#EF4444" }}>Sign Out</Text>
+              <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: "#EF4444" }}>Sign Out</Text>
             </TouchableOpacity>
 
           </View>
@@ -390,8 +390,8 @@ export default function ProfileScreen() {
                 <Feather name="x" size={16} color={C.mutedFg} />
               </TouchableOpacity>
 
-              <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 26, color: C.fg, marginBottom: 4 }}>Upgrade to Pro</Text>
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg, marginBottom: 28 }}>
+              <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 26, color: C.fg, marginBottom: 4 }}>Upgrade to Pro</Text>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg, marginBottom: 28 }}>
                 Train your attention. Build real discipline.
               </Text>
 
@@ -405,11 +405,11 @@ export default function ProfileScreen() {
                   style={{ padding: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
                 >
                   <View>
-                    <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 14, color: "#FFFFFF" }}>Pro Monthly</Text>
+                    <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: "#FFFFFF" }}>Pro Monthly</Text>
                   </View>
                   <View style={{ alignItems: "flex-end" }}>
-                    <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 28, color: "#FFFFFF" }}>
-                      $8<Text style={{ fontSize: 13, color: "rgba(255,255,255,0.6)", fontFamily: "DMSans_400Regular" }}> / month</Text>
+                    <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 28, letterSpacing: -0.7, color: "#FFFFFF" }}>
+                      $8<Text style={{ fontSize: 13, color: "rgba(255,255,255,0.6)", fontFamily: "HankenGrotesk_400Regular" }}> / month</Text>
                     </Text>
                   </View>
                 </LinearGradient>
@@ -426,24 +426,24 @@ export default function ProfileScreen() {
                 >
                   <View>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                      <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 14, color: "#FFFFFF" }}>Pro Annual</Text>
+                      <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: "#FFFFFF" }}>Pro Annual</Text>
                       <View style={{ backgroundColor: "hsl(42,65%,52%)", borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}>
-                        <Text style={{ fontFamily: "DMSans_700Bold", fontSize: 10, color: "#FFFFFF" }}>Save 37%</Text>
+                        <Text style={{ fontFamily: "HankenGrotesk_700Bold", fontSize: 12, color: "#FFFFFF" }}>Save 37%</Text>
                       </View>
                     </View>
-                    <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "rgba(255,255,255,0.5)", marginTop: 2 }}>
+                    <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "rgba(255,255,255,0.5)", marginTop: 2 }}>
                       $5 / month effective
                     </Text>
                   </View>
                   <View style={{ alignItems: "flex-end" }}>
-                    <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 28, color: "#FFFFFF" }}>
-                      $60<Text style={{ fontSize: 13, color: "rgba(255,255,255,0.6)", fontFamily: "DMSans_400Regular" }}> / year</Text>
+                    <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 28, letterSpacing: -0.7, color: "#FFFFFF" }}>
+                      $60<Text style={{ fontSize: 13, color: "rgba(255,255,255,0.6)", fontFamily: "HankenGrotesk_400Regular" }}> / year</Text>
                     </Text>
                   </View>
                 </LinearGradient>
               </View>
 
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, textAlign: "center" }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, textAlign: "center" }}>
                 Pro isn't available yet, so you can't be charged. These are the planned prices.
               </Text>
             </View>

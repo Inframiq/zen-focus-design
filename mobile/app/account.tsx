@@ -44,8 +44,8 @@ const GENDER_OPTIONS = [
 function FieldLabel({ label }: { label: string }) {
   return (
     <Text style={{
-      fontFamily: "DMSans_500Medium", fontSize: 10,
-      color: C.mutedFg, textTransform: "uppercase", letterSpacing: 2,
+      fontFamily: "HankenGrotesk_500Medium", fontSize: 12,
+      color: C.mutedFg,
       marginBottom: 6,
     }}>
       {label}
@@ -56,7 +56,7 @@ function FieldLabel({ label }: { label: string }) {
 function FieldValue({ value }: { value: string }) {
   return (
     <Text style={{
-      fontFamily: "DMSans_400Regular", fontSize: 14,
+      fontFamily: "HankenGrotesk_400Regular", fontSize: 14,
       color: value ? C.fg : C.mutedFg, paddingVertical: 10,
     }}>
       {value || "—"}
@@ -77,7 +77,7 @@ function FieldInput({
         paddingHorizontal: 14, paddingVertical: 12,
         fontSize: 14, color: C.fg,
         borderWidth: 1, borderColor: C.border,
-        fontFamily: "DMSans_400Regular",
+        fontFamily: "HankenGrotesk_400Regular",
       }}
       value={value}
       onChangeText={onChangeText}
@@ -276,7 +276,7 @@ export default function AccountScreen() {
           >
             <Feather name="arrow-left" size={16} color={C.fg} />
           </TouchableOpacity>
-          <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 22, color: C.fg }}>Account</Text>
+          <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 22, color: C.fg }}>Account</Text>
         </View>
 
         <View style={{ paddingHorizontal: 20, gap: 14 }}>
@@ -291,10 +291,10 @@ export default function AccountScreen() {
                 <Feather name="user" size={36} color="#F8F6F3" />
               </LinearGradient>
             </View>
-            <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 20, color: C.fg, marginTop: 12 }}>
+            <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 20, color: C.fg, marginTop: 12 }}>
               {info.displayName}
             </Text>
-            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, marginTop: 2 }}>
+            <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, marginTop: 2 }}>
               {info.email}
             </Text>
           </View>
@@ -305,11 +305,11 @@ export default function AccountScreen() {
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: editingPersonal ? 12 : 16 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <Feather name="user" size={15} color={C.primary} />
-                <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 16, color: C.fg }}>Personal Information</Text>
+                <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 18, color: C.fg }}>Personal Information</Text>
               </View>
               {!editingPersonal && (
                 <TouchableOpacity onPress={() => { setDraft(info); setEditingPersonal(true); }}>
-                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 13, color: C.primary }}>Edit</Text>
+                  <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 13, color: C.primary }}>Edit</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -324,7 +324,7 @@ export default function AccountScreen() {
                     borderWidth: 1, borderColor: C.border, backgroundColor: C.muted + "60",
                   }}
                 >
-                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 13, color: C.mutedFg }}>Cancel</Text>
+                  <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 13, color: C.mutedFg }}>Cancel</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={savePersonal}
@@ -339,14 +339,14 @@ export default function AccountScreen() {
                     ? <ActivityIndicator color="#FFFFFF" size="small" />
                     : <>
                         <Feather name="check" size={13} color="#FFFFFF" />
-                        <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 13, color: "#FFFFFF" }}>Save</Text>
+                        <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 13, color: "#FFFFFF" }}>Save</Text>
                       </>}
                 </TouchableOpacity>
               </View>
             )}
 
             {personalError ? (
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "#EF4444", marginBottom: 12 }}>{personalError}</Text>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#EF4444", marginBottom: 12 }}>{personalError}</Text>
             ) : null}
 
             <View style={{ gap: 16 }}>
@@ -389,7 +389,7 @@ export default function AccountScreen() {
                         }}
                       >
                         <Text style={{
-                          fontFamily: "DMSans_500Medium", fontSize: 12,
+                          fontFamily: "HankenGrotesk_500Medium", fontSize: 12,
                           color: draft.gender === opt.id ? "#FFFFFF" : C.mutedFg,
                         }}>
                           {opt.label}
@@ -420,7 +420,7 @@ export default function AccountScreen() {
                 {editingPersonal ? (
                   <View style={{ flexDirection: "row", gap: 12 }}>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 10, color: C.mutedFg, marginBottom: 4 }}>Start</Text>
+                      <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, marginBottom: 4 }}>Start</Text>
                       <FieldInput
                         value={draft.work_start_time}
                         onChangeText={(v) => setDraft((p) => ({ ...p, work_start_time: v }))}
@@ -428,7 +428,7 @@ export default function AccountScreen() {
                       />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 10, color: C.mutedFg, marginBottom: 4 }}>End</Text>
+                      <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, marginBottom: 4 }}>End</Text>
                       <FieldInput
                         value={draft.work_end_time}
                         onChangeText={(v) => setDraft((p) => ({ ...p, work_end_time: v }))}
@@ -459,7 +459,7 @@ export default function AccountScreen() {
           <SectionCard>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 16 }}>
               <Feather name="shield" size={15} color={C.primary} />
-              <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 16, color: C.fg }}>Security</Text>
+              <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 18, color: C.fg }}>Security</Text>
             </View>
 
             {/* Change Password row */}
@@ -473,8 +473,8 @@ export default function AccountScreen() {
                   <Feather name="lock" size={15} color={C.mutedFg} />
                 </View>
                 <View>
-                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 14, color: C.fg }}>Change Password</Text>
-                  <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg }}>Update your account password</Text>
+                  <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 14, color: C.fg }}>Change Password</Text>
+                  <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg }}>Update your account password</Text>
                 </View>
               </View>
               <Feather name={showPasswordForm ? "chevron-down" : "chevron-right"} size={16} color={C.mutedFg} />
@@ -517,13 +517,13 @@ export default function AccountScreen() {
                     secureTextEntry
                   />
                   {passwords.confirm && passwords.next !== passwords.confirm && (
-                    <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "#EF4444", marginTop: 4 }}>
+                    <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#EF4444", marginTop: 4 }}>
                       Passwords do not match
                     </Text>
                   )}
                 </View>
                 {pwError ? (
-                  <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "#EF4444" }}>{pwError}</Text>
+                  <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#EF4444" }}>{pwError}</Text>
                 ) : null}
                 <TouchableOpacity
                   onPress={savePassword}
@@ -537,7 +537,7 @@ export default function AccountScreen() {
                 >
                   {savingPw
                     ? <ActivityIndicator color="#F5F0E8" size="small" />
-                    : <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 14, color: "#F5F0E8" }}>Update Password</Text>}
+                    : <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: "#F5F0E8" }}>Update Password</Text>}
                 </TouchableOpacity>
               </View>
             )}
@@ -549,7 +549,7 @@ export default function AccountScreen() {
                 backgroundColor: "#F0FDF4", borderWidth: 1, borderColor: "#BBF7D0",
               }}>
                 <Feather name="check" size={14} color="#16A34A" />
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "#15803D" }}>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#15803D" }}>
                   Password updated successfully.
                 </Text>
               </View>
@@ -565,12 +565,12 @@ export default function AccountScreen() {
                   <Feather name="shield" size={15} color={C.mutedFg} />
                 </View>
                 <View>
-                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 14, color: C.fg }}>Two-Factor Auth</Text>
-                  <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg }}>Coming soon</Text>
+                  <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 14, color: C.fg }}>Two-Factor Auth</Text>
+                  <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg }}>Coming soon</Text>
                 </View>
               </View>
               <View style={{ backgroundColor: C.muted, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 3 }}>
-                <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg }}>Soon</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.mutedFg }}>Soon</Text>
               </View>
             </View>
           </SectionCard>
@@ -579,7 +579,7 @@ export default function AccountScreen() {
           <SectionCard>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 16 }}>
               <Feather name="credit-card" size={15} color={C.primary} />
-              <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 16, color: C.fg }}>Billing</Text>
+              <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 18, color: C.fg }}>Billing</Text>
             </View>
 
             {/* Current plan */}
@@ -588,8 +588,8 @@ export default function AccountScreen() {
               padding: 12, borderRadius: 16, backgroundColor: C.muted + "80", marginBottom: 4,
             }}>
               <View>
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg }}>Current Plan</Text>
-                <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 14, color: C.fg, marginTop: 2 }}>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg }}>Current Plan</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: C.fg, marginTop: 2 }}>
                   {!isPro ? "Free" : subscription?.plan_type === "pro_annual" ? "Pro Annual" : "Pro Monthly"}
                 </Text>
               </View>
@@ -598,13 +598,13 @@ export default function AccountScreen() {
                   backgroundColor: isPro ? C.accent + "30" : C.muted,
                   borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3,
                 }}>
-                  <Text style={{ fontFamily: "DMSans_700Bold", fontSize: 10, color: isPro ? C.accent : C.mutedFg, letterSpacing: 1 }}>
+                  <Text style={{ fontFamily: "HankenGrotesk_700Bold", fontSize: 12, color: isPro ? C.accent : C.mutedFg }}>
                     {isPro ? "PRO" : "FREE"}
                   </Text>
                 </View>
                 {!isPro && (
                   <TouchableOpacity onPress={() => router.back()}>
-                    <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 12, color: C.primary }}>Upgrade</Text>
+                    <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 12, color: C.primary }}>Upgrade</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -620,8 +620,8 @@ export default function AccountScreen() {
                   <Feather name="credit-card" size={15} color={C.mutedFg} />
                 </View>
                 <View>
-                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 14, color: C.fg }}>Payment Method</Text>
-                  <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg }}>
+                  <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 14, color: C.fg }}>Payment Method</Text>
+                  <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg }}>
                     No payment on file
                   </Text>
                 </View>
@@ -630,7 +630,7 @@ export default function AccountScreen() {
 
             {!isPro && (
               <View style={{ paddingTop: 12, borderTopWidth: 1, borderTopColor: C.border }}>
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, textAlign: "center" }}>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, textAlign: "center" }}>
                   Pro subscriptions aren't available yet.
                 </Text>
               </View>
@@ -643,7 +643,7 @@ export default function AccountScreen() {
             style={{ alignItems: "center", paddingVertical: 8 }}
             activeOpacity={0.6}
           >
-            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>
+            <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg }}>
               Delete Account
             </Text>
           </TouchableOpacity>
@@ -667,13 +667,13 @@ export default function AccountScreen() {
                 <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(239,68,68,0.1)", alignItems: "center", justifyContent: "center" }}>
                   <Feather name="shield" size={22} color="#EF4444" />
                 </View>
-                <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 20, color: C.fg }}>Delete Account</Text>
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: C.mutedFg, textAlign: "center", lineHeight: 20 }}>
+                <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 20, color: C.fg }}>Delete Account</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: C.mutedFg, textAlign: "center", lineHeight: 20 }}>
                   Are you sure? This will permanently erase your profile, focus history, habits, and all settings. This cannot be undone.
                 </Text>
               </View>
               {deleteError ? (
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "#EF4444", marginBottom: 12 }}>{deleteError}</Text>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#EF4444", marginBottom: 12 }}>{deleteError}</Text>
             ) : null}
               <View style={{ flexDirection: "row", gap: 10 }}>
                 <TouchableOpacity
@@ -685,7 +685,7 @@ export default function AccountScreen() {
                   }}
                   activeOpacity={0.8}
                 >
-                  <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 14, color: C.mutedFg }}>Cancel</Text>
+                  <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: C.mutedFg }}>Cancel</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={handleDeleteAccount}
@@ -695,7 +695,7 @@ export default function AccountScreen() {
                 >
                   {deleting
                     ? <ActivityIndicator color="white" size="small" />
-                    : <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 14, color: "white" }}>Delete</Text>}
+                    : <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: "white" }}>Delete</Text>}
                 </TouchableOpacity>
               </View>
             </View>

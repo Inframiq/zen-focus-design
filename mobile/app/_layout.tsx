@@ -1,16 +1,15 @@
 import "../src/global.css";
 import { useEffect, useRef } from "react";
+import { Platform } from "react-native";
 import { Stack, useRouter, useSegments } from "expo-router";
 import {
   useFonts,
-  DMSerifDisplay_400Regular,
-} from "@expo-google-fonts/dm-serif-display";
-import {
-  DMSans_400Regular,
-  DMSans_500Medium,
-  DMSans_600SemiBold,
-  DMSans_700Bold,
-} from "@expo-google-fonts/dm-sans";
+  HankenGrotesk_400Regular,
+  HankenGrotesk_500Medium,
+  HankenGrotesk_600SemiBold,
+  HankenGrotesk_700Bold,
+} from "@expo-google-fonts/hanken-grotesk";
+import { Marcellus_400Regular } from "@expo-google-fonts/marcellus";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as Notifications from "expo-notifications";
@@ -50,6 +49,9 @@ async function isOnboarded(token: string): Promise<boolean> {
     return false;
   }
 }
+
+// Notifications don't exist on the dev-only web target
+const useLastResponse = Platform.OS === "web" ? () => null : Notifications.useLastNotificationResponse;
 
 function RootLayoutNav() {
   const { session, loading } = useAuth();
@@ -91,7 +93,7 @@ function RootLayoutNav() {
   }, [settled]);
 
   // Notification taps → the screen they're about, including a tap that started the app
-  const tap = Notifications.useLastNotificationResponse();
+  const tap = useLastResponse();
   const handledTap = useRef<string | null>(null);
   const canOpen = settled && !!token && area !== "onboarding";
   useEffect(() => {
@@ -141,11 +143,11 @@ function RootLayoutNav() {
 
 export default function RootLayout() {
   const [loaded, fontError] = useFonts({
-    DMSerifDisplay_400Regular,
-    DMSans_400Regular,
-    DMSans_500Medium,
-    DMSans_600SemiBold,
-    DMSans_700Bold,
+    HankenGrotesk_400Regular,
+    HankenGrotesk_500Medium,
+    HankenGrotesk_600SemiBold,
+    HankenGrotesk_700Bold,
+    Marcellus_400Regular,
   });
 
   const fontsLoaded = loaded || !!fontError; // system fonts beat a splash screen that never ends

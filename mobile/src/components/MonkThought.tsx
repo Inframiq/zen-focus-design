@@ -72,16 +72,14 @@ export default function MonkThought() {
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
           <Text
             style={{
-              fontFamily: "DMSans_500Medium",
-              fontSize: 10,
+              fontFamily: "HankenGrotesk_500Medium",
+              fontSize: 12,
               color: "rgba(255,255,255,0.4)",
-              letterSpacing: 2,
-              textTransform: "uppercase",
             }}
           >
-            — Monk Thought
+            — Monk thought
           </Text>
-          <Text style={{ color: "rgba(255,255,255,0.25)", fontSize: 11 }}>↺</Text>
+          <Text style={{ color: "rgba(255,255,255,0.25)", fontSize: 12 }}>↺</Text>
         </View>
 
         {/* Big quote mark */}
@@ -90,19 +88,19 @@ export default function MonkThought() {
             position: "absolute",
             top: 32,
             right: 24,
-            fontFamily: "DMSerifDisplay_400Regular",
+            fontFamily: "Marcellus_400Regular",
             fontSize: 80,
             color: "rgba(232,168,56,0.18)",
             lineHeight: 80,
           }}
         >
-          "
+          “
         </Text>
 
         {/* Quote */}
         <Text
           style={{
-            fontFamily: "DMSerifDisplay_400Regular",
+            fontFamily: "Marcellus_400Regular",
             fontSize: 22,
             color: "#FFFFFF",
             lineHeight: 32,
@@ -114,7 +112,7 @@ export default function MonkThought() {
 
         <Text
           style={{
-            fontFamily: "DMSans_400Regular",
+            fontFamily: "HankenGrotesk_400Regular",
             fontSize: 12,
             color: "rgba(255,255,255,0.4)",
             marginBottom: 20,
@@ -128,11 +126,9 @@ export default function MonkThought() {
           <View style={{ flex: 1, height: 1, backgroundColor: "rgba(255,255,255,0.1)" }} />
           <Text
             style={{
-              fontFamily: "DMSans_400Regular",
-              fontSize: 10,
+              fontFamily: "HankenGrotesk_400Regular",
+              fontSize: 12,
               color: "rgba(255,255,255,0.3)",
-              letterSpacing: 1,
-              textTransform: "uppercase",
             }}
           >
             ~{thought.read} · tap for next

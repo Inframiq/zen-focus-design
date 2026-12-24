@@ -143,14 +143,14 @@ export default function DisciplineTracker({ stats }: Props) {
         paddingHorizontal: 20, paddingTop: 20, paddingBottom: 16,
         borderBottomWidth: 1, borderBottomColor: "#F0EBE3",
       }}>
-        <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 20, color: "#171534" }}>
+        <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 20, color: "#171534" }}>
           Daily Discipline
         </Text>
         <View style={{
           backgroundColor: "#F5F0E8", borderRadius: 10,
           paddingHorizontal: 10, paddingVertical: 4,
         }}>
-          <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 9, color: "#6D6B80", letterSpacing: 1, textTransform: "uppercase" }}>
+          <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 11, color: "#6D6B80" }}>
             Today
           </Text>
         </View>
@@ -188,14 +188,14 @@ export default function DisciplineTracker({ stats }: Props) {
 
                 {/* Label + big value */}
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "#6D6B80", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 3 }}>
+                  <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "#6D6B80", marginBottom: 3 }}>
                     {item.label}
                   </Text>
                   <View style={{ flexDirection: "row", alignItems: "baseline", gap: 4 }}>
-                    <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 20, color: valueColor }}>
+                    <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 20, color: valueColor }}>
                       {(item as any).displayValue ?? item.value}
                     </Text>
-                    <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: "#9D9BAE" }}>
+                    <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: "#9D9BAE" }}>
                       {item.total != null
                         ? `/ ${(item as any).displayTotal ?? item.total}`
                         : (item.unit ?? "")}
@@ -210,7 +210,7 @@ export default function DisciplineTracker({ stats }: Props) {
                     borderWidth: 1, borderColor: "rgba(197,155,53,0.28)",
                     borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5,
                   }}>
-                    <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 10, color: "#C59B35" }}>
+                    <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 12, color: "#C59B35" }}>
                       Done ✦
                     </Text>
                   </View>

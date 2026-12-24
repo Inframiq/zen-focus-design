@@ -153,10 +153,10 @@ export default function FocusScreen() {
       >
         {/* Header */}
         <View style={{ paddingHorizontal: 20, paddingTop: 28, paddingBottom: 8 }}>
-          <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 11, color: "#6D6B80", letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 }}>
-            Monk Mode
+          <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "#6D6B80", marginBottom: 4 }}>
+            Monk mode
           </Text>
-          <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 32, color: "#171534" }}>
+          <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 32, color: "#171534" }}>
             Focus Session
           </Text>
         </View>
@@ -164,8 +164,7 @@ export default function FocusScreen() {
         {/* Session title (active/paused) */}
         {state !== "idle" && (
           <Text style={{
-            fontFamily: "DMSans_500Medium", fontSize: 12, color: "#6D6B80",
-            letterSpacing: 1.5, textTransform: "uppercase",
+            fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "#6D6B80",
             textAlign: "center", marginBottom: 4, marginTop: 4,
           }}>
             {sessionTitle
@@ -208,15 +207,16 @@ export default function FocusScreen() {
             {/* Time display */}
             <View style={{ alignItems: "center" }}>
               <Text style={{
-                fontFamily: "DMSerifDisplay_400Regular",
+                fontFamily: "HankenGrotesk_500Medium",
                 fontSize: 56,
                 color: "#171534",
                 letterSpacing: -1,
+                fontVariant: ["tabular-nums"],
               }}>
                 {timeDisplay}
               </Text>
               <Text style={{
-                fontFamily: "DMSans_400Regular",
+                fontFamily: "HankenGrotesk_400Regular",
                 fontSize: 13,
                 color: "#6D6B80",
                 marginTop: 6,
@@ -237,7 +237,7 @@ export default function FocusScreen() {
               shadowColor: "#171534", shadowOffset: { width: 0, height: 6 },
               shadowOpacity: 0.35, shadowRadius: 7, elevation: 18,
             }}>
-              <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "#6D6B80", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 12 }}>
+              <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "#6D6B80", marginBottom: 12 }}>
                 Duration
               </Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
@@ -256,7 +256,7 @@ export default function FocusScreen() {
                       activeOpacity={0.7}
                     >
                       <Text style={{
-                        fontFamily: "DMSans_500Medium", fontSize: 13,
+                        fontFamily: "HankenGrotesk_500Medium", fontSize: 13,
                         color: active ? "#F5F0E8" : "#6D6B80",
                       }}>
                         {d.label}
@@ -279,7 +279,7 @@ export default function FocusScreen() {
                 <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center" }}>
                   <Feather name="play" size={13} color="white" />
                 </View>
-                <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 16, color: "#F5F0E8" }}>
+                <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 16, color: "#F5F0E8" }}>
                   Begin Session
                 </Text>
               </TouchableOpacity>
@@ -314,7 +314,7 @@ export default function FocusScreen() {
                 activeOpacity={0.7}
               >
                 <Feather name="plus" size={16} color="#6D6B80" />
-                <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 14, color: "#6D6B80" }}>5m</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 14, color: "#6D6B80" }}>5m</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -357,10 +357,10 @@ export default function FocusScreen() {
                 shadowOpacity: 0.16, shadowRadius: 20, elevation: 8,
               }}>
                 <Text style={{ fontSize: 32, marginBottom: 8 }}>✦</Text>
-                <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 22, color: "#171534", marginBottom: 6 }}>
+                <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 22, color: "#171534", marginBottom: 6 }}>
                   Session Complete
                 </Text>
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: "#6D6B80", textAlign: "center" }}>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: "#6D6B80", textAlign: "center" }}>
                   Well done. Your focus grows stronger.
                 </Text>
               </View>
@@ -373,7 +373,7 @@ export default function FocusScreen() {
                 }}
                 activeOpacity={0.85}
               >
-                <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: "#F5F0E8" }}>Start Again</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: "#F5F0E8" }}>Start Again</Text>
               </TouchableOpacity>
             </View>
           )}

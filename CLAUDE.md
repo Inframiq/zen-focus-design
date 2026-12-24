@@ -171,8 +171,8 @@ Key endpoints:
 
 ## Design System
 
-- **Fonts:** DM Serif Display (headings), DM Sans (body) — `@expo-google-fonts/dm-serif-display`, `@expo-google-fonts/dm-sans`
-- **Colors:** Dark theme — `#0F0F1A` bg, `#1E1F35` card, `#2A2B45` border, `#6B6B8A` muted, `#5B5BD6` primary indigo, `#E8A838` accent/gold
+- **Fonts:** Marcellus for headings made of words (one weight, 18 px or larger), Hanken Grotesk for everything else (`@expo-google-fonts/marcellus`, `@expo-google-fonts/hanken-grotesk`). Large numbers and timers use Hanken Grotesk 500, with `tabular-nums` on countdowns. No uppercase or wide-spaced labels, nothing under 11 px
+- **Colors:** Light theme only: `#F8F6F3` bg, `#F5F0E8` card, `#EAE3DA` muted fill, `#E3DAD0` border, `#171534` text, `#6D6B80` muted text, `#221B6B` primary indigo, `#C59B35` accent/gold. The dark colors in `tailwind.config.js` are left over; don't use them for new screens
 - **Styling:** NativeWind (Tailwind for React Native) — use `className` props
 - **Animations:** React Native Reanimated / Moti
 

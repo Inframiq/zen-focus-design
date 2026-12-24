@@ -124,13 +124,13 @@ export default function FocusLockScreen() {
             {/* Header */}
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 24 }}>
               <TouchableOpacity onPress={() => router.back()} style={{ padding: 8, marginLeft: -8 }}>
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 18, color: C.mutedFg }}>←</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 18, color: C.mutedFg }}>←</Text>
               </TouchableOpacity>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, textTransform: "uppercase", letterSpacing: 2, marginBottom: 2 }}>
-                  Monk Mode
+                <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.mutedFg, marginBottom: 2 }}>
+                  Monk mode
                 </Text>
-                <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 24, color: C.fg }}>
+                <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 24, color: C.fg }}>
                   Focus Lock
                 </Text>
               </View>
@@ -146,15 +146,15 @@ export default function FocusLockScreen() {
             }}>
               <View style={{ padding: 24 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 16 }}>
-                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "rgba(255,248,235,0.55)", textTransform: "uppercase", letterSpacing: 2 }}>
-                    🛡️ Lock Active
+                  <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "rgba(255,248,235,0.55)" }}>
+                    🛡️ Lock active
                   </Text>
                 </View>
 
-                <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 44, color: "#F5F0E8" }}>
+                <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 44, letterSpacing: -1.1, fontVariant: ["tabular-nums"], color: "#F5F0E8" }}>
                   {countdown}
                 </Text>
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "rgba(255,248,235,0.45)", marginBottom: 20 }}>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "rgba(255,248,235,0.45)", marginBottom: 20 }}>
                   remaining
                 </Text>
 
@@ -170,7 +170,7 @@ export default function FocusLockScreen() {
                       }}
                     >
                       <Text style={{ fontSize: 12 }}>{APP_ICONS[app] ?? "📱"}</Text>
-                      <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: "rgba(255,248,235,0.85)" }}>
+                      <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "rgba(255,248,235,0.85)" }}>
                         {APP_NAMES[app] ?? app}
                       </Text>
                     </View>
@@ -182,10 +182,10 @@ export default function FocusLockScreen() {
                   flexDirection: "row", justifyContent: "space-between", paddingTop: 16,
                   borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.1)",
                 }}>
-                  <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "rgba(255,248,235,0.35)" }}>
+                  <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "rgba(255,248,235,0.35)" }}>
                     Locked for {lock.duration_minutes} min total
                   </Text>
-                  <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "rgba(255,248,235,0.35)" }}>
+                  <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "rgba(255,248,235,0.35)" }}>
                     Auto-unlocks when time ends
                   </Text>
                 </View>
@@ -201,10 +201,10 @@ export default function FocusLockScreen() {
                 shadowColor: C.fg, shadowOffset: { width: 0, height: 4 },
                 shadowOpacity: 0.07, shadowRadius: 16, elevation: 6,
               }}>
-                <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 18, color: C.fg, marginBottom: 6 }}>
+                <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 18, color: C.fg, marginBottom: 6 }}>
                   Need to unlock early?
                 </Text>
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: C.mutedFg, lineHeight: 20, marginBottom: 16 }}>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: C.mutedFg, lineHeight: 20, marginBottom: 16 }}>
                   The monk will ask why. Share an honest reason — if it's genuine, the lock opens.
                 </Text>
                 <TouchableOpacity
@@ -218,13 +218,13 @@ export default function FocusLockScreen() {
                   }}
                   activeOpacity={0.85}
                 >
-                  <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 14, color: "#F5F0E8" }}>
+                  <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: "#F5F0E8" }}>
                     🔓 Reflect & Unlock Early
                   </Text>
                 </TouchableOpacity>
               </View>
 
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: C.mutedFg, textAlign: "center", lineHeight: 20 }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, textAlign: "center", lineHeight: 20 }}>
                 You set this lock with intention.{"\n"}The discomfort is temporary — the growth is not.
               </Text>
             </View>
@@ -258,13 +258,13 @@ export default function FocusLockScreen() {
         {/* Header */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 24 }}>
           <TouchableOpacity onPress={() => router.back()} style={{ padding: 8, marginLeft: -8 }}>
-            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 18, color: C.mutedFg }}>←</Text>
+            <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 18, color: C.mutedFg }}>←</Text>
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, textTransform: "uppercase", letterSpacing: 2, marginBottom: 2 }}>
-              Monk Mode
+            <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.mutedFg, marginBottom: 2 }}>
+              Monk mode
             </Text>
-            <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 24, color: C.fg }}>
+            <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 24, color: C.fg }}>
               Focus Lock
             </Text>
           </View>
@@ -279,10 +279,10 @@ export default function FocusLockScreen() {
               backgroundColor: "#FFF8EB",
               borderWidth: 1.5, borderColor: "#E8A838",
             }}>
-              <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 18, color: C.fg, marginBottom: 6 }}>
+              <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 18, color: C.fg, marginBottom: 6 }}>
                 Permission Required
               </Text>
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: C.mutedFg, lineHeight: 20, marginBottom: 16 }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: C.mutedFg, lineHeight: 20, marginBottom: 16 }}>
                 Focus Lock needs one Android permission to block apps. Turn it on, then return here.
               </Text>
 
@@ -297,14 +297,14 @@ export default function FocusLockScreen() {
               >
                 <Text style={{ fontSize: 16 }}>♿</Text>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 13, color: "#F5F0E8" }}>
+                  <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 13, color: "#F5F0E8" }}>
                     Enable Accessibility Service
                   </Text>
-                  <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "rgba(245,240,232,0.65)", marginTop: 2 }}>
+                  <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "rgba(245,240,232,0.65)", marginTop: 2 }}>
                     Find "Zen Monk" and turn it on
                   </Text>
                 </View>
-                <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: "rgba(245,240,232,0.65)" }}>→</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "rgba(245,240,232,0.65)" }}>→</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -312,7 +312,7 @@ export default function FocusLockScreen() {
 
         {/* App selector */}
         <View style={{ paddingHorizontal: 20, marginBottom: 24 }}>
-          <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, textTransform: "uppercase", letterSpacing: 2, marginBottom: 12 }}>
+          <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.mutedFg, marginBottom: 12 }}>
             Apps to lock
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
@@ -335,7 +335,7 @@ export default function FocusLockScreen() {
                 >
                   <Text style={{ fontSize: 18 }}>{app.icon}</Text>
                   <Text style={{
-                    fontFamily: "DMSans_500Medium", fontSize: 13,
+                    fontFamily: "HankenGrotesk_500Medium", fontSize: 13,
                     color: selected ? "#F5F0E8" : C.fg,
                   }}>
                     {app.label}
@@ -348,7 +348,7 @@ export default function FocusLockScreen() {
 
         {/* Duration selector */}
         <View style={{ paddingHorizontal: 20, marginBottom: 32 }}>
-          <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, textTransform: "uppercase", letterSpacing: 2, marginBottom: 12 }}>
+          <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.mutedFg, marginBottom: 12 }}>
             Duration
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -367,7 +367,7 @@ export default function FocusLockScreen() {
                   activeOpacity={0.7}
                 >
                   <Text style={{
-                    fontFamily: "DMSans_500Medium", fontSize: 13,
+                    fontFamily: "HankenGrotesk_500Medium", fontSize: 13,
                     color: active ? "#F5F0E8" : C.mutedFg,
                   }}>
                     {d.label}
@@ -385,7 +385,7 @@ export default function FocusLockScreen() {
               borderRadius: 12, padding: 12, marginBottom: 12,
               backgroundColor: "#FFF0F0", borderWidth: 1, borderColor: "#E87070",
             }}>
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: "#8B2020", textAlign: "center" }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: "#8B2020", textAlign: "center" }}>
                 {lockError}
               </Text>
             </View>
@@ -411,7 +411,7 @@ export default function FocusLockScreen() {
                 {locking ? (
                   <ActivityIndicator size="small" color="#F5F0E8" />
                 ) : (
-                  <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: disabled ? C.mutedFg : "#F5F0E8" }}>
+                  <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: disabled ? C.mutedFg : "#F5F0E8" }}>
                     {permsMissing ? "⚠️ Permission Required" : `🔒 Lock for ${activeDurationLabel}`}
                   </Text>
                 )}
@@ -419,7 +419,7 @@ export default function FocusLockScreen() {
             );
           })()}
 
-          <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, textAlign: "center", marginTop: 16, lineHeight: 20 }}>
+          <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, textAlign: "center", marginTop: 16, lineHeight: 20 }}>
             Apps unlock automatically when the timer ends.{"\n"}
             Unlocking early requires a reflection with the monk.
           </Text>

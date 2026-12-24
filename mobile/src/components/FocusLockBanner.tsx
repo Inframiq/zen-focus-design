@@ -73,19 +73,18 @@ export default function FocusLockBanner() {
           >
             <Text
               style={{
-                fontFamily: "DMSans_500Medium",
-                fontSize: 10,
+                fontFamily: "HankenGrotesk_500Medium",
+                fontSize: 12,
                 color: "rgba(255,255,255,0.5)",
-                letterSpacing: 2,
-                textTransform: "uppercase",
               }}
             >
-              🔒 Focus Lock Active
+              🔒 Focus lock active
             </Text>
             <Text
               style={{
-                fontFamily: "DMSerifDisplay_400Regular",
+                fontFamily: "HankenGrotesk_500Medium",
                 fontSize: 20,
+                fontVariant: ["tabular-nums"],
                 color: "#FFFFFF",
               }}
             >
@@ -109,7 +108,7 @@ export default function FocusLockBanner() {
               >
                 <Text
                   style={{
-                    fontFamily: "DMSans_400Regular",
+                    fontFamily: "HankenGrotesk_400Regular",
                     fontSize: 12,
                     color: "rgba(255,255,255,0.8)",
                   }}
@@ -138,7 +137,7 @@ export default function FocusLockBanner() {
           >
             <Text
               style={{
-                fontFamily: "DMSans_600SemiBold",
+                fontFamily: "HankenGrotesk_600SemiBold",
                 fontSize: 12,
                 color: "#FFFFFF",
               }}

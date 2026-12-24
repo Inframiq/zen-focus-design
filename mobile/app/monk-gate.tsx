@@ -75,10 +75,10 @@ export default function MonkGateScreen() {
 
         {step === "blocked" && (
           <View style={{ alignItems: "center" }}>
-            <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 26, color: C.fg, textAlign: "center", marginBottom: 12 }}>
+            <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 26, color: C.fg, textAlign: "center", marginBottom: 12 }}>
               {appsList} {lock.locked_apps.length === 1 ? "is" : "are"} locked
             </Text>
-            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg, textAlign: "center", lineHeight: 24, marginBottom: 32 }}>
+            <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg, textAlign: "center", lineHeight: 24, marginBottom: 32 }}>
               You set this lock with intention. The discomfort is temporary —
               the growth is not.{"\n\n"}
               To unlock early, reflect honestly with the monk.
@@ -92,12 +92,12 @@ export default function MonkGateScreen() {
               }}
               activeOpacity={0.85}
             >
-              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: "#F5F0E8" }}>
+              <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: "#F5F0E8" }}>
                 Reflect & Unlock
               </Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => router.replace("/(tabs)")} style={{ paddingVertical: 12 }} activeOpacity={0.7}>
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg }}>
                 Stay focused — go home
               </Text>
             </TouchableOpacity>
@@ -106,10 +106,10 @@ export default function MonkGateScreen() {
 
         {step === "typing" && (
           <View>
-            <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 22, color: C.fg, marginBottom: 8 }}>
+            <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 22, color: C.fg, marginBottom: 8 }}>
               Why do you need to unlock?
             </Text>
-            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: C.mutedFg, lineHeight: 20, marginBottom: 16 }}>
+            <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: C.mutedFg, lineHeight: 20, marginBottom: 16 }}>
               Be honest. The monk sees through pretense.
             </Text>
             <TextInput
@@ -117,7 +117,7 @@ export default function MonkGateScreen() {
                 backgroundColor: C.card, color: C.fg, borderRadius: 18,
                 paddingHorizontal: 16, paddingVertical: 14, fontSize: 14,
                 borderWidth: 1.5, borderColor: C.border,
-                fontFamily: "DMSans_400Regular", minHeight: 120,
+                fontFamily: "HankenGrotesk_400Regular", minHeight: 120,
                 textAlignVertical: "top", marginBottom: 16,
               }}
               placeholder="Share your reason..."
@@ -138,7 +138,7 @@ export default function MonkGateScreen() {
               }}
               activeOpacity={0.85}
             >
-              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: reason.trim() ? "#F5F0E8" : C.mutedFg }}>
+              <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: reason.trim() ? "#F5F0E8" : C.mutedFg }}>
                 Ask the monk
               </Text>
             </TouchableOpacity>
@@ -148,7 +148,7 @@ export default function MonkGateScreen() {
         {step === "evaluating" && (
           <View style={{ alignItems: "center" }}>
             <ActivityIndicator size="large" color={C.primary} />
-            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg, marginTop: 16 }}>
+            <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg, marginTop: 16 }}>
               The monk considers your words...
             </Text>
           </View>
@@ -160,15 +160,15 @@ export default function MonkGateScreen() {
               backgroundColor: "rgba(22,163,74,0.08)", borderRadius: 20, padding: 20, marginBottom: 16,
               borderWidth: 1.5, borderColor: "rgba(22,163,74,0.3)",
             }}>
-              <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "#16A34A", textTransform: "uppercase", letterSpacing: 2, marginBottom: 8 }}>
-                Monk's Response
+              <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "#16A34A", marginBottom: 8 }}>
+                Monk's response
               </Text>
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.fg, lineHeight: 22 }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.fg, lineHeight: 22 }}>
                 {monkMessage}
               </Text>
             </View>
             {unlockFailed && (
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "#DC2626", textAlign: "center", marginBottom: 10 }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#DC2626", textAlign: "center", marginBottom: 10 }}>
                 Your apps couldn't be unlocked. Check your connection and try again.
               </Text>
             )}
@@ -182,12 +182,12 @@ export default function MonkGateScreen() {
               }}
               activeOpacity={0.85}
             >
-              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: "white" }}>
+              <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: "white" }}>
                 Unlock Apps
               </Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => router.replace("/(tabs)")} style={{ paddingVertical: 12, alignItems: "center" }}>
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg }}>
                 Keep them locked
               </Text>
             </TouchableOpacity>
@@ -200,10 +200,10 @@ export default function MonkGateScreen() {
               backgroundColor: "rgba(197,155,53,0.08)", borderRadius: 20, padding: 20, marginBottom: 16,
               borderWidth: 1.5, borderColor: "rgba(197,155,53,0.35)",
             }}>
-              <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.accent, textTransform: "uppercase", letterSpacing: 2, marginBottom: 8 }}>
-                Monk's Response
+              <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.accent, marginBottom: 8 }}>
+                Monk's response
               </Text>
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.fg, lineHeight: 22 }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.fg, lineHeight: 22 }}>
                 {monkMessage}
               </Text>
             </View>
@@ -216,12 +216,12 @@ export default function MonkGateScreen() {
               }}
               activeOpacity={0.85}
             >
-              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: "#F5F0E8" }}>
+              <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: "#F5F0E8" }}>
                 Try again with a real reason
               </Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => router.replace("/(tabs)")} style={{ paddingVertical: 12, alignItems: "center" }}>
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg }}>
                 Return to focus
               </Text>
             </TouchableOpacity>

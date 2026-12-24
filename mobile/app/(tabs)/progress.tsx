@@ -32,7 +32,7 @@ function AreaChart({ data, width = 300, height = 150 }: { data: { label: string;
     return (
       <View style={{ height, alignItems: "center", justifyContent: "center", gap: 6 }}>
         <Text style={{ fontSize: 28 }}>🧘</Text>
-        <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 13, color: "#6D6B80", textAlign: "center" }}>
+        <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 13, color: "#6D6B80", textAlign: "center" }}>
           Complete habits to see your score
         </Text>
       </View>
@@ -164,13 +164,13 @@ export default function ProgressScreen() {
       >
         {/* Header */}
         <View style={{ paddingHorizontal: 20, paddingTop: 28, paddingBottom: 8 }}>
-          <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 11, color: "#6D6B80", letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 }}>
-            Your Journey
+          <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "#6D6B80", marginBottom: 4 }}>
+            Your journey
           </Text>
-          <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 32, color: "#171534" }}>
+          <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 32, color: "#171534" }}>
             Progress
           </Text>
-          <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: "#6D6B80", marginTop: 2 }}>
+          <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: "#6D6B80", marginTop: 2 }}>
             Long-term discipline growth
           </Text>
         </View>
@@ -185,14 +185,14 @@ export default function ProgressScreen() {
           {/* Header row */}
           <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 4 }}>
             <View>
-              <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "#9D9BAE", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 2 }}>
-                Habit Completion
+              <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "#9D9BAE", marginBottom: 2 }}>
+                Habit completion
               </Text>
               <View style={{ flexDirection: "row", alignItems: "baseline", gap: 2 }}>
-                <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 36, color: "#171534", lineHeight: 40 }}>
+                <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 36, letterSpacing: -0.9, color: "#171534", lineHeight: 40 }}>
                   {rawPoints.length ? rawPoints[rawPoints.length - 1].score : 0}
                 </Text>
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 16, color: "#9D9BAE" }}>/100</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 16, color: "#9D9BAE" }}>/100</Text>
               </View>
             </View>
             {/* Toggle */}
@@ -211,7 +211,7 @@ export default function ProgressScreen() {
                   }}
                   activeOpacity={0.7}
                 >
-                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: mode === m ? "#171534" : "#9D9BAE" }}>
+                  <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: mode === m ? "#171534" : "#9D9BAE" }}>
                     {m === "daily" ? "Daily" : "Weekly"}
                   </Text>
                 </TouchableOpacity>
@@ -236,10 +236,10 @@ export default function ProgressScreen() {
             shadowColor: "#171534", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.35, shadowRadius: 7, elevation: 18,
           }}>
             <Feather name="clock" size={20} color="#221B6B" style={{ marginBottom: 6 }} />
-            <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "#6D6B80", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 4 }}>
-              Focus This Week
+            <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "#6D6B80", marginBottom: 4 }}>
+              Focus this week
             </Text>
-            <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 26, color: "#171534" }}>
+            <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 26, letterSpacing: -0.7, color: "#171534" }}>
               {formatFocusMinutes(homeStats.weeklyFocusMinutes)}
             </Text>
           </View>
@@ -248,10 +248,10 @@ export default function ProgressScreen() {
             shadowColor: "#171534", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.35, shadowRadius: 7, elevation: 18,
           }}>
             <Feather name="zap" size={20} color="#C59B35" style={{ marginBottom: 6 }} />
-            <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "#6D6B80", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 4 }}>
-              Focus Streak
+            <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "#6D6B80", marginBottom: 4 }}>
+              Focus streak
             </Text>
-            <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 26, color: "#171534" }}>
+            <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 26, letterSpacing: -0.7, color: "#171534" }}>
               {`${homeStreak}d`}
             </Text>
           </View>
@@ -265,19 +265,19 @@ export default function ProgressScreen() {
         }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 16 }}>
             <View>
-              <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "#6D6B80", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 3 }}>
-                Attention Ladder
+              <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "#6D6B80", marginBottom: 3 }}>
+                Attention ladder
               </Text>
-              <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 22, color: "#171534" }}>
+              <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 22, color: "#171534" }}>
                 {ladderCompleteToday ? "All Done!" : `Task ${tasksDoneToday + 1} of ${ladderTasks.length}`}
               </Text>
             </View>
             {ladderCompleteToday ? (
-              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 12, color: "#C59B35" }}>Day complete ✦</Text>
+              <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 12, color: "#C59B35" }}>Day complete ✦</Text>
             ) : ladderTasks[tasksDoneToday + 1] ? (
               <View style={{ alignItems: "flex-end" }}>
-                <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "#6D6B80", textTransform: "uppercase", letterSpacing: 1 }}>Next up</Text>
-                <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 12, color: "#C59B35", marginTop: 2 }}>{ladderTasks[tasksDoneToday + 1]?.label}</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "#6D6B80" }}>Next up</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 12, color: "#C59B35", marginTop: 2 }}>{ladderTasks[tasksDoneToday + 1]?.label}</Text>
               </View>
             ) : null}
           </View>
@@ -323,13 +323,13 @@ export default function ProgressScreen() {
                   {isDone
                     ? <Feather name="check" size={14} color="#FFFFFF" />
                     : isActive
-                    ? <Text style={{ fontSize: 12, color: "#FFFFFF", fontFamily: "DMSans_600SemiBold" }}>{String(task.level)}</Text>
+                    ? <Text style={{ fontSize: 12, color: "#FFFFFF", fontFamily: "HankenGrotesk_600SemiBold" }}>{String(task.level)}</Text>
                     : <Feather name="lock" size={13} color="#6D6B80" />}
                 </View>
 
                 <Text style={{
                   flex: 1,
-                  fontFamily: isDone ? "DMSans_500Medium" : isActive ? "DMSans_600SemiBold" : "DMSans_400Regular",
+                  fontFamily: isDone ? "HankenGrotesk_500Medium" : isActive ? "HankenGrotesk_600SemiBold" : "HankenGrotesk_400Regular",
                   fontSize: 14,
                   color: isActive ? "#FFFFFF" : isDone ? "#6B5A1E" : "#6D6B80",
                 }}>
@@ -337,12 +337,12 @@ export default function ProgressScreen() {
                 </Text>
 
                 {isActive && (
-                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "rgba(255,255,255,0.55)", textTransform: "uppercase", letterSpacing: 1 }}>
+                  <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "rgba(255,255,255,0.55)" }}>
                     Active
                   </Text>
                 )}
                 {isDone && (
-                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "#C59B35", letterSpacing: 0.5 }}>
+                  <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "#C59B35" }}>
                     Done ✦
                   </Text>
                 )}
@@ -358,21 +358,21 @@ export default function ProgressScreen() {
           shadowColor: "#171534", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.35, shadowRadius: 7, elevation: 18,
         }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-            <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 18, color: "#171534" }}>Today's Habits</Text>
+            <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 18, color: "#171534" }}>Today's Habits</Text>
             {habitMeta.length > 0 && (
-              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 12, color: "#221B6B" }}>
+              <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 12, color: "#221B6B" }}>
                 {habitMeta.filter((h) => habitHistory[days[6]]?.[h.id]).length} / {habitMeta.length}
               </Text>
             )}
           </View>
           {habitMeta.length === 0 ? (
             <View style={{ alignItems: "center", paddingVertical: 20 }}>
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: "#6D6B80", marginBottom: 12 }}>No habits set up yet.</Text>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: "#6D6B80", marginBottom: 12 }}>No habits set up yet.</Text>
               <TouchableOpacity
                 onPress={() => openTab("habits")}
                 style={{ backgroundColor: "rgba(59,59,143,0.08)", borderRadius: 12, paddingHorizontal: 16, paddingVertical: 8 }}
               >
-                <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 12, color: "#221B6B" }}>+ Add habits</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 12, color: "#221B6B" }}>+ Add habits</Text>
               </TouchableOpacity>
             </View>
           ) : (
@@ -397,17 +397,17 @@ export default function ProgressScreen() {
                       : <Text style={{ fontSize: 18 }}>{habit.emoji}</Text>}
                     </View>
                     <Text style={{
-                      fontFamily: "DMSans_500Medium", fontSize: 14, flex: 1,
+                      fontFamily: "HankenGrotesk_500Medium", fontSize: 14, flex: 1,
                       color: done ? "#221B6B" : "#171534",
                     }}>
                       {habit.name}
                     </Text>
-                    {done && <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 12, color: "#C59B35" }}>Done</Text>}
+                    {done && <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 12, color: "#C59B35" }}>Done</Text>}
                   </View>
                 );
               })}
               <TouchableOpacity onPress={() => openTab("habits")} style={{ alignItems: "center", paddingTop: 4 }}>
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "#6D6B80" }}>Manage habits →</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#6D6B80" }}>Manage habits →</Text>
               </TouchableOpacity>
             </>
           )}
@@ -421,8 +421,8 @@ export default function ProgressScreen() {
             shadowColor: "#171534", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.35, shadowRadius: 7, elevation: 18,
           }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-              <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 18, color: "#171534" }}>Habit History</Text>
-              <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "#6D6B80", letterSpacing: 1, textTransform: "uppercase" }}>7 days</Text>
+              <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 18, color: "#171534" }}>Habit History</Text>
+              <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "#6D6B80" }}>7 days</Text>
             </View>
 
             {/* Day columns */}
@@ -434,7 +434,7 @@ export default function ProgressScreen() {
                 const rate = completions.length ? completions.filter((c) => c.done).length / completions.length : 0;
                 return (
                   <View key={d} style={{ flex: 1, alignItems: "center", gap: 4 }}>
-                    <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: isToday ? "#221B6B" : "#6D6B80" }}>
+                    <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: isToday ? "#221B6B" : "#6D6B80" }}>
                       {DAY_ABBR[dow]}
                     </Text>
                     {completions.map((c) => (
@@ -459,7 +459,7 @@ export default function ProgressScreen() {
               {habitMeta.map((h) => (
                 <View key={h.id} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
                   <Text style={{ fontSize: 12 }}>{h.emoji}</Text>
-                  <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "#6D6B80" }}>{h.name}</Text>
+                  <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#6D6B80" }}>{h.name}</Text>
                 </View>
               ))}
             </View>

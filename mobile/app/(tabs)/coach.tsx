@@ -88,7 +88,7 @@ export default function CoachScreen() {
               shadowOpacity: 0.38, shadowRadius: 7, elevation: 18,
               borderWidth: 1, borderColor: "rgba(232,222,210,0.6)",
             }}>
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: "#171534", lineHeight: 22 }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: "#171534", lineHeight: 22 }}>
                 {item.content}
               </Text>
             </View>
@@ -101,7 +101,7 @@ export default function CoachScreen() {
             shadowColor: "#171534", shadowOffset: { width: 0, height: 6 },
             shadowOpacity: 0.50, shadowRadius: 6, elevation: 20,
           }}>
-            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: "rgba(255,248,235,0.95)", lineHeight: 22 }}>
+            <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: "rgba(255,248,235,0.95)", lineHeight: 22 }}>
               {item.content}
             </Text>
           </View>
@@ -140,12 +140,12 @@ export default function CoachScreen() {
                 </Svg>
               </View>
               <View>
-                <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 20, color: "#171534", lineHeight: 24 }}>
+                <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 20, color: "#171534", lineHeight: 24 }}>
                   The Monk
                 </Text>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 }}>
                   <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: loading ? "#E8A838" : "#22C55E" }} />
-                  <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "#6D6B80" }}>
+                  <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#6D6B80" }}>
                     {loading ? "reflecting…" : "present"}
                   </Text>
                 </View>
@@ -184,12 +184,12 @@ export default function CoachScreen() {
                   borderWidth: 1, borderColor: "rgba(232,222,210,0.6)",
                   marginBottom: 24,
                 }}>
-                  <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: "#171534", lineHeight: 22 }}>
+                  <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: "#171534", lineHeight: 22 }}>
                     {INITIAL.content}
                   </Text>
                 </View>
                 {/* Suggested prompts */}
-                <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "#6D6B80", letterSpacing: 2, textTransform: "uppercase", marginBottom: 10 }}>
+                <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "#6D6B80", marginBottom: 10 }}>
                   Begin here
                 </Text>
                 {SUGGESTED.map((p) => (
@@ -205,7 +205,7 @@ export default function CoachScreen() {
                     }}
                     activeOpacity={0.7}
                   >
-                    <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: "#171534" }}>{p}</Text>
+                    <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: "#171534" }}>{p}</Text>
                     <Text style={{ color: "#E8A838", fontSize: 14 }}>→</Text>
                   </TouchableOpacity>
                 ))}
@@ -242,7 +242,7 @@ export default function CoachScreen() {
           }}>
             <TextInput
               style={{
-                flex: 1, fontFamily: "DMSans_400Regular", fontSize: 14,
+                flex: 1, fontFamily: "HankenGrotesk_400Regular", fontSize: 14,
                 color: "#171534", maxHeight: 100, paddingTop: 2,
               }}
               placeholder="Speak plainly…"

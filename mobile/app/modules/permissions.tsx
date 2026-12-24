@@ -85,10 +85,10 @@ export default function PermissionsScreen() {
         {/* Header */}
         <View style={{ paddingHorizontal: 20, paddingTop: 28, paddingBottom: 24 }}>
           <Text style={{ fontSize: 36, marginBottom: 16 }}>🛡️</Text>
-          <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 28, color: C.fg, marginBottom: 8 }}>
+          <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 28, color: C.fg, marginBottom: 8 }}>
             Enable App Blocking
           </Text>
-          <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg, lineHeight: 22 }}>
+          <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg, lineHeight: 22 }}>
             To block locked apps system-wide, Zen Monk needs one permission.
             It is only used to show the Monk Gate when you try to open a locked app.
           </Text>
@@ -109,14 +109,14 @@ export default function PermissionsScreen() {
                 }}
               >
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-                  <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 14, color: C.fg }}>
+                  <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: C.fg }}>
                     {p.title}
                   </Text>
-                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: statuses[p.id] ? "#16A34A" : C.mutedFg }}>
+                  <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: statuses[p.id] ? "#16A34A" : C.mutedFg }}>
                     {statuses[p.id] ? "✓ Granted" : "Not granted"}
                   </Text>
                 </View>
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, lineHeight: 18, marginBottom: statuses[p.id] ? 0 : 12 }}>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, lineHeight: 18, marginBottom: statuses[p.id] ? 0 : 12 }}>
                   {p.desc}
                 </Text>
                 {!statuses[p.id] && (
@@ -128,7 +128,7 @@ export default function PermissionsScreen() {
                     }}
                     activeOpacity={0.7}
                   >
-                    <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: "#F5F0E8" }}>
+                    <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "#F5F0E8" }}>
                       Open Settings →
                     </Text>
                   </TouchableOpacity>
@@ -149,14 +149,14 @@ export default function PermissionsScreen() {
               shadowColor: C.fg, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.07, shadowRadius: 12, elevation: 4,
             }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-                <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 14, color: C.fg }}>
+                <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: C.fg }}>
                   Screen Time (Family Controls)
                 </Text>
-                <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: statuses.familyControls ? "#16A34A" : C.mutedFg }}>
+                <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: statuses.familyControls ? "#16A34A" : C.mutedFg }}>
                   {statuses.familyControls ? "✓ Approved" : "Not approved"}
                 </Text>
               </View>
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, lineHeight: 18, marginBottom: statuses.familyControls ? 0 : 12 }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, lineHeight: 18, marginBottom: statuses.familyControls ? 0 : 12 }}>
                 Uses Apple's Screen Time API to show a shield when locked apps are opened. Your data stays private — no content is read.
               </Text>
               {!statuses.familyControls && (
@@ -168,7 +168,7 @@ export default function PermissionsScreen() {
                   }}
                   activeOpacity={0.7}
                 >
-                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: "#F5F0E8" }}>
+                  <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "#F5F0E8" }}>
                     Grant Access →
                   </Text>
                 </TouchableOpacity>
@@ -189,12 +189,12 @@ export default function PermissionsScreen() {
             }}
             activeOpacity={0.85}
           >
-            <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: allGranted ? "#F5F0E8" : C.mutedFg }}>
+            <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: allGranted ? "#F5F0E8" : C.mutedFg }}>
               {allGranted ? "All set — go back" : "Continue without full blocking"}
             </Text>
           </TouchableOpacity>
           {!allGranted && (
-            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, textAlign: "center", marginTop: 12, lineHeight: 18 }}>
+            <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, textAlign: "center", marginTop: 12, lineHeight: 18 }}>
               Without these permissions, Focus Lock still works — you'll receive
               notifications, but the Monk Gate overlay won't appear.
             </Text>

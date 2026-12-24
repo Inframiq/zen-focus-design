@@ -36,7 +36,7 @@ const inputStyle = {
   backgroundColor: C.card, color: C.fg, borderRadius: 18,
   paddingHorizontal: 16, paddingVertical: 16, fontSize: 14,
   borderWidth: 1.5, borderColor: C.border,
-  fontFamily: "DMSans_400Regular",
+  fontFamily: "HankenGrotesk_400Regular",
 } as const;
 
 export default function OnboardingScreen() {
@@ -93,9 +93,9 @@ export default function OnboardingScreen() {
     router.replace("/(tabs)");
   };
 
-  const labelStyle = { fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, textTransform: "uppercase" as const, letterSpacing: 2, marginBottom: 8 };
-  const headingStyle = { fontFamily: "DMSerifDisplay_400Regular", fontSize: 30, color: C.fg, marginBottom: 8 };
-  const subStyle = { fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg, lineHeight: 22, marginBottom: 32 };
+  const labelStyle = { fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.mutedFg, marginBottom: 8 };
+  const headingStyle = { fontFamily: "Marcellus_400Regular", fontSize: 30, color: C.fg, marginBottom: 8 };
+  const subStyle = { fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg, lineHeight: 22, marginBottom: 32 };
 
   const steps = [
     // Step 0 — About you
@@ -128,7 +128,7 @@ export default function OnboardingScreen() {
             }}
             activeOpacity={0.7}
           >
-            <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 13, color: gender === g.id ? "#F5F0E8" : C.mutedFg }}>
+            <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 13, color: gender === g.id ? "#F5F0E8" : C.mutedFg }}>
               {g.label}
             </Text>
           </TouchableOpacity>
@@ -160,7 +160,7 @@ export default function OnboardingScreen() {
         onPress={() => setShowStartPicker((v) => !v)}
         style={{ ...inputStyle, marginBottom: 24 }}
       >
-        <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.fg }}>{workStart}</Text>
+        <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.fg }}>{workStart}</Text>
       </TouchableOpacity>
       {showStartPicker && (
         <DateTimePicker
@@ -176,7 +176,7 @@ export default function OnboardingScreen() {
         onPress={() => setShowEndPicker((v) => !v)}
         style={inputStyle}
       >
-        <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.fg }}>{workEnd}</Text>
+        <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.fg }}>{workEnd}</Text>
       </TouchableOpacity>
       {showEndPicker && (
         <DateTimePicker
@@ -205,10 +205,10 @@ export default function OnboardingScreen() {
             }}
             activeOpacity={0.7}
           >
-            <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 22, color: focusGoal === h ? "#F5F0E8" : C.fg }}>
+            <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 22, letterSpacing: -0.6, color: focusGoal === h ? "#F5F0E8" : C.fg }}>
               {h}
             </Text>
-            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 10, color: focusGoal === h ? "rgba(245,240,232,0.7)" : C.mutedFg }}>
+            <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: focusGoal === h ? "rgba(245,240,232,0.7)" : C.mutedFg }}>
               hour{h !== 1 ? "s" : ""}
             </Text>
           </TouchableOpacity>
@@ -239,7 +239,7 @@ export default function OnboardingScreen() {
         {/* Navigation */}
         <View style={{ gap: 12, marginTop: 40 }}>
           {error ? (
-            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: "#EF4444" }}>{error}</Text>
+            <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: "#EF4444" }}>{error}</Text>
           ) : null}
           <TouchableOpacity
             onPress={() => { if (step < TOTAL_STEPS - 1) animateTo(step + 1); else finish(false); }}
@@ -251,7 +251,7 @@ export default function OnboardingScreen() {
             }}
             activeOpacity={0.85}
           >
-            <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: "#F5F0E8" }}>
+            <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: "#F5F0E8" }}>
               {step < TOTAL_STEPS - 1 ? "Continue" : saving ? "Saving..." : "Finish Setup"}
             </Text>
           </TouchableOpacity>
@@ -259,11 +259,11 @@ export default function OnboardingScreen() {
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
             {step > 0 ? (
               <TouchableOpacity onPress={() => animateTo(step - 1)} style={{ paddingVertical: 12 }}>
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>← Back</Text>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg }}>← Back</Text>
               </TouchableOpacity>
             ) : <View />}
             <TouchableOpacity onPress={() => finish(true)} disabled={saving} style={{ paddingVertical: 12 }}>
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>Skip for now</Text>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg }}>Skip for now</Text>
             </TouchableOpacity>
           </View>
         </View>

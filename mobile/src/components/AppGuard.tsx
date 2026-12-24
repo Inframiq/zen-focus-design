@@ -142,10 +142,10 @@ export default function AppGuard() {
           <Feather name="shield" size={16} color="white" />
         </LinearGradient>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 14, color: C.fg }}>
+          <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: C.fg }}>
             Screen Guard
           </Text>
-          <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, marginTop: 1 }}>
+          <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, marginTop: 1 }}>
             {selectedApps.length === 0
               ? "Select apps to guard"
               : `Reminders for ${summary(names(selectedApps))}`}
@@ -197,18 +197,18 @@ export default function AppGuard() {
           {/* Header label */}
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 12 }}>
             <Feather name="shield" size={12} color="rgba(255,255,255,0.45)" />
-            <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "rgba(255,255,255,0.45)", letterSpacing: 2, textTransform: "uppercase" }}>
-              Screen Guard · Active
+            <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "rgba(255,255,255,0.45)" }}>
+              Screen Guard · active
             </Text>
           </View>
 
           {/* Elapsed + Stop row */}
           <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 4 }}>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 28, color: "#FFFFFF", lineHeight: 32 }}>
+              <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 28, letterSpacing: -0.7, color: "#FFFFFF", lineHeight: 32 }}>
                 {formatElapsed(elapsedSec)}
               </Text>
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "rgba(255,255,255,0.5)", marginTop: 2 }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "rgba(255,255,255,0.5)", marginTop: 2 }}>
                 since you started guarding {summary(guard.apps)}
               </Text>
 
@@ -228,7 +228,7 @@ export default function AppGuard() {
                   />
                 ))}
               </View>
-              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 10, color: "rgba(255,255,255,0.35)", marginTop: 6 }}>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "rgba(255,255,255,0.35)", marginTop: 6 }}>
                 {nudges > 0 ? `${nudges} nudge${nudges > 1 ? "s" : ""} sent · ` : ""}
                 Next nudge in {formatElapsed(nextNudgeSec)}
               </Text>
@@ -252,7 +252,7 @@ export default function AppGuard() {
               activeOpacity={0.8}
             >
               <Feather name="square" size={12} color="rgba(255,255,255,0.65)" />
-              <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 12, color: "rgba(255,255,255,0.65)" }}>
+              <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 12, color: "rgba(255,255,255,0.65)" }}>
                 Stop
               </Text>
             </TouchableOpacity>
@@ -271,8 +271,8 @@ export default function AppGuard() {
                     backgroundColor: "rgba(255,255,255,0.12)",
                   }}
                 >
-                  <Text style={{ fontSize: 10 }}>{app?.icon}</Text>
-                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: "rgba(255,255,255,0.6)" }}>
+                  <Text style={{ fontSize: 12 }}>{app?.icon}</Text>
+                  <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "rgba(255,255,255,0.6)" }}>
                     {label}
                   </Text>
                 </View>
@@ -283,12 +283,12 @@ export default function AppGuard() {
           {/* Intervals display */}
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 }}>
             <Feather name="clock" size={12} color="rgba(255,255,255,0.3)" />
-            <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 10, color: "rgba(255,255,255,0.3)" }}>
+            <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "rgba(255,255,255,0.3)" }}>
               A nudge every {guard.intervalMin} minutes until you stop
             </Text>
           </View>
 
-          <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: "rgba(255,255,255,0.75)", marginTop: 16, marginBottom: 8 }}>
+          <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "rgba(255,255,255,0.75)", marginTop: 16, marginBottom: 8 }}>
             Reminders only, doesn't block apps
           </Text>
           <TouchableOpacity
@@ -302,7 +302,7 @@ export default function AppGuard() {
             activeOpacity={0.8}
           >
             <Feather name="lock" size={13} color="#FFFFFF" />
-            <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 13, color: "#FFFFFF" }}>
+            <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 13, color: "#FFFFFF" }}>
               Block these apps instead
             </Text>
           </TouchableOpacity>
@@ -347,7 +347,7 @@ export default function AppGuard() {
           >
             <Feather name="shield" size={14} color="white" />
           </LinearGradient>
-          <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: C.fg }}>
+          <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: C.fg }}>
             Screen Guard
           </Text>
         </View>
@@ -372,18 +372,18 @@ export default function AppGuard() {
         }}
       >
         <Feather name="zap" size={12} color={C.primary} />
-        <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: C.primary }}>
+        <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.primary }}>
           Reminders only, doesn't block apps
         </Text>
       </View>
 
       {/* Notice */}
-      <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, lineHeight: 18, marginBottom: 16 }}>
+      <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, lineHeight: 18, marginBottom: 16 }}>
         You'll get a gentle notification at a steady interval until you stop. Zen Monk can't see how long you spend in each app.
       </Text>
 
       {/* App selection */}
-      <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, letterSpacing: 2, textTransform: "uppercase", marginBottom: 10 }}>
+      <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.mutedFg, marginBottom: 10 }}>
         Apps to stay away from
       </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
@@ -414,7 +414,7 @@ export default function AppGuard() {
               {selected && <Feather name="check" size={12} color="#F5F0E8" />}
               <Text style={{ fontSize: 12 }}>{app.icon}</Text>
               <Text style={{
-                fontFamily: "DMSans_500Medium",
+                fontFamily: "HankenGrotesk_500Medium",
                 fontSize: 12,
                 color: selected ? "#F5F0E8" : C.mutedFg,
               }}>
@@ -426,7 +426,7 @@ export default function AppGuard() {
       </View>
 
       {/* Nudge interval */}
-      <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 10, color: C.mutedFg, letterSpacing: 2, textTransform: "uppercase", marginBottom: 10 }}>
+      <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.mutedFg, marginBottom: 10 }}>
         Nudge every
       </Text>
       <View style={{ flexDirection: "row", gap: 8, marginBottom: 20 }}>
@@ -448,7 +448,7 @@ export default function AppGuard() {
               activeOpacity={0.75}
             >
               <Text style={{
-                fontFamily: "DMSans_600SemiBold",
+                fontFamily: "HankenGrotesk_600SemiBold",
                 fontSize: 13,
                 color: active ? "#F5F0E8" : C.mutedFg,
               }}>
@@ -477,7 +477,7 @@ export default function AppGuard() {
         activeOpacity={0.85}
       >
         <Text style={{
-          fontFamily: "DMSans_600SemiBold",
+          fontFamily: "HankenGrotesk_600SemiBold",
           fontSize: 15,
           color: selectedApps.length > 0 ? "#F5F0E8" : C.mutedFg,
         }}>
@@ -499,7 +499,7 @@ export default function AppGuard() {
         activeOpacity={0.8}
       >
         <Feather name="lock" size={14} color={C.primary} />
-        <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 14, color: C.primary }}>
+        <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: C.primary }}>
           Block these apps instead
         </Text>
       </TouchableOpacity>
