@@ -82,7 +82,7 @@ export default function AppGuard() {
       setExpanded(false);
     } catch (err) {
       logger.error("AppGuard", "could not start", err);
-      Alert.alert("Screen Guard couldn't start", "Check that notifications are allowed for Zen Focus.");
+      Alert.alert("Screen Guard couldn't start", "Check that notifications are allowed for Zen Monk.");
     }
   };
 
@@ -345,7 +345,7 @@ export default function AppGuard() {
 
       {/* Notice */}
       <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, lineHeight: 18, marginBottom: 16 }}>
-        You'll get a gentle notification at a steady interval until you stop. Zen Focus can't see how long you spend in each app.
+        You'll get a gentle notification at a steady interval until you stop. Zen Monk can't see how long you spend in each app.
       </Text>
 
       {/* App selection */}

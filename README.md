@@ -1,4 +1,4 @@
-# Zen Focus
+# Zen Monk
 
 A native iOS and Android app for building focus: timed sessions, daily habits, app blocking, and an AI coach called the Monk.
 
@@ -17,7 +17,7 @@ In the Supabase SQL Editor, run these in order. Both are safe to run again.
 The app asks for a code, but Supabase's default email only contains a link. In the Supabase dashboard, open the **Reset Password** email template (under Authentication) and replace the link with:
 
 ```html
-<p>Your Zen Focus code is <strong>{{ .Token }}</strong></p>
+<p>Your Zen Monk code is <strong>{{ .Token }}</strong></p>
 ```
 
 ## Run the backend

@@ -17,7 +17,7 @@ class ShieldActionExtension: ShieldActionDelegate {
 
         switch action {
         case .primaryButtonPressed:
-            // Open Zen Focus to the lock/reflection screen
+            // Open Zen Monk to the lock/reflection screen
             DispatchQueue.main.async {
                 UserDefaults(suiteName: "group.com.zenfocus.app")?
                     .set("lock", forKey: "pending_navigation")

@@ -20,7 +20,7 @@ class ShieldConfigurationExtension: ShieldConfigurationDataSource {
                 color: .white
             ),
             subtitle: ShieldConfiguration.Label(
-                text: "This app is locked by Zen Focus.\nReflect with the monk to unlock.",
+                text: "This app is locked by Zen Monk.\nReflect with the monk to unlock.",
                 color: UIColor(white: 0.65, alpha: 1)
             ),
             primaryButtonLabel: ShieldConfiguration.Label(

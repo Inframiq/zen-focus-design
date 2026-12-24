@@ -4,7 +4,7 @@
 
 ## Integration Summary
 
-Your Zen Focus Design project is now fully integrated with Supabase for authentication and database management. Here's what has been set up:
+Your Zen Monk Design project is now fully integrated with Supabase for authentication and database management. Here's what has been set up:
 
 ---
 

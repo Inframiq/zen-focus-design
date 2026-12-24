@@ -1,6 +1,6 @@
 > **Outdated:** parts of this document describe the old web app, which has been removed. See [README.md](README.md) for the current setup.
 
-# Zen Focus — App Documentation
+# Zen Monk — App Documentation
 
 > Version: 1.0 (Dev)
 > Stack: React 18 + TypeScript · FastAPI · Supabase · Anthropic Claude
@@ -35,7 +35,7 @@
 
 ## 1. Product Overview
 
-Zen Focus is a mobile-first productivity app that helps users build deep focus through gamified habit formation, AI coaching, and escalating social media interventions. The core philosophy is grounded in science (Phillippa Lally's 66-day habit formation research) and delivered through a calm, monk-like persona.
+Zen Monk is a mobile-first productivity app that helps users build deep focus through gamified habit formation, AI coaching, and escalating social media interventions. The core philosophy is grounded in science (Phillippa Lally's 66-day habit formation research) and delivered through a calm, monk-like persona.
 
 **Key capabilities:**
 - **Attention Ladder** — 5 daily focus tasks that grow in duration compound-daily toward the user's goal

@@ -19,7 +19,7 @@ function eventDetails(habit: Habit) {
   startDate.setHours(h, m, 0, 0);
   return {
     title: `${habit.emoji} ${habit.name}`,
-    notes: `Zen Focus habit – ${habit.duration} min daily session`,
+    notes: `Zen Monk habit – ${habit.duration} min daily session`,
     startDate,
     endDate: new Date(startDate.getTime() + habit.duration * 60000),
     recurrenceRule: { frequency: Calendar.Frequency.DAILY },
@@ -61,9 +61,9 @@ export async function syncHabitEvent(
   const name = account === "google" ? "Google" : "Apple (iCloud)";
   try {
     const { status } = await Calendar.requestCalendarPermissionsAsync();
-    if (status !== "granted") return { error: "Zen Focus needs calendar permission to add this habit." };
+    if (status !== "granted") return { error: "Zen Monk needs calendar permission to add this habit." };
     const calendar = pickCalendar(await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT), account);
-    if (!calendar) return { error: `There's no ${name} calendar on this phone that Zen Focus can add to.` };
+    if (!calendar) return { error: `There's no ${name} calendar on this phone that Zen Monk can add to.` };
     return { eventId: await Calendar.createEventAsync(calendar.id, eventDetails(after)) };
   } catch (err) {
     logger.error("calendars", "could not add event", err);

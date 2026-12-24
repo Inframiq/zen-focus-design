@@ -1,5 +1,5 @@
 /**
- * Structured logger for Zen Focus.
+ * Structured logger for Zen Monk.
  *
  * In development: writes to the console with timestamps and tags.
  * In production:  replace the body of `log` with your crash reporter

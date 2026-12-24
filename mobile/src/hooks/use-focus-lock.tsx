@@ -113,7 +113,7 @@ function useFocusLockState() {
     if (!isAppBlockingSupported()) {
       return Platform.OS === "ios"
         ? "App blocking isn't available on iPhone yet."
-        : "App blocking needs the full Zen Focus app. It doesn't work in Expo Go.";
+        : "App blocking needs the full Zen Monk app. It doesn't work in Expo Go.";
     }
 
     // Pre-check native permissions before touching the backend.

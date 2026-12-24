@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useRouter } from "expo-router";
 import {
+  Image,
   View,
   Text,
   TextInput,
@@ -61,14 +62,14 @@ export default function LoginScreen() {
           {/* Logo / title */}
           <View style={{ alignItems: "center", marginBottom: 48 }}>
             <View style={{
-              width: 72, height: 72, borderRadius: 24, backgroundColor: C.primary, alignItems: "center", justifyContent: "center",
+              width: 96, height: 96, borderRadius: 24, backgroundColor: "#F6F6F6",
               marginBottom: 20,
               shadowColor: C.primary, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 20, elevation: 12,
             }}>
-              <Text style={{ fontSize: 32 }}>🧘</Text>
+              <Image source={require("../../assets/icon.png")} style={{ width: 96, height: 96, borderRadius: 24 }} accessibilityIgnoresInvertColors />
             </View>
             <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 36, color: C.fg, marginBottom: 6 }}>
-              Zen Focus
+              Zen Monk
             </Text>
             <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>
               Mindful productivity, every day

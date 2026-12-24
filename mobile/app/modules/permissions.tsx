@@ -43,7 +43,7 @@ const ANDROID_PERMISSIONS: PermissionItem[] = [
   {
     id: "overlay",
     title: "Draw Over Other Apps",
-    desc: "Allows Zen Focus to show the full-screen Monk Gate when a locked app is detected.",
+    desc: "Allows Zen Monk to show the full-screen Monk Gate when a locked app is detected.",
     check: canDrawOverlays,
     open: openOverlaySettings,
   },
@@ -98,7 +98,7 @@ export default function PermissionsScreen() {
             Enable App Blocking
           </Text>
           <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg, lineHeight: 22 }}>
-            To block locked apps system-wide, Zen Focus needs a few permissions.
+            To block locked apps system-wide, Zen Monk needs a few permissions.
             These are only used to show the Monk Gate when you try to open a locked app.
           </Text>
         </View>

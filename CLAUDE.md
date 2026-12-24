@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Zen Focus is a **native mobile app** for iOS and Android — a focus/meditation productivity tool with gamified progression, AI coaching, app blocking, and distraction tracking. Built with React Native + Expo (file-based routing via Expo Router), with native modules in Java/Kotlin (Android) and Swift (iOS).
+Zen Monk is a **native mobile app** for iOS and Android — a focus/meditation productivity tool with gamified progression, AI coaching, app blocking, and distraction tracking. Built with React Native + Expo (file-based routing via Expo Router), with native modules in Java/Kotlin (Android) and Swift (iOS).
 
 > **Important:** All product code lives in `mobile/`. There is no web product. Do not write or modify any web/browser-based code (no React SPA, no Vite, no browser APIs). Every feature must be implemented as native mobile code.
 >

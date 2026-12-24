@@ -304,7 +304,7 @@ export default function FocusLockScreen() {
                       Enable Accessibility Service
                     </Text>
                     <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "rgba(245,240,232,0.65)", marginTop: 2 }}>
-                      Find "Zen Focus" and turn it on
+                      Find "Zen Monk" and turn it on
                     </Text>
                   </View>
                   <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: "rgba(245,240,232,0.65)" }}>→</Text>
