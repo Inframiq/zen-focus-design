@@ -57,6 +57,8 @@ mobile/
 │       ├── discipline-context.tsx
 │       ├── background-tasks.ts
 │       ├── notifications.ts
+│       ├── focus-sync.ts       # Keeps finished focus sessions until the server has them
+│       ├── app-names.ts        # Display names for lockable apps
 │       ├── storage.ts          # AsyncStorage wrapper + STORAGE_KEYS
 │       └── habits-storage.ts   # Habit state, daily reset, history snapshot, nudge scheduling
 ├── android/app/src/main/java/com/zenfocus/
@@ -77,7 +79,7 @@ mobile/
 Exposed to React Native via `NativeModules.AccessibilityServiceModule`:
 - `isAccessibilityEnabled()` → check service status
 - `openAccessibilitySettings()` → prompt user
-- `canDrawOverlays()` / `openOverlaySettings()` → overlay permission
+- `canDrawOverlays()` / `openOverlaySettings()` → overlay permission (no longer needed: the accessibility service draws the gate itself)
 - `setActiveLock(apps, endsAtMs)` → activate blocking
 - `clearLock()` → deactivate blocking
 - `getDistractionCount()` → today's social media open count (auto-resets at midnight)
@@ -94,6 +96,11 @@ Exposed via `NativeModules.FamilyControlsModule`:
 ### Bridge layer (`src/lib/native-lock.ts`)
 Platform-agnostic TypeScript wrappers — always use these, never call `NativeModules` directly:
 `activateNativeLock`, `deactivateNativeLock`, `isAccessibilityEnabled`, `openAccessibilitySettings`, `canDrawOverlays`, `openOverlaySettings`, `requestFamilyControlsAuth`, `getFamilyControlsStatus`, `getDistractionCount`, `resetDistractionCount`
+
+### Android gate behavior
+- `MonkGateOverlay` is a `TYPE_ACCESSIBILITY_OVERLAY` window. Only the Accessibility permission is required.
+- Window events can arrive late, from the app just left. `ZenFocusAccessibilityService` ignores them for `SETTLE_MS`, except for locked apps; without this the gate disappears and the locked app opens.
+- "Go Back" goes to the home screen, and the gate stays up until another screen is in front.
 
 ## Distraction Tracking
 
@@ -116,13 +123,26 @@ Platform-agnostic TypeScript wrappers — always use these, never call `NativeMo
 
 Base URL: `process.env.EXPO_PUBLIC_API_URL` (local: `http://localhost:8000`). The only server is `backend/main.py` (`uvicorn main:app --port 8000`, needs Redis).
 
+AI calls go through `app/agents/base_agent.py`. Its Claude model rejects a custom `temperature` and always thinks, so `max_tokens` includes `THINKING_ROOM`, and replies must be read from the text blocks.
+
+### Hosting (Render)
+- `render.yaml` (Blueprint) defines `zen-monk-api` (Docker, from `backend/`) and `zen-monk-redis`, both on the free plan. Live at `https://zen-monk-api.onrender.com`.
+- Pushing backend changes to `main` deploys them, so run the backend tests first.
+- Secrets are set in the Render dashboard, never in the repo. A new required setting must be added there before the code that needs it is pushed.
+- The free server sleeps after 15 idle minutes; an outside cron job opens `/health` every 10. Free Redis loses its data on restart.
+
+### Standalone Android build
+- Release builds read `mobile/.env.production` (git-ignored), where `EXPO_PUBLIC_API_URL` is the Render address. `.env` stays on `localhost` for development.
+- Build with `./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` in `mobile/android`. The APK is unsigned unless the `ZENFOCUS_UPLOAD_*` properties are set.
+- An update must be signed with the same key as the installed app. Uninstalling instead erases the user's data on the phone.
+
 Key endpoints:
 - `POST /focus/lock` — create lock `{ apps, duration_minutes }`
 - `GET /focus/lock/active` — get active lock
 - `DELETE /focus/lock/active` — unlock early `{ reason }`
 - `POST /focus/lock/validate-unlock` — AI coach evaluates unlock reason
 - `GET /focus/lock/history` — lock history
-- `POST /focus/sessions` — log completed focus session `{ duration_minutes }`
+- `POST /focus/sessions` — log completed focus session `{ duration_minutes, ended_at? }`; repeats with the same `ended_at` are ignored (use `src/lib/focus-sync.ts`)
 - `POST /usage/report` — report screen time (platform, apps, window_minutes)
 - `POST /ai/coach` — `{ message, history }` → `{ message, ai_messages_used_today, ai_messages_limit }`; 429 `DAILY_LIMIT_REACHED` on the free plan
 - `PUT /habits/sync` — full habit list with today's completions (idempotent; use `src/lib/habits-sync.ts`)
@@ -147,6 +167,7 @@ Key endpoints:
 | `HABITS` | `zen_habits_v1` — current habits state |
 | `HABITS_HISTORY` | `zen_habits_history_v1` — 30-day completion history |
 | `COACH_HISTORY` | `zen_coach_history` — last 60 AI coach messages |
+| `PENDING_SESSIONS` | `zen_pending_sessions` — finished focus sessions not yet sent |
 
 ## Design System
 
