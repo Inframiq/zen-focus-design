@@ -1,0 +1,43 @@
+# Render Blueprint: the backend and its Redis, both on the free plan.
+# Values marked "sync: false" are secrets. Render asks for them when you create the
+# Blueprint; never write them here.
+services:
+  - type: web
+    name: zen-monk-api
+    runtime: docker
+    rootDir: backend
+    plan: free
+    region: singapore # closest to the Supabase database in Mumbai
+    branch: main
+    autoDeployTrigger: commit
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: AI_PROVIDER
+        value: anthropic
+      - key: CORS_ORIGINS # only browsers need this; the phone app doesn't
+        value: "[]"
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: zen-monk-redis
+          property: connectionString
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+
+  - type: keyvalue
+    name: zen-monk-redis
+    plan: free
+    region: singapore
+    ipAllowList: [] # reachable only from inside Render

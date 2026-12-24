@@ -20,7 +20,7 @@ class Settings(BaseSettings):
 
     # ── Database (Supabase PostgreSQL) ────────────────────────────────────────
     DATABASE_URL: str
-    DATABASE_URL_SYNC: str
+    DATABASE_URL_SYNC: str = ""  # only Alembic uses it
 
     # ── Redis ─────────────────────────────────────────────────────────────────
     REDIS_URL: str = "redis://localhost:6379/0"
@@ -41,6 +41,16 @@ class Settings(BaseSettings):
     APP_PORT: int = 8000
     # Comma-separated list or JSON array. NoDecode leaves parsing to the validator.
     CORS_ORIGINS: Annotated[List[str], NoDecode] = Field(default=["http://localhost:3000", "http://localhost:8080"])
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def strip_quotes(cls, v):
+        """.env files drop the quotes around a value; hosting dashboards keep them."""
+        if isinstance(v, str):
+            v = v.strip()
+            if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+                return v[1:-1]
+        return v
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

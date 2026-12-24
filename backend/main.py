@@ -62,7 +62,7 @@ app.include_router(subscriptions.router, prefix="/subscriptions", tags=["subscri
 app.include_router(focus_lock.router, prefix="/focus/lock", tags=["focus-lock"])
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])  # uptime checkers often send HEAD
 async def health():
     return {"status": "ok"}
 

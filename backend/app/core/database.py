@@ -6,8 +6,9 @@ from app.core.config import settings
 engine = create_async_engine(
     settings.DATABASE_URL,
     echo=settings.APP_ENV == "development",
-    pool_size=10,
-    max_overflow=20,
+    # Supabase's session pooler allows about 15 connections in all on small plans
+    pool_size=5,
+    max_overflow=5,
     pool_pre_ping=True,
 )
 
