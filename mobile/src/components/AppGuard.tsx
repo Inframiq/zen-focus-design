@@ -148,12 +148,15 @@ export default function AppGuard() {
   // ── Active ─────────────────────────────────────────────────────────────────
   if (guard) {
     return (
+      // The shadow and the clipping need separate views: on Android one view doing both,
+      // with no background of its own, showed only its shadow
       <View
+        key="active"
         style={{
           marginHorizontal: 20,
           marginBottom: 20,
           borderRadius: 24,
-          overflow: "hidden",
+          backgroundColor: C.primary,
           shadowColor: C.primary,
           shadowOffset: { width: 0, height: 8 },
           shadowOpacity: 0.55,
@@ -165,7 +168,7 @@ export default function AppGuard() {
           colors={["hsl(235,55%,22%)", "hsl(248,48%,32%)"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={{ padding: 20 }}
+          style={{ padding: 20, borderRadius: 24, overflow: "hidden" }}
         >
           {/* Warm glow */}
           <View
@@ -281,6 +284,7 @@ export default function AppGuard() {
   // ── Expanded ───────────────────────────────────────────────────────────────
   return (
     <View
+      key="expanded"
       style={{
         marginHorizontal: 20,
         marginBottom: 20,

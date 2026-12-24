@@ -33,7 +33,7 @@ export default function FocusLockBanner() {
           marginHorizontal: 20,
           marginBottom: 16,
           borderRadius: 24,
-          overflow: "hidden",
+          backgroundColor: "#4E1F0E", // Android needs a solid background to draw the card and its shadow
           shadowColor: "#2D0E00",
           shadowOffset: { width: 0, height: 8 },
           shadowOpacity: 0.3,
@@ -46,7 +46,7 @@ export default function FocusLockBanner() {
           colors={["hsl(15,70%,18%)", "hsl(25,62%,28%)"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={{ padding: 20 }}
+          style={{ padding: 20, borderRadius: 24, overflow: "hidden" }}
         >
           {/* Warm glow */}
           <View
