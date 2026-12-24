@@ -7,6 +7,7 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { logger } from "@/lib/logger";
 import { type Guard, guardProgress, loadGuard, startGuard, stopGuard } from "@/lib/screen-guard";
 
@@ -42,6 +43,7 @@ function formatElapsed(seconds: number): string {
 }
 
 export default function AppGuard() {
+  const router = useRouter();
   const [guard, setGuard] = useState<Guard | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -85,6 +87,10 @@ export default function AppGuard() {
       Alert.alert("Screen Guard couldn't start", "Check that notifications are allowed for Zen Monk.");
     }
   };
+
+  // Screen Guard only reminds; Focus Lock is what blocks. Opens it with the same apps picked.
+  const openFocusLock = (ids: string[]) =>
+    router.push({ pathname: "/lock", params: { apps: ids.join(",") } });
 
   const handleStop = async () => {
     setGuard(null);
@@ -137,7 +143,7 @@ export default function AppGuard() {
           <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: C.mutedFg, marginTop: 1 }}>
             {selectedApps.length === 0
               ? "Select apps to guard"
-              : `Guard ${summary(names(selectedApps))}`}
+              : `Reminders for ${summary(names(selectedApps))}`}
           </Text>
         </View>
         <Feather name="chevron-down" size={16} color={C.mutedFg} />
@@ -276,6 +282,25 @@ export default function AppGuard() {
               A nudge every {guard.intervalMin} minutes until you stop
             </Text>
           </View>
+
+          <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: "rgba(255,255,255,0.75)", marginTop: 16, marginBottom: 8 }}>
+            Reminders only, doesn't block apps
+          </Text>
+          <TouchableOpacity
+            onPress={() => openFocusLock(APPS.filter((a) => guard.apps.includes(a.label)).map((a) => a.id))}
+            style={{
+              flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
+              borderRadius: 14, paddingVertical: 12,
+              backgroundColor: "rgba(255,255,255,0.14)",
+              borderWidth: 1, borderColor: "rgba(255,255,255,0.22)",
+            }}
+            activeOpacity={0.8}
+          >
+            <Feather name="lock" size={13} color="#FFFFFF" />
+            <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 13, color: "#FFFFFF" }}>
+              Block these apps instead
+            </Text>
+          </TouchableOpacity>
         </LinearGradient>
       </View>
     );
@@ -343,7 +368,7 @@ export default function AppGuard() {
       >
         <Feather name="zap" size={12} color={C.primary} />
         <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: C.primary }}>
-          Nudges & awareness
+          Reminders only, doesn't block apps
         </Text>
       </View>
 
@@ -454,6 +479,23 @@ export default function AppGuard() {
           {selectedApps.length === 0
             ? "Select at least one app"
             : `Start guarding ${summary(names(selectedApps))}`}
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        onPress={() => openFocusLock(selectedApps)}
+        disabled={selectedApps.length === 0}
+        style={{
+          flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
+          borderRadius: 18, paddingVertical: 14, marginTop: 10,
+          borderWidth: 1.5, borderColor: C.border,
+          opacity: selectedApps.length === 0 ? 0.5 : 1,
+        }}
+        activeOpacity={0.8}
+      >
+        <Feather name="lock" size={14} color={C.primary} />
+        <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 14, color: C.primary }}>
+          Block these apps instead
         </Text>
       </TouchableOpacity>
     </View>

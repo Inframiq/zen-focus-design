@@ -9,7 +9,7 @@ import {
   Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useFocusLock } from "@/hooks/use-focus-lock";
 import { useCountdown } from "@/hooks/use-countdown";
 import UnlockGate from "@/components/UnlockGate";
@@ -59,10 +59,16 @@ const APP_NAMES: Record<string, string> = Object.fromEntries(
 
 export default function FocusLockScreen() {
   const router = useRouter();
+  const { apps: requestedApps } = useLocalSearchParams<{ apps?: string }>();
   const { lock, createLock, validateUnlock, unlockEarly, fetchLock } = useFocusLock();
   const countdown = useCountdown(lock?.ends_at);
 
-  const [selectedApps, setSelectedApps] = useState<string[]>(["instagram", "youtube"]);
+  const [selectedApps, setSelectedApps] = useState<string[]>(() => {
+    // Screen Guard passes the apps picked there
+    const requested = requestedApps?.split(",") ?? [];
+    const known = APPS.map((a) => a.id).filter((id) => requested.includes(id));
+    return known.length > 0 ? known : ["instagram", "youtube"];
+  });
   const [selectedDuration, setSelectedDuration] = useState(60);
   const [locking, setLocking] = useState(false);
   const [showUnlockGate, setShowUnlockGate] = useState(false);
