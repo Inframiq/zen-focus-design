@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import pytest
 from unittest.mock import AsyncMock, patch
 from app.agents.behavior_analysis_agent import BehaviorAnalysisAgent
@@ -82,3 +84,22 @@ async def test_planning_agent_returns_dict():
         result = await agent.generate_plan({}, ["Reading", "Exercise"], "balanced")
         assert "focus_blocks" in result
         assert result["estimated_attention_score"] == 70
+
+
+async def test_claude_reply_skips_thinking_and_sends_no_temperature():
+    agent = CoachingAgent()
+    create = AsyncMock(return_value=SimpleNamespace(
+        content=[SimpleNamespace(type="thinking", thinking=""), SimpleNamespace(type="text", text="Wait ten seconds.")],
+        stop_reason="end_turn",
+    ))
+    with patch.object(agent, "_client", SimpleNamespace(messages=SimpleNamespace(create=create))):
+        assert await agent.chat([], "I keep opening Instagram") == "Wait ten seconds."
+    assert "temperature" not in create.call_args.kwargs
+
+
+async def test_claude_reply_without_text_is_an_error():
+    agent = CoachingAgent()
+    create = AsyncMock(return_value=SimpleNamespace(content=[], stop_reason="refusal"))
+    with patch.object(agent, "_client", SimpleNamespace(messages=SimpleNamespace(create=create))):
+        with pytest.raises(RuntimeError):
+            await agent.chat([], "hello")

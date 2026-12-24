@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
+import { appName } from "@/lib/app-names";
 import { useFocusLock } from "@/hooks/use-focus-lock";
 import { useCountdown } from "@/hooks/use-countdown";
 import UnlockGate from "./UnlockGate";
@@ -113,7 +114,7 @@ export default function FocusLockBanner() {
                     color: "rgba(255,255,255,0.8)",
                   }}
                 >
-                  {APP_ICONS[app] ?? "📱"} {app}
+                  {APP_ICONS[app] ?? "📱"} {appName(app)}
                 </Text>
               </View>
             ))}

@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Redirect, useRouter } from "expo-router";
 import { useFocusLock } from "@/hooks/use-focus-lock";
+import { appName } from "@/lib/app-names";
 
 const C = {
   bg: "#F8F6F3",
@@ -31,11 +32,13 @@ export default function MonkGateScreen() {
   const [step, setStep] = useState<Step>("blocked");
   const [reason, setReason] = useState("");
   const [monkMessage, setMonkMessage] = useState("");
+  const [unlocking, setUnlocking] = useState(false);
+  const [unlockFailed, setUnlockFailed] = useState(false);
 
   if (!lock) return loading ? null : <Redirect href="/(tabs)" />;
 
   const appsList = lock.locked_apps
-    .map((a) => a.charAt(0).toUpperCase() + a.slice(1))
+    .map(appName)
     .join(", ");
 
   const handleSubmit = async () => {
@@ -47,7 +50,12 @@ export default function MonkGateScreen() {
   };
 
   const handleUnlock = async () => {
+    if (unlocking) return;
+    setUnlocking(true);
+    setUnlockFailed(false);
     const ok = await unlockEarly(reason);
+    setUnlocking(false);
+    setUnlockFailed(!ok);
     if (ok) {
       await fetchLock();
       router.replace("/(tabs)");
@@ -159,8 +167,14 @@ export default function MonkGateScreen() {
                 {monkMessage}
               </Text>
             </View>
+            {unlockFailed && (
+              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "#DC2626", textAlign: "center", marginBottom: 10 }}>
+                Your apps couldn't be unlocked. Check your connection and try again.
+              </Text>
+            )}
             <TouchableOpacity
               onPress={handleUnlock}
+              disabled={unlocking}
               style={{
                 borderRadius: 18, paddingVertical: 16, alignItems: "center", marginBottom: 10,
                 backgroundColor: "#16A34A",

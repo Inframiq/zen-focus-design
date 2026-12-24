@@ -290,14 +290,6 @@ export default function AccountScreen() {
               >
                 <Feather name="user" size={36} color="#F8F6F3" />
               </LinearGradient>
-              <View style={{
-                position: "absolute", bottom: -2, right: -2,
-                width: 28, height: 28, borderRadius: 14,
-                backgroundColor: C.accent,
-                alignItems: "center", justifyContent: "center",
-              }}>
-                <Feather name="camera" size={13} color="#FFFFFF" />
-              </View>
             </View>
             <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 20, color: C.fg, marginTop: 12 }}>
               {info.displayName}

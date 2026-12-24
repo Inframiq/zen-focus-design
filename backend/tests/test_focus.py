@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
 
 
@@ -65,3 +65,24 @@ def test_local_day_bounds_follow_the_users_timezone():
     start_utc, end_utc = local_day_bounds("Asia/Kolkata", datetime(2026, 3, 2).date())
     assert start_utc == datetime(2026, 3, 1, 18, 30, tzinfo=timezone.utc)
     assert end_utc == datetime(2026, 3, 2, 18, 30, tzinfo=timezone.utc)
+
+
+async def test_session_sent_twice_is_counted_once(client, auth):
+    ended_at = datetime.now(timezone.utc).isoformat()
+    for _ in range(2):
+        resp = await client.post(
+            "/focus/sessions", json={"duration_minutes": 25, "ended_at": ended_at}, headers=auth
+        )
+        assert resp.status_code == 201
+    summary = (await client.get("/progress/summary", headers=auth)).json()
+    assert summary["focus_minutes_today"] == 25
+
+
+async def test_session_sent_late_counts_on_the_day_it_finished(client, auth):
+    ended_at = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
+    resp = await client.post(
+        "/focus/sessions", json={"duration_minutes": 25, "ended_at": ended_at}, headers=auth
+    )
+    assert resp.status_code == 201
+    summary = (await client.get("/progress/summary", headers=auth)).json()
+    assert summary["focus_minutes_today"] == 0

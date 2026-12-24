@@ -40,6 +40,7 @@ export const STORAGE_KEYS = {
   LADDER_PROGRESS: "zen_ladder_progress",
   FOCUS_MINUTES_TODAY: "zen_focus_minutes_today",
   FOCUS_TIMER: "zen_focus_timer",
+  PENDING_SESSIONS: "zen_pending_sessions",
   HAD_ACTIVE_LOCK: "zen_had_active_lock",
   REMINDER_PREFS: "zen_reminder_prefs",
   REFLECTIONS: "zen_reflections",

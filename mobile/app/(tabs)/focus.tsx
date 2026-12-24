@@ -1,15 +1,14 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { AppState, View, Text, ScrollView, TouchableOpacity, Vibration } from "react-native";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { Alert, AppState, View, Text, ScrollView, TouchableOpacity, Vibration } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTabFocus } from "@/lib/tab-focus";
 import Svg, { Circle } from "react-native-svg";
 import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@/lib/auth-context";
-import { apiFetch } from "@/lib/api";
+import { queueSession, sendSessions } from "@/lib/focus-sync";
 import { consumeFocusAutostart } from "@/lib/focus-signal";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { localDateStr } from "@/lib/dates";
-import { logger } from "@/lib/logger";
 import { cancelFocusDone, scheduleFocusDone } from "@/lib/reminders";
 import {
   type FocusTimer, extendTimer, focusMinutes, idleTimer, pauseTimer,
@@ -29,8 +28,9 @@ const DURATIONS = [
 // Ladder task durations in order (must match use-home-stats DEFAULT)
 const LADDER_DURATIONS = [30, 60, 120, 180, 300];
 
-async function accumulateFocusMinutes(minutes: number) {
+async function accumulateFocusMinutes(minutes: number, endedAt: Date) {
   const today = localDateStr();
+  if (localDateStr(endedAt) !== today) return; // finished on an earlier day, while the app was closed
   const saved = await storage.get<{ date: string; minutes: number }>(STORAGE_KEYS.FOCUS_MINUTES_TODAY);
   const current = saved?.date === today ? saved.minutes : 0;
   await storage.set(STORAGE_KEYS.FOCUS_MINUTES_TODAY, { date: today, minutes: current + minutes });
@@ -52,6 +52,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RING_R;
 
 export default function FocusScreen() {
   const { session } = useAuth();
+  const token = session?.access_token;
   const [timer, setTimer] = useState<FocusTimer>(() => idleTimer(1500));
   const [now, setNow] = useState(() => Date.now());
   const { status: state, durationSec: selectedDuration, title: sessionTitle } = timer;
@@ -67,19 +68,29 @@ export default function FocusScreen() {
     else if (next.status !== "done") cancelFocusDone(); // when done, the alert is already firing
   }, []);
 
-  const complete = useCallback((done: FocusTimer) => {
+  const completedEnd = useRef<number | null>(null);
+  const complete = useCallback((done: FocusTimer, endsAt: number) => {
+    // Coming back to the app can check twice before the first result is drawn
+    if (completedEnd.current === endsAt) return;
+    completedEnd.current = endsAt;
     update(done);
     Vibration.vibrate([0, 500, 200, 500]);
     const minutes = focusMinutes(done);
-    accumulateFocusMinutes(minutes);
+    const endedAt = new Date(endsAt);
+    accumulateFocusMinutes(minutes, endedAt);
     advanceLadderIfMatch(done.durationSec);
-    if (session?.access_token) {
-      apiFetch("/focus/sessions", session.access_token, {
-        method: "POST",
-        body: JSON.stringify({ duration_minutes: minutes }),
-      }).catch((err) => logger.warn("focus", "session not saved to server", err));
-    }
-  }, [session, update]);
+    queueSession({ minutes, endedAt: endedAt.toISOString() }).then(() => {
+      if (token) sendSessions(token);
+    });
+  }, [token, update]);
+
+  // Sessions finished while offline are sent once there's a connection again
+  useEffect(() => {
+    if (!token) return;
+    sendSessions(token);
+    const sub = AppState.addEventListener("change", (s) => { if (s === "active") sendSessions(token); });
+    return () => sub.remove();
+  }, [token]);
 
   // Pick a running session back up after the app was closed
   useEffect(() => {
@@ -94,7 +105,7 @@ export default function FocusScreen() {
       const at = Date.now();
       const next = tickTimer(timer, at);
       if (next === timer) setNow(at);
-      else complete(next);
+      else if (timer.endsAt !== null) complete(next, timer.endsAt);
     };
     check();
     const id = setInterval(check, 1000);
@@ -102,11 +113,19 @@ export default function FocusScreen() {
     return () => { clearInterval(id); sub.remove(); };
   }, [timer, state, complete]);
 
+  const running = useRef(false);
+  useEffect(() => { running.current = state === "active" || state === "paused"; }, [state]);
+
   const { isFocused } = useTabFocus(1);
   useEffect(() => {
     if (!isFocused) return;
     consumeFocusAutostart().then((signal) => {
-      if (signal) update(startTimer(signal.duration, Date.now(), signal.title));
+      if (!signal) return;
+      if (running.current) {
+        Alert.alert("A session is already running", "Finish or stop it before starting another.");
+        return;
+      }
+      update(startTimer(signal.duration, Date.now(), signal.title));
     });
   }, [isFocused, update]);
 

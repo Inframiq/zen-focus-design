@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <resources>
+  <color name="app_background">#F8F6F3</color>
   <color name="splashscreen_background">#F6F6F6</color>
   <color name="iconBackground">#F6F6F6</color>
   <color name="notification_icon_color">#3B3B8F</color>

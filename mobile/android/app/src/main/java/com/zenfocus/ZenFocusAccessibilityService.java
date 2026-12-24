@@ -2,9 +2,12 @@ package com.zenfocus;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
+import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.SystemClock;
+import android.provider.Settings;
 import android.view.accessibility.AccessibilityEvent;
 
 import java.text.SimpleDateFormat;
@@ -52,15 +55,22 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
         APP_ID_TO_PACKAGE.put("linkedin",  "com.linkedin.android");
     }
 
+    /** How long an app that was just left can keep sending events. */
+    private static final long SETTLE_MS = 700;
+
     private String lastPackage = "";
+    private String previousPackage = "";
+    private long lastSwitchAt = 0;
+    private MonkGateOverlay gate;
 
     @Override
     protected void onServiceConnected() {
         AccessibilityServiceInfo info = new AccessibilityServiceInfo();
         info.eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED;
         info.feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC;
-        info.notificationTimeout = 100;
+        info.notificationTimeout = 0; // any wait here leaves a locked app on screen
         setServiceInfo(info);
+        if (gate == null) gate = new MonkGateOverlay(this);
     }
 
     @Override
@@ -71,12 +81,28 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
         if (pkgSeq == null) return;
         String pkg = pkgSeq.toString();
 
-        // Ignore repeated events for same package
-        if (pkg.equals(lastPackage)) return;
-        lastPackage = pkg;
-
         SharedPreferences prefs = getSharedPreferences(
                 AccessibilityServiceModule.PREFS_NAME, Context.MODE_PRIVATE);
+
+        // Repeated events for the same app only matter if it's locked and somehow uncovered
+        if (pkg.equals(lastPackage)) {
+            if (gate != null && !gate.isShowing() && lockedPackages(prefs).contains(pkg)) {
+                gate.show(prefs.getLong("lock_ends_at_ms", 0));
+            }
+            return;
+        }
+        // The keyboard, notification shade and pop-ups sit on top of an app without replacing it
+        if (!isAppScreen(pkg, event.getClassName())) return;
+
+        Set<String> locked = lockedPackages(prefs);
+        // The app left behind, usually the home screen, can still send an event after the next
+        // one opens. That isn't a switch back, unless Go Back was tapped.
+        long now = SystemClock.uptimeMillis();
+        boolean late = pkg.equals(previousPackage) && now - lastSwitchAt < SETTLE_MS;
+        if (late && !locked.contains(pkg) && (gate == null || !gate.isGoingBack())) return;
+        previousPackage = lastPackage;
+        lastPackage = pkg;
+        lastSwitchAt = now;
 
         // ── 1. Distraction counting (no lock required) ────────────────────────
         if (SOCIAL_PACKAGES.contains(pkg)) {
@@ -90,30 +116,57 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
         }
 
         // ── 2. Focus Lock enforcement ─────────────────────────────────────────
-        boolean lockActive = prefs.getBoolean("lock_active", false);
-        if (!lockActive) return;
+        if (gate == null) return;
+        if (locked.contains(pkg)) gate.show(prefs.getLong("lock_ends_at_ms", 0));
+        else gate.hideSoon();
+    }
 
-        // Auto-expire lock if time has passed
+    /** Packages blocked right now. Empty without a lock, or once its time has passed. */
+    private Set<String> lockedPackages(SharedPreferences prefs) {
+        Set<String> packages = new HashSet<>();
+        if (!prefs.getBoolean("lock_active", false)) return packages;
+
         long endsAtMs = prefs.getLong("lock_ends_at_ms", 0);
         if (endsAtMs > 0 && System.currentTimeMillis() > endsAtMs) {
             prefs.edit().putBoolean("lock_active", false).apply();
-            return;
+            return packages;
         }
-
-        // Build the set of locked package names from locked app-ids
-        Set<String> lockedAppIds = prefs.getStringSet("locked_apps", new HashSet<>());
-        Set<String> lockedPackages = new HashSet<>();
-        for (String id : lockedAppIds) {
-            String mappedPkg = APP_ID_TO_PACKAGE.get(id);
-            if (mappedPkg != null) lockedPackages.add(mappedPkg);
+        for (String id : prefs.getStringSet("locked_apps", new HashSet<>())) {
+            String mapped = APP_ID_TO_PACKAGE.get(id);
+            if (mapped != null) packages.add(mapped);
             // Also handle TikTok alternate package
-            if ("tiktok".equals(id)) lockedPackages.add("com.ss.android.ugc.trill");
+            if ("tiktok".equals(id)) packages.add("com.ss.android.ugc.trill");
         }
+        return packages;
+    }
 
-        if (lockedPackages.contains(pkg)) {
-            Intent intent = new Intent(this, MonkGateService.class);
-            startService(intent);
+    /** Whether the event is an app's own screen, not something drawn over the current app. */
+    private boolean isAppScreen(String pkg, CharSequence className) {
+        if (pkg.equals("android") || pkg.equals("com.android.systemui")
+                || pkg.endsWith(".permissioncontroller")) return false;
+        String keyboard = Settings.Secure.getString(
+                getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
+        if (keyboard != null && keyboard.startsWith(pkg + "/")) return false;
+
+        PackageManager pm = getPackageManager();
+        try {
+            pm.getPackageInfo(pkg, 0);
+        } catch (PackageManager.NameNotFoundException e) {
+            return true; // hidden from us, such as a call screen: never keep that covered
         }
+        if (className == null) return false;
+        try {
+            pm.getActivityInfo(new ComponentName(pkg, className.toString()), 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        if (gate != null) gate.hideNow();
+        super.onDestroy();
     }
 
     @Override

@@ -11,9 +11,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import {
   isAccessibilityEnabled,
-  canDrawOverlays,
   openAccessibilitySettings,
-  openOverlaySettings,
   requestFamilyControlsAuth,
   getFamilyControlsStatus,
 } from "@/lib/native-lock";
@@ -39,13 +37,6 @@ const ANDROID_PERMISSIONS: PermissionItem[] = [
     desc: "Detects when a locked app is opened and shows the Monk Gate overlay.",
     check: isAccessibilityEnabled,
     open: openAccessibilitySettings,
-  },
-  {
-    id: "overlay",
-    title: "Draw Over Other Apps",
-    desc: "Allows Zen Monk to show the full-screen Monk Gate when a locked app is detected.",
-    check: canDrawOverlays,
-    open: openOverlaySettings,
   },
 ];
 
@@ -98,8 +89,8 @@ export default function PermissionsScreen() {
             Enable App Blocking
           </Text>
           <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg, lineHeight: 22 }}>
-            To block locked apps system-wide, Zen Monk needs a few permissions.
-            These are only used to show the Monk Gate when you try to open a locked app.
+            To block locked apps system-wide, Zen Monk needs one permission.
+            It is only used to show the Monk Gate when you try to open a locked app.
           </Text>
         </View>
 

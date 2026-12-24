@@ -3,6 +3,11 @@ from typing import AsyncGenerator
 from app.core.config import settings
 
 
+# Claude thinks before it answers, and that counts towards max_tokens. Without room
+# for it, a short limit would cut the reply off before it starts.
+THINKING_ROOM = 4000
+
+
 class BaseAgent(ABC):
     """Abstract base supporting OpenAI and Anthropic backends."""
 
@@ -18,7 +23,7 @@ class BaseAgent(ABC):
         else:
             from anthropic import AsyncAnthropic
             self._client = AsyncAnthropic(api_key=settings.ANTHROPIC_API_KEY)
-            self._model = "claude-sonnet-4-5"
+            self._model = "claude-sonnet-5-6"
 
     @abstractmethod
     def system_prompt(self) -> str:
@@ -39,10 +44,19 @@ class BaseAgent(ABC):
             model=self._model,
             system=self.system_prompt(),
             messages=messages,
-            temperature=self.temperature,
-            max_tokens=self.max_tokens,
+            **self._claude_options(),
         )
-        return response.content[0].text
+        text = "".join(block.text for block in response.content if block.type == "text")
+        if not text:
+            raise RuntimeError(f"Claude gave no reply (stop reason: {response.stop_reason})")
+        return text
+
+    def _claude_options(self) -> dict:
+        # No temperature: current Claude models reject it
+        return {
+            "max_tokens": self.max_tokens + THINKING_ROOM,
+            "extra_body": {"output_config": {"effort": "low"}},
+        }
 
     async def stream(self, messages: list[dict]) -> AsyncGenerator[str, None]:
         if self.provider == "openai":
@@ -61,8 +75,7 @@ class BaseAgent(ABC):
                 model=self._model,
                 system=self.system_prompt(),
                 messages=messages,
-                temperature=self.temperature,
-                max_tokens=self.max_tokens,
+                **self._claude_options(),
             ) as stream:
                 async for text in stream.text_stream:
                     yield text

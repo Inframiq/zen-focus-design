@@ -55,7 +55,8 @@ export function computeStatus(habit: Habit): HabitStatus {
   const now = new Date();
   const nowMins = now.getHours() * 60 + now.getMinutes();
   const startMins = hhmmToMinutes(habit.scheduledTime);
-  const endMins = startMins + habit.duration;
+  // Habits reset at midnight, so one that runs past it asks just before
+  const endMins = Math.min(startMins + habit.duration, 23 * 60 + 59);
 
   if (nowMins >= endMins) return "asking";
   if (nowMins >= startMins) return "active";

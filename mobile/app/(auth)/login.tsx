@@ -32,11 +32,13 @@ export default function LoginScreen() {
   const [isSignUp, setIsSignUp] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   const handleAuth = async () => {
     if (!email.trim() || !password.trim()) return;
     setLoading(true);
     setError("");
+    setNotice("");
     try {
       let result;
       if (isSignUp) {
@@ -45,6 +47,11 @@ export default function LoginScreen() {
         result = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       }
       if (result.error) setError(result.error.message);
+      else if (!result.data.session) {
+        // Supabase wants the address confirmed before the first sign-in
+        setNotice(`We've sent a link to ${email.trim()}. Open it to confirm your account, then sign in here.`);
+        setIsSignUp(false);
+      }
     } finally {
       setLoading(false);
     }
@@ -108,6 +115,9 @@ export default function LoginScreen() {
             {error ? (
               <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "#DC2626", textAlign: "center" }}>{error}</Text>
             ) : null}
+            {notice ? (
+              <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: C.fg, textAlign: "center", lineHeight: 20 }}>{notice}</Text>
+            ) : null}
 
             <TouchableOpacity
               onPress={handleAuth}
@@ -129,7 +139,7 @@ export default function LoginScreen() {
               )}
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={() => setIsSignUp((v) => !v)} style={{ paddingVertical: 12, alignItems: "center" }}>
+            <TouchableOpacity onPress={() => { setIsSignUp((v) => !v); setError(""); setNotice(""); }} style={{ paddingVertical: 12, alignItems: "center" }}>
               <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.mutedFg }}>
                 {isSignUp ? "Already have an account? Sign in" : "No account? Sign up"}
               </Text>

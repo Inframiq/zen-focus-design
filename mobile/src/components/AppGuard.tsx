@@ -7,6 +7,7 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
+import * as Notifications from "expo-notifications";
 import { useRouter } from "expo-router";
 import { logger } from "@/lib/logger";
 import { type Guard, guardProgress, loadGuard, startGuard, stopGuard } from "@/lib/screen-guard";
@@ -29,6 +30,8 @@ const APPS = [
   { id: "tiktok",    label: "TikTok",    icon: "🎵" },
   { id: "reddit",    label: "Reddit",    icon: "👾" },
   { id: "facebook",  label: "Facebook",  icon: "📘" },
+  { id: "snapchat",  label: "Snapchat",  icon: "👻" },
+  { id: "linkedin",  label: "LinkedIn",  icon: "💼" },
 ];
 
 const NUDGE_INTERVALS = [15, 20, 25, 30];
@@ -80,6 +83,8 @@ export default function AppGuard() {
 
   const handleStart = async () => {
     try {
+      const { granted } = await Notifications.requestPermissionsAsync();
+      if (!granted) throw new Error("notifications are turned off");
       setGuard(await startGuard(names(selectedApps), nudgeInterval));
       setExpanded(false);
     } catch (err) {
@@ -209,7 +214,7 @@ export default function AppGuard() {
 
               {/* Nudge dots */}
               <View style={{ flexDirection: "row", gap: 6, marginTop: 12, flexWrap: "wrap" }}>
-                {Array.from({ length: Math.max(nudges + 2, 5) }).map((_, i) => (
+                {Array.from({ length: Math.min(Math.max(nudges + 2, 5), 12) }).map((_, i) => (
                   <View
                     key={i}
                     style={{

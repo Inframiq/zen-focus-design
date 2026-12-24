@@ -1,4 +1,5 @@
 import { useCallback, useState, useEffect } from "react";
+import { AppState } from "react-native";
 import { useAuth } from "@/lib/auth-context";
 import { apiFetch } from "@/lib/api";
 import { localDateStr } from "@/lib/dates";
@@ -56,6 +57,12 @@ export function useHomeStats() {
   const [refreshKey, setRefreshKey] = useState(0);
 
   const refetch = useCallback(() => setRefreshKey((k) => k + 1), []);
+
+  // App opens are counted while this app is in the background, and the day may have changed
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => { if (s === "active") refetch(); });
+    return () => sub.remove();
+  }, [refetch]);
 
   useEffect(() => {
     const today = localDateStr();

@@ -19,15 +19,25 @@ async def log_completed_session(
 ):
     """Log a completed focus session in one call (mobile client)."""
     from datetime import datetime, timezone, timedelta
+    from sqlalchemy import select
     from app.models.focus_session import FocusSession
     now = datetime.now(timezone.utc)
+    ended_at = min(body.ended_at or now, now)
+    if body.ended_at:
+        sent_before = await db.scalar(
+            select(FocusSession.id)
+            .where(FocusSession.user_id == current_user.id, FocusSession.ended_at == ended_at)
+            .limit(1)
+        )
+        if sent_before:
+            return {"status": "ok", "duration_minutes": body.duration_minutes}
     session = FocusSession(
         user_id=current_user.id,
         planned_duration=body.duration_minutes,
         actual_duration=body.duration_minutes,
         status="completed",
-        started_at=now - timedelta(minutes=body.duration_minutes),
-        ended_at=now,
+        started_at=ended_at - timedelta(minutes=body.duration_minutes),
+        ended_at=ended_at,
     )
     db.add(session)
     await db.commit()

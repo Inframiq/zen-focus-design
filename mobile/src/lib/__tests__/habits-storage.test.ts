@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import {
-  type Habit, ensureHabitNudges, loadHabitHistory, loadHabits, rolloverHabits, saveHabits, scheduleHabitNudge,
+  type Habit, computeStatus, ensureHabitNudges, loadHabitHistory, loadHabits, rolloverHabits, saveHabits, scheduleHabitNudge,
 } from "../habits-storage";
 
 const habit = (over: Partial<Habit> = {}): Habit => ({
@@ -51,4 +51,12 @@ test("saved habits load back, and history is filed under their own day", async (
   await saveHabits({ habits: [habit()], lastResetDate: "2026-03-02" });
   expect((await loadHabits()).habits[0].status).toBe("done");
   expect(await loadHabitHistory()).toEqual({ "2026-03-02": { a1: true } });
+});
+
+test("a habit that runs past midnight still asks for a check-in that evening", () => {
+  const late = habit({ scheduledTime: "23:30", duration: 45, status: "pending", answeredViaPopup: false });
+  jest.useFakeTimers({ now: new Date(2026, 2, 1, 23, 40) });
+  expect(computeStatus(late)).toBe("active");
+  jest.setSystemTime(new Date(2026, 2, 1, 23, 59));
+  expect(computeStatus(late)).toBe("asking");
 });

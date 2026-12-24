@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { appName } from "@/lib/app-names";
 import { useAuth } from "@/lib/auth-context";
 import { AI_TIMEOUT_MS, apiFetch } from "@/lib/api";
 import { logger } from "@/lib/logger";
@@ -14,7 +15,6 @@ import {
   activateNativeLock,
   deactivateNativeLock,
   isAccessibilityEnabled,
-  canDrawOverlays,
   isAppBlockingSupported,
 } from "@/lib/native-lock";
 import { Platform } from "react-native";
@@ -35,16 +35,22 @@ function useFocusLockState() {
   const [lock, setLock] = useState<FocusLock | null>(null);
   const [loading, setLoading] = useState(true);
   const prevLockRef = useRef<FocusLock | null>(null);
-  // Skip the next scheduled poll after a local create/unlock to avoid stale refetch
-  const skipNextPollRef = useRef(false);
+  // Goes up with each lock made or ended here, so an answer asked for earlier is ignored
+  const changeRef = useRef(0);
+  // The lock this phone is enforcing: an id, null for none, undefined if not known yet
+  const enforcedRef = useRef<string | null | undefined>(undefined);
 
   const handleLockEnded = useCallback(async () => {
     const ended = prevLockRef.current;
     prevLockRef.current = null; // first, so a second check can't notify again
     setLock(null);
     await storage.remove(STORAGE_KEYS.HAD_ACTIVE_LOCK);
+    // It may have been ended elsewhere, or belong to whoever was signed in before
+    if (enforcedRef.current !== null) {
+      enforcedRef.current = null;
+      await deactivateNativeLock();
+    }
     if (!ended) return;
-    await deactivateNativeLock(); // it may have been ended from another device
     await cancelAllLockNotifications();
     await showLockLiftedNotification();
   }, []);
@@ -58,22 +64,27 @@ function useFocusLockState() {
     if (!session?.access_token) {
       setLock(null);
       prevLockRef.current = null;
+      enforcedRef.current = undefined;
       setLoading(true); // unknown until someone is signed in and the server has answered
       return;
     }
 
-    if (skipNextPollRef.current) {
-      skipNextPollRef.current = false;
-      return;
-    }
-
+    const asked = changeRef.current;
     try {
       const status = await readLockResponse(
         await apiFetch("/focus/lock/active", session.access_token)
       );
+      if (asked !== changeRef.current) return;
       if (status.kind === "locked") {
-        setLock(status.lock);
-        prevLockRef.current = status.lock;
+        const next = status.lock;
+        // Keep the same object while nothing changed, so screens aren't redrawn at every poll
+        setLock((prev) => (prev?.id === next.id && prev.ends_at === next.ends_at ? prev : next));
+        prevLockRef.current = next;
+        // After a reinstall, or if locked from another phone, this one isn't blocking yet
+        if (enforcedRef.current !== next.id && isAppBlockingSupported()) {
+          await activateNativeLock(next.locked_apps, next.ends_at);
+          enforcedRef.current = next.id;
+        }
         await storage.set(STORAGE_KEYS.HAD_ACTIVE_LOCK, true);
       } else if (status.kind === "none") {
         await handleLockEnded();
@@ -118,22 +129,13 @@ function useFocusLockState() {
 
     // Pre-check native permissions before touching the backend.
     if (Platform.OS === "android") {
-      const [accessible, overlay] = await Promise.all([
-        isAccessibilityEnabled(),
-        canDrawOverlays(),
-      ]);
-      if (!accessible && !overlay) {
-        return "Both Accessibility Service and Display Over Other Apps permissions are required. Enable them above.";
-      }
-      if (!accessible) {
+      if (!(await isAccessibilityEnabled())) {
         return "Accessibility Service permission is required. Tap the button above to enable it.";
-      }
-      if (!overlay) {
-        return "Display Over Other Apps permission is required. Tap the button above to enable it.";
       }
     }
 
     let createdLock: FocusLock | null = null;
+    changeRef.current++;
     try {
       const r = await apiFetch("/focus/lock", session.access_token, {
         method: "POST",
@@ -159,7 +161,9 @@ function useFocusLockState() {
       }
 
       // Activate native blocking. If this throws, we roll back the backend lock below.
+      changeRef.current++;
       await activateNativeLock(apps, createdLock.ends_at);
+      enforcedRef.current = createdLock.id;
     } catch (err) {
       logger.error("useFocusLock", "createLock failed", err);
 
@@ -178,14 +182,13 @@ function useFocusLockState() {
       return "Could not activate the lock on your device. Please try again.";
     }
 
-    // Success — update UI state and skip the next scheduled poll
+    // Success — update UI state
     setLock(createdLock);
     prevLockRef.current = createdLock;
-    skipNextPollRef.current = true;
     await storage.set(STORAGE_KEYS.HAD_ACTIVE_LOCK, true);
 
     const halfwaySecs = Math.floor(createdLock.time_remaining_seconds / 2);
-    const appNames = apps.map((a) => a.charAt(0).toUpperCase() + a.slice(1));
+    const appNames = apps.map(appName);
     await scheduleHalfwayReminder(appNames, halfwaySecs, formatRemaining(halfwaySecs));
 
     return null;
@@ -193,18 +196,20 @@ function useFocusLockState() {
 
   const unlockEarly = async (reason?: string): Promise<boolean> => {
     if (!session?.access_token) return false;
+    changeRef.current++;
     try {
       const r = await apiFetch("/focus/lock/active", session.access_token, {
         method: "DELETE",
         body: JSON.stringify({ reason: reason ?? null }),
       });
-      if (!r.ok) {
+      if (!r.ok && r.status !== 404) { // 404: it has already ended
         logger.warn("useFocusLock", `unlockEarly API error ${r.status}`);
         return false;
       }
       setLock(null);
       prevLockRef.current = null;
-      skipNextPollRef.current = true;
+      changeRef.current++;
+      enforcedRef.current = null;
       await cancelAllLockNotifications();
       await deactivateNativeLock();
       await storage.remove(STORAGE_KEYS.HAD_ACTIVE_LOCK);
@@ -275,9 +280,7 @@ function useFocusLockState() {
   // Called when AppState changes to background while lock is active
   const notifyBackground = useCallback(async () => {
     if (!lock) return;
-    const appNames = lock.locked_apps.map(
-      (a) => a.charAt(0).toUpperCase() + a.slice(1)
-    );
+    const appNames = lock.locked_apps.map(appName);
     await scheduleLockNotification(
       appNames,
       formatRemaining(secondsLeft(lock)),

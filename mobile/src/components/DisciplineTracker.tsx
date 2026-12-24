@@ -68,21 +68,16 @@ function formatMins(m: number) {
 
 export default function DisciplineTracker({ stats }: Props) {
   const goalMinutes = stats.dailyFocusGoalHours * 60;
-  const [focusMinutes, setFocusMinutes] = useState(stats.focusMinutesToday);
+  const [localFocusMinutes, setLocalFocusMinutes] = useState(0);
+  const focusMinutes = Math.max(localFocusMinutes, stats.focusMinutesToday);
   const [habitsDone, setHabitsDone] = useState(stats.habitsDoneToday);
   const [totalHabits, setTotalHabits] = useState(stats.totalHabits);
   const [distractions, setDistractions] = useState(0);
 
-  // Keep local focus minutes in sync when backend stats arrive
-  useEffect(() => {
-    setFocusMinutes((prev) => Math.max(prev, stats.focusMinutesToday));
-  }, [stats.focusMinutesToday]);
-
   const refresh = useCallback(() => {
     const today = localDateStr();
     storage.get<{ date: string; minutes: number }>(STORAGE_KEYS.FOCUS_MINUTES_TODAY).then((saved) => {
-      const local = saved?.date === today ? saved.minutes : 0;
-      setFocusMinutes((prev) => Math.max(prev, local));
+      setLocalFocusMinutes(saved?.date === today ? saved.minutes : 0);
     });
     readHabitStats((done, total) => {
       setHabitsDone(done);
@@ -91,8 +86,10 @@ export default function DisciplineTracker({ stats }: Props) {
     getDistractionCount().then(setDistractions);
   }, []);
 
+  // stats is renewed each time Home opens, so habits just ticked off show up
+  useEffect(() => { refresh(); }, [refresh, stats]);
+
   useEffect(() => {
-    refresh();
     const sub = AppState.addEventListener("change", (s) => {
       if (s === "active") refresh();
     });

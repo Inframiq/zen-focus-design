@@ -15,9 +15,7 @@ import { useCountdown } from "@/hooks/use-countdown";
 import UnlockGate from "@/components/UnlockGate";
 import {
   isAccessibilityEnabled,
-  canDrawOverlays,
   openAccessibilitySettings,
-  openOverlaySettings,
 } from "@/lib/native-lock";
 
 const C = {
@@ -76,7 +74,6 @@ export default function FocusLockScreen() {
 
   // ── Android permission state ──────────────────────────────────────────────
   const [hasAccessibility, setHasAccessibility] = useState(true);
-  const [hasOverlay, setHasOverlay] = useState(true);
   const [permChecked, setPermChecked] = useState(false);
 
   const checkPermissions = useCallback(async () => {
@@ -84,12 +81,7 @@ export default function FocusLockScreen() {
       setPermChecked(true);
       return;
     }
-    const [acc, overlay] = await Promise.all([
-      isAccessibilityEnabled(),
-      canDrawOverlays(),
-    ]);
-    setHasAccessibility(acc);
-    setHasOverlay(overlay);
+    setHasAccessibility(await isAccessibilityEnabled());
     setPermChecked(true);
   }, []);
 
@@ -280,7 +272,7 @@ export default function FocusLockScreen() {
         </View>
 
         {/* Android permission gate */}
-        {Platform.OS === "android" && permChecked && (!hasAccessibility || !hasOverlay) && (
+        {Platform.OS === "android" && permChecked && !hasAccessibility && (
           <View style={{ marginHorizontal: 20, marginBottom: 24 }}>
             <View style={{
               borderRadius: 20, padding: 20,
@@ -288,63 +280,32 @@ export default function FocusLockScreen() {
               borderWidth: 1.5, borderColor: "#E8A838",
             }}>
               <Text style={{ fontFamily: "DMSerifDisplay_400Regular", fontSize: 18, color: C.fg, marginBottom: 6 }}>
-                Permissions Required
+                Permission Required
               </Text>
               <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 13, color: C.mutedFg, lineHeight: 20, marginBottom: 16 }}>
-                Focus Lock needs two Android permissions to block apps. Grant both, then return here.
+                Focus Lock needs one Android permission to block apps. Turn it on, then return here.
               </Text>
 
-              {!hasAccessibility && (
-                <TouchableOpacity
-                  onPress={openAccessibilitySettings}
-                  style={{
-                    borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16,
-                    backgroundColor: C.primary, marginBottom: 10,
-                    flexDirection: "row", alignItems: "center", gap: 10,
-                  }}
-                  activeOpacity={0.85}
-                >
-                  <Text style={{ fontSize: 16 }}>♿</Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 13, color: "#F5F0E8" }}>
-                      Enable Accessibility Service
-                    </Text>
-                    <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "rgba(245,240,232,0.65)", marginTop: 2 }}>
-                      Find "Zen Monk" and turn it on
-                    </Text>
-                  </View>
-                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: "rgba(245,240,232,0.65)" }}>→</Text>
-                </TouchableOpacity>
-              )}
-
-              {!hasOverlay && (
-                <TouchableOpacity
-                  onPress={openOverlaySettings}
-                  style={{
-                    borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16,
-                    backgroundColor: hasAccessibility ? C.primary : C.muted,
-                    flexDirection: "row", alignItems: "center", gap: 10,
-                  }}
-                  activeOpacity={0.85}
-                >
-                  <Text style={{ fontSize: 16 }}>🖼️</Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 13, color: hasAccessibility ? "#F5F0E8" : C.mutedFg }}>
-                      Allow Display Over Other Apps
-                    </Text>
-                    <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: hasAccessibility ? "rgba(245,240,232,0.65)" : C.mutedFg, marginTop: 2 }}>
-                      Required to show the lock screen overlay
-                    </Text>
-                  </View>
-                  <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: hasAccessibility ? "rgba(245,240,232,0.65)" : C.mutedFg }}>→</Text>
-                </TouchableOpacity>
-              )}
-
-              {hasAccessibility && !hasOverlay && (
-                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "#9A7C2A", marginTop: 10, textAlign: "center" }}>
-                  Accessibility granted. Now allow overlay permission above.
-                </Text>
-              )}
+              <TouchableOpacity
+                onPress={openAccessibilitySettings}
+                style={{
+                  borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16,
+                  backgroundColor: C.primary, marginBottom: 10,
+                  flexDirection: "row", alignItems: "center", gap: 10,
+                }}
+                activeOpacity={0.85}
+              >
+                <Text style={{ fontSize: 16 }}>♿</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 13, color: "#F5F0E8" }}>
+                    Enable Accessibility Service
+                  </Text>
+                  <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 11, color: "rgba(245,240,232,0.65)", marginTop: 2 }}>
+                    Find "Zen Monk" and turn it on
+                  </Text>
+                </View>
+                <Text style={{ fontFamily: "DMSans_500Medium", fontSize: 12, color: "rgba(245,240,232,0.65)" }}>→</Text>
+              </TouchableOpacity>
             </View>
           </View>
         )}
@@ -431,7 +392,7 @@ export default function FocusLockScreen() {
           )}
 
           {(() => {
-            const permsMissing = Platform.OS === "android" && permChecked && (!hasAccessibility || !hasOverlay);
+            const permsMissing = Platform.OS === "android" && permChecked && !hasAccessibility;
             const disabled = selectedApps.length === 0 || locking || permsMissing;
             return (
               <TouchableOpacity
@@ -451,7 +412,7 @@ export default function FocusLockScreen() {
                   <ActivityIndicator size="small" color="#F5F0E8" />
                 ) : (
                   <Text style={{ fontFamily: "DMSans_600SemiBold", fontSize: 15, color: disabled ? C.mutedFg : "#F5F0E8" }}>
-                    {permsMissing ? "⚠️ Permissions Required" : `🔒 Lock for ${activeDurationLabel}`}
+                    {permsMissing ? "⚠️ Permission Required" : `🔒 Lock for ${activeDurationLabel}`}
                   </Text>
                 )}
               </TouchableOpacity>

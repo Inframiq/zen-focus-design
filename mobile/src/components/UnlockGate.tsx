@@ -9,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { appName } from "@/lib/app-names";
 import type { FocusLock } from "@/lib/lock-status";
 
 const C = {
@@ -18,17 +19,6 @@ const C = {
 };
 
 type Step = "prompt" | "typing" | "evaluating" | "approved" | "declined";
-
-const APP_NAMES: Record<string, string> = {
-  instagram: "Instagram",
-  youtube: "YouTube",
-  twitter: "Twitter / X",
-  tiktok: "TikTok",
-  reddit: "Reddit",
-  facebook: "Facebook",
-  snapchat: "Snapchat",
-  linkedin: "LinkedIn",
-};
 
 interface Props {
   lock: FocusLock;
@@ -42,8 +32,10 @@ export default function UnlockGate({ lock, onClose, onUnlocked, validateUnlock, 
   const [step, setStep] = useState<Step>("prompt");
   const [reason, setReason] = useState("");
   const [monkMessage, setMonkMessage] = useState("");
+  const [unlocking, setUnlocking] = useState(false);
+  const [unlockFailed, setUnlockFailed] = useState(false);
 
-  const appsList = lock.locked_apps.map((a) => APP_NAMES[a] ?? a).join(", ");
+  const appsList = lock.locked_apps.map((a) => appName(a)).join(", ");
 
   const handleSubmit = async () => {
     if (!reason.trim()) return;
@@ -54,12 +46,17 @@ export default function UnlockGate({ lock, onClose, onUnlocked, validateUnlock, 
   };
 
   const handleUnlock = async () => {
+    if (unlocking) return;
+    setUnlocking(true);
+    setUnlockFailed(false);
     const ok = await unlockEarly(reason);
+    setUnlocking(false);
+    setUnlockFailed(!ok);
     if (ok) onUnlocked();
   };
 
   return (
-    <Modal animationType="slide" transparent presentationStyle="overFullScreen">
+    <Modal animationType="slide" transparent presentationStyle="overFullScreen" onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1, backgroundColor: "rgba(23,21,52,0.5)", justifyContent: "flex-end" }}
@@ -162,8 +159,14 @@ export default function UnlockGate({ lock, onClose, onUnlocked, validateUnlock, 
                 </Text>
                 <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 14, color: C.fg, lineHeight: 22 }}>{monkMessage}</Text>
               </View>
+              {unlockFailed && (
+                <Text style={{ fontFamily: "DMSans_400Regular", fontSize: 12, color: "#DC2626", textAlign: "center", marginBottom: 10 }}>
+                  Your apps couldn't be unlocked. Check your connection and try again.
+                </Text>
+              )}
               <TouchableOpacity
                 onPress={handleUnlock}
+                disabled={unlocking}
                 style={{
                   borderRadius: 18, paddingVertical: 16, alignItems: "center", marginBottom: 10,
                   backgroundColor: "#16A34A",

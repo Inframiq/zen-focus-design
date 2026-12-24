@@ -57,6 +57,7 @@ export async function scheduleLockNotification(
 ): Promise<string | null> {
   try {
     const id = await Notifications.scheduleNotificationAsync({
+      identifier: "lock-active", // same id each time, so this replaces rather than adds
       content: {
         title: "These apps are locked",
         body: `${appNames.join(" & ")} ${appNames.length === 1 ? "is" : "are"} locked for ${remainingFormatted} more.\nTap to reflect with the monk and unlock mindfully.`,

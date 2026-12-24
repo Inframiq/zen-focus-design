@@ -1,5 +1,5 @@
 import "../src/global.css";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Stack, useRouter, useSegments } from "expo-router";
 import {
   useFonts,
@@ -27,7 +27,7 @@ import AppStateGuard from "@/components/AppStateGuard";
 import ProfileSync from "@/components/ProfileSync";
 import { FocusLockProvider } from "@/hooks/use-focus-lock";
 import { apiFetch } from "@/lib/api";
-import { openTab } from "@/lib/tab-focus";
+import { openTab, type TabName } from "@/lib/tab-focus";
 import { shouldSkipLogin } from "@/lib/skip-login";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
@@ -84,21 +84,32 @@ function RootLayoutNav() {
     };
   }, [token, loading, area, needsOnboardingCheck, router]);
 
-  // Notification taps → the screen they're about
+  // Keep the splash up until the first screen is the right one, so Home doesn't flash before sign-in
+  const settled = !loading && (token ? area !== "(auth)" : shouldSkipLogin() || area === "(auth)");
   useEffect(() => {
-    const sub = Notifications.addNotificationResponseReceivedListener(
-      (response) => {
-        const data = response.notification.request.content.data;
-        if (data?.url === "/lock" || data?.type === "LOCK_ACTIVE") router.push("/lock");
-        else if (data?.url === "/reflection") router.push("/reflection");
-        else if (data?.url === "/focus") {
-          openTab("focus");
-          router.navigate("/(tabs)");
-        }
-      }
-    );
-    return () => sub.remove();
-  }, [router]);
+    if (settled) SplashScreen.hideAsync();
+  }, [settled]);
+
+  // Notification taps → the screen they're about, including a tap that started the app
+  const tap = Notifications.useLastNotificationResponse();
+  const handledTap = useRef<string | null>(null);
+  const canOpen = settled && !!token && area !== "onboarding";
+  useEffect(() => {
+    if (!tap || !canOpen) return;
+    const key = `${tap.notification.request.identifier} ${tap.notification.date}`;
+    if (handledTap.current === key) return;
+    handledTap.current = key;
+    if (tap.actionIdentifier === "KEEP") return; // "Keep it locked" needs no screen
+    const data = tap.notification.request.content.data;
+    const toTab = (tab: TabName) => {
+      openTab(tab);
+      router.navigate("/(tabs)");
+    };
+    if (data?.url === "/lock" || data?.type === "LOCK_ACTIVE") router.push("/lock");
+    else if (data?.url === "/reflection") router.push("/reflection");
+    else if (data?.url === "/focus") toTab("focus");
+    else if (data?.type === "habit_nudge") toTab("habits");
+  }, [tap, canOpen, router]);
 
   return (
     <>
@@ -106,7 +117,7 @@ function RootLayoutNav() {
       <StatusBar style="dark" />
       <AppStateGuard />
       <ProfileSync />
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#F8F6F3" } }}>
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="lock" options={{ presentation: "modal" }} />
@@ -129,7 +140,7 @@ function RootLayoutNav() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
+  const [loaded, fontError] = useFonts({
     DMSerifDisplay_400Regular,
     DMSans_400Regular,
     DMSans_500Medium,
@@ -137,9 +148,10 @@ export default function RootLayout() {
     DMSans_700Bold,
   });
 
+  const fontsLoaded = loaded || !!fontError; // system fonts beat a splash screen that never ends
+
   useEffect(() => {
     if (fontsLoaded) {
-      SplashScreen.hideAsync();
       registerForPushNotifications();
       registerNotificationCategories();
       registerBackgroundTask();

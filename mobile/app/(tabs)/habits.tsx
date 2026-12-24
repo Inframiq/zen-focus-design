@@ -26,7 +26,7 @@ const C = {
   border: "#E3DAD0",
 };
 
-const EMOJIS = ["📚","🏋️","🧘","✍️","🎯","💧","🌅","🎵","🏃","🍎","🛌","🧠","🎨","💊","🌿","🔥","⚡","🎯"];
+const EMOJIS = ["📚","🏋️","🧘","✍️","🎯","💧","🌅","🎵","🏃","🍎","🛌","🧠","🎨","💊","🌿","🔥","⚡"];
 const NUDGE_OPTIONS: (10 | 15)[] = [10, 15];
 
 function formatTime(hhmm: string) {
@@ -269,11 +269,12 @@ function HabitForm({ initial, onSave, onCancel }: HabitFormProps) {
 interface CompletionPopupProps {
   habit: Habit;
   onAnswer: (done: boolean) => void;
+  onClose: () => void;
 }
 
-function CompletionPopup({ habit, onAnswer }: CompletionPopupProps) {
+function CompletionPopup({ habit, onAnswer, onClose }: CompletionPopupProps) {
   return (
-    <Modal transparent animationType="fade">
+    <Modal transparent animationType="fade" onRequestClose={onClose}>
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24, backgroundColor: "rgba(23,21,52,0.5)" }}>
         <View style={{
           width: "100%", borderRadius: 24, backgroundColor: C.card,
@@ -456,7 +457,7 @@ export default function HabitsScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={["top"]}>
-      {popupHabit && <CompletionPopup habit={popupHabit} onAnswer={(done) => answerPopup(popupHabit.id, done)} />}
+      {popupHabit && <CompletionPopup habit={popupHabit} onAnswer={(done) => answerPopup(popupHabit.id, done)} onClose={() => setPopupHabitId(null)} />}
 
       <ConfirmModal
         visible={!!deleteId}
@@ -538,10 +539,11 @@ export default function HabitsScreen() {
             const showManualOverride = habit.answeredViaPopup && !habit.manualChangeUsed &&
               (habit.status === "done" || habit.status === "missed");
 
+            // Solid: Android draws the card's shadow through a see-through background
             const cardBg = habit.status === "asking"
-              ? "rgba(197,155,53,0.08)"
+              ? "#F4EFE4"
               : habit.status === "active"
-              ? "rgba(34,27,107,0.06)"
+              ? "#EBE9EB"
               : C.card;
             const cardBorder = habit.status === "active" || habit.status === "done"
               ? "rgba(34,27,107,0.3)"

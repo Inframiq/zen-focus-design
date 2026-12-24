@@ -63,7 +63,7 @@ mobile/
 │   ├── ZenFocusAccessibilityService.java   # Detects foreground app changes; counts social media opens
 │   ├── AccessibilityServiceModule.java     # RN bridge: lock control, distraction count
 │   ├── AccessibilityServicePackage.java
-│   └── MonkGateService.java                # Full-screen overlay when locked app opened
+│   └── MonkGateOverlay.java                # Full-screen overlay when locked app opened
 └── ios/ZenFocus/
     ├── FamilyControlsModule.swift          # RN bridge: FamilyControls, distraction count
     ├── FamilyControlsModule.m              # ObjC bridge header

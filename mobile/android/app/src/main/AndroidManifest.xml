@@ -15,6 +15,15 @@
       <category android:name="android.intent.category.BROWSABLE" />
       <data android:scheme="https" />
     </intent>
+    <!-- Lets Focus Lock tell an app's screen from a pop-up drawn over it -->
+    <intent>
+      <action android:name="android.intent.action.MAIN" />
+      <category android:name="android.intent.category.LAUNCHER" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.MAIN" />
+      <category android:name="android.intent.category.HOME" />
+    </intent>
   </queries>
 
   <application android:name="com.zenfocus.app.MainApplication" android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:allowBackup="false" android:theme="@style/AppTheme" android:supportsRtl="true">
@@ -46,10 +55,5 @@
         android:name="android.accessibilityservice"
         android:resource="@xml/accessibility_service_config" />
     </service>
-
-    <!-- Overlay service that blocks access to locked apps -->
-    <service
-      android:name="com.zenfocus.MonkGateService"
-      android:exported="false" />
   </application>
 </manifest>
