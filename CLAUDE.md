@@ -65,7 +65,9 @@ mobile/
 │   ├── ZenFocusAccessibilityService.java   # Detects foreground app changes; counts social media opens
 │   ├── AccessibilityServiceModule.java     # RN bridge: lock control, distraction count
 │   ├── AccessibilityServicePackage.java
-│   └── MonkGateOverlay.java                # Full-screen overlay when locked app opened
+│   ├── MonkGateOverlay.java                # Shows and hides the full-screen gate over a locked app
+│   ├── MonkGateView.java                   # The gate's layout, text and countdown
+│   └── GateSilkView.java                   # Its moving background (res/raw/gate_silk.agsl; a still before Android 13)
 └── ios/ZenFocus/
     ├── FamilyControlsModule.swift          # RN bridge: FamilyControls, distraction count
     ├── FamilyControlsModule.m              # ObjC bridge header
@@ -100,7 +102,9 @@ Platform-agnostic TypeScript wrappers — always use these, never call `NativeMo
 ### Android gate behavior
 - `MonkGateOverlay` is a `TYPE_ACCESSIBILITY_OVERLAY` window. Only the Accessibility permission is required.
 - Window events can arrive late, from the app just left. `ZenFocusAccessibilityService` ignores them for `SETTLE_MS`, except for locked apps; without this the gate disappears and the locked app opens.
-- "Go Back" goes to the home screen, and the gate stays up until another screen is in front.
+- An app only reports that it opened once its own main thread is free, up to 2 s late. So while a lock is on, the service also hears taps on the home screen and covers a locked app as its icon is tapped.
+- Floating windows from packages hidden from us (screenshot tools, side panels) must not lift the gate; call screens must.
+- "Leave" goes to the home screen, and the gate stays up until another screen is in front.
 
 ## Distraction Tracking
 
@@ -171,8 +175,9 @@ Key endpoints:
 
 ## Design System
 
-- **Fonts:** Marcellus for headings made of words (one weight, 18 px or larger), Hanken Grotesk for everything else (`@expo-google-fonts/marcellus`, `@expo-google-fonts/hanken-grotesk`). Large numbers and timers use Hanken Grotesk 500, with `tabular-nums` on countdowns. No uppercase or wide-spaced labels, nothing under 11 px
-- **Colors:** Light theme only: `#F8F6F3` bg, `#F5F0E8` card, `#EAE3DA` muted fill, `#E3DAD0` border, `#171534` text, `#6D6B80` muted text, `#221B6B` primary indigo, `#C59B35` accent/gold. The dark colors in `tailwind.config.js` are left over; don't use them for new screens
+- No fixed style rules: any theme (light or dark), colors, fonts and type styles are allowed
+- **Fonts in use today:** Marcellus and Hanken Grotesk (`@expo-google-fonts/marcellus`, `@expo-google-fonts/hanken-grotesk`)
+- **Colors in use today:** `#F8F6F3` bg, `#F5F0E8` card, `#EAE3DA` muted fill, `#E3DAD0` border, `#171534` text, `#6D6B80` muted text, `#221B6B` indigo, `#C59B35` gold. The Android gate is red satin on near-black
 - **Styling:** NativeWind (Tailwind for React Native) — use `className` props
 - **Animations:** React Native Reanimated / Moti
 
@@ -188,7 +193,7 @@ Key endpoints:
 - Never add web-only APIs (`localStorage`, `window`, `document`, browser `fetch` polyfills, etc.) — the only exception is a `Platform.OS === "web"` guard needed to keep the dev-only web target running
 - Switch tabs with `openTab()` from `src/lib/tab-focus.ts`; `router.navigate` can't move the pager in `(tabs)/_layout.tsx`
 - Days are local dates: use `localDateStr()` from `src/lib/dates.ts`, never `toISOString()`
-- `useFocusLock()` reads one shared state from `FocusLockProvider`; an API error never means the lock ended
+- `useFocusLock()` reads one shared state from `FocusLockProvider`; an API error never means the lock ended. `createLock()` blocks on the phone first, then tells the server, and undoes the lock if the server refuses or can't be reached
 - New AsyncStorage keys go in `STORAGE_KEYS` and start with `zen_`, so `clearLocalData()` removes them
 - iOS app blocking isn't set up: `isAppBlockingSupported()` is false there, and the app must not claim a lock
 - Delete account uses a custom in-app `Modal` confirmation — never `window.confirm` or `Alert.alert` for destructive actions

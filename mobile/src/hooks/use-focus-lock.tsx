@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { appName } from "@/lib/app-names";
 import { useAuth } from "@/lib/auth-context";
-import { AI_TIMEOUT_MS, apiFetch } from "@/lib/api";
+import { AI_TIMEOUT_MS, WAKE_TIMEOUT_MS, apiFetch } from "@/lib/api";
 import { logger } from "@/lib/logger";
 import {
   scheduleLockNotification,
@@ -37,6 +37,8 @@ function useFocusLockState() {
   const prevLockRef = useRef<FocusLock | null>(null);
   // Goes up with each lock made or ended here, so an answer asked for earlier is ignored
   const changeRef = useRef(0);
+  // Set while a new lock is on its way to the server. The phone is already blocking by then.
+  const creatingRef = useRef<Promise<string | null> | null>(null);
   // The lock this phone is enforcing: an id, null for none, undefined if not known yet
   const enforcedRef = useRef<string | null | undefined>(undefined);
 
@@ -69,6 +71,7 @@ function useFocusLockState() {
       return;
     }
 
+    if (creatingRef.current) return; // the server doesn't know about the new lock yet
     const asked = changeRef.current;
     try {
       const status = await readLockResponse(
@@ -114,7 +117,26 @@ function useFocusLockState() {
   }, [lock, fetchLock]);
 
   // Returns null on success, or an error message string on failure.
-  const createLock = async (
+  const createLock = (apps: string[], duration_minutes: number): Promise<string | null> => {
+    if (creatingRef.current) return creatingRef.current;
+    const creating = startLock(apps, duration_minutes).finally(() => {
+      creatingRef.current = null;
+    });
+    creatingRef.current = creating;
+    return creating;
+  };
+
+  const undoLocalLock = async () => {
+    changeRef.current++;
+    enforcedRef.current = null;
+    prevLockRef.current = null;
+    setLock(null);
+    await deactivateNativeLock().catch((err) =>
+      logger.error("useFocusLock", "could not undo the local lock", err)
+    );
+  };
+
+  const startLock = async (
     apps: string[],
     duration_minutes: number
   ): Promise<string | null> => {
@@ -136,12 +158,45 @@ function useFocusLockState() {
 
     let createdLock: FocusLock | null = null;
     changeRef.current++;
+
+    // Block on this phone first, so the lock starts at once however slow the server is
+    const startedAt = Date.now();
+    const pending: FocusLock = {
+      id: "pending",
+      locked_apps: apps,
+      duration_minutes,
+      started_at: new Date(startedAt).toISOString(),
+      ends_at: new Date(startedAt + duration_minutes * 60_000).toISOString(),
+      is_active: true,
+      time_remaining_seconds: duration_minutes * 60,
+      unlocked_early: false,
+      unlock_reason: null,
+    };
     try {
-      const r = await apiFetch("/focus/lock", session.access_token, {
+      await activateNativeLock(apps, pending.ends_at);
+    } catch (err) {
+      logger.error("useFocusLock", "createLock: native lock failed", err);
+      return "Could not activate the lock on your device. Please try again.";
+    }
+    enforcedRef.current = pending.id;
+    prevLockRef.current = pending;
+    setLock(pending);
+
+    let r: Response;
+    try {
+      r = await apiFetch("/focus/lock", session.access_token, {
+        timeoutMs: WAKE_TIMEOUT_MS,
         method: "POST",
         body: JSON.stringify({ apps, duration_minutes }),
       });
+    } catch (err) {
+      logger.warn("useFocusLock", "createLock: no answer from the server", err);
+      await undoLocalLock();
+      return "Couldn't reach the server. Check your connection and try again.";
+    }
 
+    try {
+      if (!r.ok) await undoLocalLock();
       if (r.status === 401) {
         return "Session expired. Please sign out and sign in again.";
       }
@@ -157,15 +212,17 @@ function useFocusLockState() {
       createdLock = parseLock(raw);
       if (!createdLock) {
         logger.error("useFocusLock", "createLock: invalid response shape", raw);
+        await undoLocalLock();
         return "Unexpected server response. Please try again.";
       }
 
-      // Activate native blocking. If this throws, we roll back the backend lock below.
+      // Now use the server's end time. If this throws, we roll back the backend lock below.
       changeRef.current++;
       await activateNativeLock(apps, createdLock.ends_at);
       enforcedRef.current = createdLock.id;
     } catch (err) {
       logger.error("useFocusLock", "createLock failed", err);
+      await undoLocalLock();
 
       // Roll back the backend lock so DB state stays consistent with the phone.
       if (createdLock && session?.access_token) {
@@ -196,6 +253,7 @@ function useFocusLockState() {
 
   const unlockEarly = async (reason?: string): Promise<boolean> => {
     if (!session?.access_token) return false;
+    await creatingRef.current; // the server can't end a lock it hasn't heard of
     changeRef.current++;
     try {
       const r = await apiFetch("/focus/lock/active", session.access_token, {

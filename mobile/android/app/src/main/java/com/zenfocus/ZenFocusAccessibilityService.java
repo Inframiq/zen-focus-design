@@ -4,8 +4,12 @@ import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.accessibility.AccessibilityEvent;
@@ -58,6 +62,12 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
     /** How long an app that was just left can keep sending events. */
     private static final long SETTLE_MS = 700;
 
+    /** How long a locked app may take to open after its icon is tapped. */
+    private static final long OPENING_MS = 12_000;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable dropUnusedGate = this::dropUnusedGate;
+    private boolean watchingTaps = false;
     private String lastPackage = "";
     private String previousPackage = "";
     private long lastSwitchAt = 0;
@@ -65,16 +75,27 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
 
     @Override
     protected void onServiceConnected() {
+        listen(false);
+        if (gate == null) gate = new MonkGateOverlay(this);
+    }
+
+    /** @param taps also hear taps; only used on the home screen while a lock is on */
+    private void listen(boolean taps) {
         AccessibilityServiceInfo info = new AccessibilityServiceInfo();
-        info.eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED;
+        info.eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                | (taps ? AccessibilityEvent.TYPE_VIEW_CLICKED : 0);
         info.feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC;
         info.notificationTimeout = 0; // any wait here leaves a locked app on screen
         setServiceInfo(info);
-        if (gate == null) gate = new MonkGateOverlay(this);
+        watchingTaps = taps;
     }
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
+        if (event.getEventType() == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+            onTap(event);
+            return;
+        }
         if (event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
 
         CharSequence pkgSeq = event.getPackageName();
@@ -87,7 +108,7 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
         // Repeated events for the same app only matter if it's locked and somehow uncovered
         if (pkg.equals(lastPackage)) {
             if (gate != null && !gate.isShowing() && lockedPackages(prefs).contains(pkg)) {
-                gate.show(prefs.getLong("lock_ends_at_ms", 0));
+                gate.show(pkg, prefs.getLong("lock_ends_at_ms", 0));
             }
             return;
         }
@@ -95,14 +116,18 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
         if (!isAppScreen(pkg, event.getClassName())) return;
 
         Set<String> locked = lockedPackages(prefs);
+        // Before the check below: a quick return home can look like a late event too
+        boolean watchTaps = !locked.isEmpty() && pkg.equals(homePackage());
+        if (watchTaps && !watchingTaps) listen(true);
         // The app left behind, usually the home screen, can still send an event after the next
-        // one opens. That isn't a switch back, unless Go Back was tapped.
+        // one opens. That isn't a switch back, unless Leave was tapped.
         long now = SystemClock.uptimeMillis();
         boolean late = pkg.equals(previousPackage) && now - lastSwitchAt < SETTLE_MS;
         if (late && !locked.contains(pkg) && (gate == null || !gate.isGoingBack())) return;
         previousPackage = lastPackage;
         lastPackage = pkg;
         lastSwitchAt = now;
+        if (watchingTaps && !watchTaps) listen(false);
 
         // ── 1. Distraction counting (no lock required) ────────────────────────
         if (SOCIAL_PACKAGES.contains(pkg)) {
@@ -117,8 +142,57 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
 
         // ── 2. Focus Lock enforcement ─────────────────────────────────────────
         if (gate == null) return;
-        if (locked.contains(pkg)) gate.show(prefs.getLong("lock_ends_at_ms", 0));
+        if (locked.contains(pkg)) gate.show(pkg, prefs.getLong("lock_ends_at_ms", 0));
         else gate.hideSoon();
+    }
+
+    /**
+     * Covers a locked app as its icon is tapped. The app itself only reports in once it has
+     * finished starting, which left it on screen for up to two seconds.
+     */
+    private void onTap(AccessibilityEvent event) {
+        CharSequence source = event.getPackageName();
+        if (gate == null || source == null || !source.toString().equals(homePackage())) return;
+        SharedPreferences prefs = getSharedPreferences(
+                AccessibilityServiceModule.PREFS_NAME, Context.MODE_PRIVATE);
+        for (String pkg : lockedPackages(prefs)) {
+            if (!isIconOf(pkg, event)) continue;
+            gate.show(pkg, prefs.getLong("lock_ends_at_ms", 0));
+            handler.removeCallbacks(dropUnusedGate);
+            handler.postDelayed(dropUnusedGate, OPENING_MS);
+            return;
+        }
+    }
+
+    private boolean isIconOf(String pkg, AccessibilityEvent event) {
+        String name;
+        try {
+            PackageManager pm = getPackageManager();
+            name = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString();
+        } catch (PackageManager.NameNotFoundException e) {
+            return false; // not installed
+        }
+        for (CharSequence text : event.getText()) {
+            if (text != null && name.contentEquals(text)) return true;
+        }
+        // Launchers add to the name, as in "Snapchat, 2 notifications"
+        CharSequence description = event.getContentDescription();
+        return description != null && (name.contentEquals(description)
+                || description.toString().startsWith(name + ","));
+    }
+
+    /** Uncovers the home screen if the tapped app never opened. */
+    private void dropUnusedGate() {
+        SharedPreferences prefs = getSharedPreferences(
+                AccessibilityServiceModule.PREFS_NAME, Context.MODE_PRIVATE);
+        if (gate != null && !lockedPackages(prefs).contains(lastPackage)) gate.hideSoon();
+    }
+
+    private String homePackage() {
+        ResolveInfo home = getPackageManager().resolveActivity(
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+                PackageManager.MATCH_DEFAULT_ONLY);
+        return home == null || home.activityInfo == null ? "" : home.activityInfo.packageName;
     }
 
     /** Packages blocked right now. Empty without a lock, or once its time has passed. */
@@ -152,7 +226,10 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
         try {
             pm.getPackageInfo(pkg, 0);
         } catch (PackageManager.NameNotFoundException e) {
-            return true; // hidden from us, such as a call screen: never keep that covered
+            // Hidden from us. Screenshot tools and side panels only float over the app, so
+            // they mustn't uncover it, but a call screen must never stay covered.
+            return pkg.contains("incall") || pkg.contains("telecom") || pkg.contains("dialer")
+                    || (className != null && className.toString().contains("Activity"));
         }
         if (className == null) return false;
         try {
@@ -165,6 +242,7 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
 
     @Override
     public void onDestroy() {
+        handler.removeCallbacks(dropUnusedGate);
         if (gate != null) gate.hideNow();
         super.onDestroy();
     }
