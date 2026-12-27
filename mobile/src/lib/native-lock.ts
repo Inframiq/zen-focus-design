@@ -30,6 +30,17 @@ export async function openAccessibilitySettings(): Promise<void> {
   await AccessibilityServiceModule.openAccessibilitySettings();
 }
 
+/** Lets the gate cover a locked app as it opens. Without it the first opening can show for seconds. */
+export async function hasUsageAccess(): Promise<boolean> {
+  if (Platform.OS !== "android" || !AccessibilityServiceModule) return true;
+  return AccessibilityServiceModule.hasUsageAccess();
+}
+
+export async function openUsageAccessSettings(): Promise<void> {
+  if (Platform.OS !== "android" || !AccessibilityServiceModule) return;
+  await AccessibilityServiceModule.openUsageAccessSettings();
+}
+
 export async function canDrawOverlays(): Promise<boolean> {
   if (Platform.OS !== "android" || !AccessibilityServiceModule) return true;
   return AccessibilityServiceModule.canDrawOverlays();
@@ -38,6 +49,12 @@ export async function canDrawOverlays(): Promise<boolean> {
 export async function openOverlaySettings(): Promise<void> {
   if (Platform.OS !== "android" || !AccessibilityServiceModule) return;
   await AccessibilityServiceModule.openOverlaySettings();
+}
+
+/** Makes a scheduled notification fire on time, like an alarm clock's. iOS always does. */
+export async function ringLikeAlarmClock(notificationId: string, at: number): Promise<void> {
+  if (Platform.OS !== "android" || !AccessibilityServiceModule) return;
+  await AccessibilityServiceModule.setAlarmClock(notificationId, at);
 }
 
 // ── Shared (Android + iOS) ────────────────────────────────────────────────────

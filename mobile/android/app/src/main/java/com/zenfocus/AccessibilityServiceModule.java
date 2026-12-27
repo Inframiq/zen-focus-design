@@ -1,5 +1,7 @@
 package com.zenfocus;
 
+import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -13,6 +15,8 @@ import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
 import com.facebook.react.bridge.ReadableArray;
+
+import expo.modules.notifications.service.NotificationsService;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -61,6 +65,31 @@ public class AccessibilityServiceModule extends ReactContextBaseJavaModule {
         } catch (Exception e) {
             promise.reject("ERROR", e.getMessage(), e);
         }
+    }
+
+    /** Usage access lets the gate cover a locked app before the app has finished starting. */
+    @ReactMethod
+    public void hasUsageAccess(Promise promise) {
+        promise.resolve(HomeWatcher.isAllowed(getReactApplicationContext()));
+    }
+
+    @ReactMethod
+    public void openUsageAccessSettings(Promise promise) {
+        Context context = getReactApplicationContext();
+        Intent intent = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS,
+                Uri.parse("package:" + context.getPackageName()));
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            context.startActivity(intent);
+        } catch (RuntimeException e) { // some phones only have the full list
+            try {
+                context.startActivity(intent.setData(null));
+            } catch (RuntimeException e2) {
+                promise.reject("ERROR", e2.getMessage(), e2);
+                return;
+            }
+        }
+        promise.resolve(true);
     }
 
     @ReactMethod
@@ -125,6 +154,29 @@ public class AccessibilityServiceModule extends ReactContextBaseJavaModule {
                     .remove("lock_ends_at_ms")
                     .putBoolean("lock_active", false)
                     .apply();
+            promise.resolve(true);
+        } catch (Exception e) {
+            promise.reject("ERROR", e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Makes an already scheduled notification fire like an alarm clock's. Some phones
+     * (ColorOS) deliver every other kind of alarm late, even exact ones. It has the same
+     * PendingIntent as Expo's own alarm, so it replaces it, and cancelling the
+     * notification cancels this too.
+     */
+    @ReactMethod
+    public void setAlarmClock(String notificationId, double atMs, Promise promise) {
+        try {
+            Context context = getReactApplicationContext();
+            PendingIntent open = PendingIntent.getActivity(
+                    context, 0,
+                    context.getPackageManager().getLaunchIntentForPackage(context.getPackageName()),
+                    PendingIntent.FLAG_IMMUTABLE);
+            ((AlarmManager) context.getSystemService(Context.ALARM_SERVICE)).setAlarmClock(
+                    new AlarmManager.AlarmClockInfo((long) atMs, open),
+                    NotificationsService.Companion.createNotificationTrigger(context, notificationId));
             promise.resolve(true);
         } catch (Exception e) {
             promise.reject("ERROR", e.getMessage(), e);

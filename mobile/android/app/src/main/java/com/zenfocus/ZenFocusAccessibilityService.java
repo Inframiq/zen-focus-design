@@ -72,11 +72,24 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
     private String previousPackage = "";
     private long lastSwitchAt = 0;
     private MonkGateOverlay gate;
+    private HomeWatcher homeWatcher;
 
     @Override
     protected void onServiceConnected() {
         listen(false);
         if (gate == null) gate = new MonkGateOverlay(this);
+        if (homeWatcher == null) homeWatcher = new HomeWatcher(this, new HomeWatcher.Listener() {
+            @Override
+            public void onLockedAppOpening(String pkg) {
+                coverOpening(pkg);
+            }
+
+            @Override
+            public void onHome() {
+                // The home screen's own event is ignored if the locked app never sent one
+                if (homePackage().equals(lastPackage)) gate.hideSoon();
+            }
+        });
     }
 
     /** @param taps also hear taps; only used on the home screen while a lock is on */
@@ -118,7 +131,10 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
         Set<String> locked = lockedPackages(prefs);
         // Before the check below: a quick return home can look like a late event too
         boolean watchTaps = !locked.isEmpty() && pkg.equals(homePackage());
-        if (watchTaps && !watchingTaps) listen(true);
+        if (watchTaps) {
+            if (!watchingTaps) listen(true);
+            homeWatcher.start(pkg, locked);
+        }
         // The app left behind, usually the home screen, can still send an event after the next
         // one opens. That isn't a switch back, unless Leave was tapped.
         long now = SystemClock.uptimeMillis();
@@ -127,7 +143,10 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
         previousPackage = lastPackage;
         lastPackage = pkg;
         lastSwitchAt = now;
-        if (watchingTaps && !watchTaps) listen(false);
+        if (!watchTaps) {
+            if (watchingTaps) listen(false);
+            if (homeWatcher != null) homeWatcher.stop();
+        }
 
         // ── 1. Distraction counting (no lock required) ────────────────────────
         if (SOCIAL_PACKAGES.contains(pkg)) {
@@ -162,6 +181,18 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
             handler.postDelayed(dropUnusedGate, OPENING_MS);
             return;
         }
+    }
+
+    /** Covers a locked app that Android says is opening, long before the app says so itself. */
+    private void coverOpening(String pkg) {
+        SharedPreferences prefs = getSharedPreferences(
+                AccessibilityServiceModule.PREFS_NAME, Context.MODE_PRIVATE);
+        if (!lockedPackages(prefs).contains(pkg)) { // the lock has ended
+            homeWatcher.stop();
+            return;
+        }
+        // Also when showing: it may be on its way out after Leave
+        gate.show(pkg, prefs.getLong("lock_ends_at_ms", 0));
     }
 
     private boolean isIconOf(String pkg, AccessibilityEvent event) {
@@ -243,6 +274,7 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
     @Override
     public void onDestroy() {
         handler.removeCallbacks(dropUnusedGate);
+        if (homeWatcher != null) homeWatcher.destroy();
         if (gate != null) gate.hideNow();
         super.onDestroy();
     }

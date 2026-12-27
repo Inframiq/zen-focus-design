@@ -1,5 +1,6 @@
 import * as Notifications from "expo-notifications";
 import { logger } from "./logger";
+import { ringLikeAlarmClock } from "./native-lock";
 import type { TimerAlert } from "./pomodoro";
 import { storage, STORAGE_KEYS } from "./storage";
 
@@ -82,6 +83,7 @@ export function setTimerAlerts(alerts: TimerAlert[]): Promise<void> {
             type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(at), channelId: TIMER_CHANNEL,
           },
         });
+        await ringLikeAlarmClock(id, at).catch((err) => logger.warn("reminders", "the alert may be late", err));
       }
     } catch (err) {
       logger.warn("reminders", "could not update the timer alerts", err);

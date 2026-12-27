@@ -14,8 +14,10 @@ import { useFocusLock } from "@/hooks/use-focus-lock";
 import { useCountdown } from "@/hooks/use-countdown";
 import UnlockGate from "@/components/UnlockGate";
 import {
+  hasUsageAccess,
   isAccessibilityEnabled,
   openAccessibilitySettings,
+  openUsageAccessSettings,
 } from "@/lib/native-lock";
 
 const C = {
@@ -74,6 +76,7 @@ export default function FocusLockScreen() {
 
   // ── Android permission state ──────────────────────────────────────────────
   const [hasAccessibility, setHasAccessibility] = useState(true);
+  const [canSeeOpening, setCanSeeOpening] = useState(true);
   const [permChecked, setPermChecked] = useState(false);
 
   const checkPermissions = useCallback(async () => {
@@ -82,6 +85,7 @@ export default function FocusLockScreen() {
       return;
     }
     setHasAccessibility(await isAccessibilityEnabled());
+    setCanSeeOpening(await hasUsageAccess());
     setPermChecked(true);
   }, []);
 
@@ -308,6 +312,31 @@ export default function FocusLockScreen() {
               </TouchableOpacity>
             </View>
           </View>
+        )}
+
+        {/* Works without it, only slower, so it doesn't block the lock */}
+        {Platform.OS === "android" && permChecked && hasAccessibility && !canSeeOpening && (
+          <TouchableOpacity
+            onPress={openUsageAccessSettings}
+            accessibilityRole="button"
+            activeOpacity={0.85}
+            style={{
+              marginHorizontal: 20, marginBottom: 24, borderRadius: 20, padding: 20,
+              flexDirection: "row", alignItems: "center", gap: 12,
+              backgroundColor: C.card, borderWidth: 1.5, borderColor: C.border,
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 18, color: C.fg, marginBottom: 6 }}>
+                Cover apps faster
+              </Text>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: C.mutedFg, lineHeight: 20 }}>
+                A locked app can show for a few seconds the first time you open it. Turn on Usage access for Zen Monk to
+                cover it straight away. It's only used during a lock and stays on your phone.
+              </Text>
+            </View>
+            <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 16, color: C.primary }}>→</Text>
+          </TouchableOpacity>
         )}
 
         {/* App selector */}

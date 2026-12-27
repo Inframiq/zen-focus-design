@@ -68,6 +68,7 @@ mobile/
 │   ├── ZenFocusAccessibilityService.java   # Detects foreground app changes; counts social media opens
 │   ├── AccessibilityServiceModule.java     # RN bridge: lock control, distraction count
 │   ├── AccessibilityServicePackage.java
+│   ├── HomeWatcher.java                    # Sees a locked app opening from the home screen (Usage access)
 │   ├── MonkGateOverlay.java                # Shows and hides the full-screen gate over a locked app
 │   ├── MonkGateView.java                   # The gate's layout, text and countdown
 │   └── GateSilkView.java                   # Its moving background (res/raw/gate_silk.agsl; a still before Android 13)
@@ -84,11 +85,13 @@ mobile/
 Exposed to React Native via `NativeModules.AccessibilityServiceModule`:
 - `isAccessibilityEnabled()` → check service status
 - `openAccessibilitySettings()` → prompt user
+- `hasUsageAccess()` / `openUsageAccessSettings()` → optional, covers locked apps faster
 - `canDrawOverlays()` / `openOverlaySettings()` → overlay permission (no longer needed: the accessibility service draws the gate itself)
 - `setActiveLock(apps, endsAtMs)` → activate blocking
 - `clearLock()` → deactivate blocking
 - `getDistractionCount()` → today's social media open count (auto-resets at midnight)
 - `resetDistractionCount()` → reset to zero
+- `setAlarmClock(notificationId, atMs)` → make a scheduled notification fire on time
 
 ### iOS (`FamilyControlsModule`)
 Exposed via `NativeModules.FamilyControlsModule`:
@@ -100,12 +103,12 @@ Exposed via `NativeModules.FamilyControlsModule`:
 
 ### Bridge layer (`src/lib/native-lock.ts`)
 Platform-agnostic TypeScript wrappers — always use these, never call `NativeModules` directly:
-`activateNativeLock`, `deactivateNativeLock`, `isAccessibilityEnabled`, `openAccessibilitySettings`, `canDrawOverlays`, `openOverlaySettings`, `requestFamilyControlsAuth`, `getFamilyControlsStatus`, `getDistractionCount`, `resetDistractionCount`
+`activateNativeLock`, `deactivateNativeLock`, `isAccessibilityEnabled`, `openAccessibilitySettings`, `hasUsageAccess`, `openUsageAccessSettings`, `canDrawOverlays`, `openOverlaySettings`, `requestFamilyControlsAuth`, `getFamilyControlsStatus`, `getDistractionCount`, `resetDistractionCount`, `ringLikeAlarmClock`
 
 ### Android gate behavior
 - `MonkGateOverlay` is a `TYPE_ACCESSIBILITY_OVERLAY` window. Only the Accessibility permission is required.
 - Window events can arrive late, from the app just left. `ZenFocusAccessibilityService` ignores them for `SETTLE_MS`, except for locked apps; without this the gate disappears and the locked app opens.
-- An app only reports that it opened once its own main thread is free, up to 2 s late. So while a lock is on, the service also hears taps on the home screen and covers a locked app as its icon is tapped.
+- An app only reports that it opened once its own main thread is free, up to 2 s late. So while a lock is on and the home screen is in front, `HomeWatcher` asks Android every 100 ms which app is opening (needs Usage access, optional). The service also hears taps on icons, but ColorOS's home screen never reports them.
 - Floating windows from packages hidden from us (screenshot tools, side panels) must not lift the gate; call screens must.
 - "Leave" goes to the home screen, and the gate stays up until another screen is in front.
 
@@ -132,7 +135,7 @@ Platform-agnostic TypeScript wrappers — always use these, never call `NativeMo
 - A break starts by itself, counted from when the round ended, even if the app was closed. The next round waits for a tap, so focus time is never counted while nobody is there
 - Only finished focus rounds count: never breaks, or rounds ended early
 - Sessions started from Home (`focus-signal.ts`) are `single`: no break, and the set carries on afterwards. The challenge ladder needs their exact length
-- `setTimerAlerts()` in `reminders.ts` schedules the round's end and the break's end together, as the app may be closed for both. They are on time only because the manifest has `USE_EXACT_ALARM`
+- `setTimerAlerts()` in `reminders.ts` schedules the round's end and the break's end together, as the app may be closed for both. On Android `ringLikeAlarmClock()` then turns them into clock alarms (needs `USE_EXACT_ALARM`): ColorOS delivered ordinary exact alarms up to 45 s late for a 1 min round
 - They ring with `timer_ring.wav` through the `timer-ring` channel (`android/app/src/main/res/raw`, and `assets/sounds` for iOS). To change the sound, use a new channel id
 - The dial's pan starts at 4 px so it wins over the tab swipe (18 px); keep it lower
 
