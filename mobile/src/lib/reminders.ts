@@ -1,5 +1,6 @@
 import * as Notifications from "expo-notifications";
 import { logger } from "./logger";
+import type { TimerAlert } from "./pomodoro";
 import { storage, STORAGE_KEYS } from "./storage";
 
 export interface ReminderPrefs {
@@ -52,26 +53,39 @@ export async function saveReminderPref(key: keyof ReminderPrefs, on: boolean): P
   await applyReminders();
 }
 
-const FOCUS_DONE_ID = "focus-session-done";
+// Android fixes a channel's sound when it's created; a different sound needs a new id
+const TIMER_CHANNEL = "timer-ring";
+const TIMER_SOUND = "timer_ring.wav"; // android res/raw, and bundled on iOS by app.json
 
-/** Tells the user when a session ends, even if the app is in the background. */
-export async function scheduleFocusDone(endsAt: number): Promise<void> {
-  if (!(await loadReminderPrefs()).focus) return;
-  try {
-    await Notifications.scheduleNotificationAsync({
-      identifier: FOCUS_DONE_ID,
-      content: { title: "Session complete", body: "Well done. Your focus grows stronger.", data: { url: "/focus" } },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(endsAt) },
-    });
-  } catch (err) {
-    logger.warn("reminders", "could not schedule the session alert", err);
-  }
-}
+const ALERT_IDS: TimerAlert["id"][] = ["focus-session-done", "focus-break-done"];
 
-export async function cancelFocusDone(): Promise<void> {
-  try {
-    await Notifications.cancelScheduledNotificationAsync(FOCUS_DONE_ID);
-  } catch (err) {
-    logger.warn("reminders", "could not cancel the session alert", err);
-  }
+// One at a time, so a quick start and pause can't leave an alert behind
+let alertQueue: Promise<void> = Promise.resolve();
+
+/** Replaces the timer's alerts. They fire even if the app is closed. Pass [] to clear them. */
+export function setTimerAlerts(alerts: TimerAlert[]): Promise<void> {
+  alertQueue = alertQueue.then(async () => {
+    try {
+      for (const id of ALERT_IDS) await Notifications.cancelScheduledNotificationAsync(id);
+      if (alerts.length === 0 || !(await loadReminderPrefs()).focus) return;
+      await Notifications.setNotificationChannelAsync(TIMER_CHANNEL, {
+        name: "Focus timer",
+        importance: Notifications.AndroidImportance.MAX,
+        sound: TIMER_SOUND,
+        vibrationPattern: [0, 500, 200, 500],
+      });
+      for (const { id, at, title, body } of alerts) {
+        await Notifications.scheduleNotificationAsync({
+          identifier: id,
+          content: { title, body, sound: TIMER_SOUND, data: { url: "/focus" } },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(at), channelId: TIMER_CHANNEL,
+          },
+        });
+      }
+    } catch (err) {
+      logger.warn("reminders", "could not update the timer alerts", err);
+    }
+  });
+  return alertQueue;
 }

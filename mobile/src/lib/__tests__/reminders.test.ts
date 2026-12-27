@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
-import { applyReminders, loadReminderPrefs, saveReminderPref } from "../reminders";
+import { newSet, startRound, upcomingAlerts } from "../pomodoro";
+import { applyReminders, loadReminderPrefs, saveReminderPref, setTimerAlerts } from "../reminders";
 
 const ids = async () => (await Notifications.getAllScheduledNotificationsAsync()).map((n) => n.identifier).sort();
 
@@ -22,4 +23,14 @@ test("switching a reminder off cancels it and is remembered", async () => {
   expect((await loadReminderPrefs()).morning).toBe(false);
   await applyReminders();
   expect(await ids()).toEqual(["reminder-evening"]);
+});
+
+test("timer alerts replace each other, and pausing right after starting leaves none", async () => {
+  const alerts = upcomingAlerts(startRound(newSet(), Date.now()));
+  await setTimerAlerts(alerts);
+  await setTimerAlerts(alerts);
+  expect(await ids()).toEqual(["focus-break-done", "focus-session-done"]);
+  setTimerAlerts(alerts);
+  await setTimerAlerts([]);
+  expect(await ids()).toEqual([]);
 });

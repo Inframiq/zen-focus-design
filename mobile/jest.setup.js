@@ -10,7 +10,8 @@ jest.mock("expo-notifications", () => {
     SchedulableTriggerInputTypes: {
       CALENDAR: "calendar", DAILY: "daily", DATE: "date", TIME_INTERVAL: "timeInterval",
     },
-    AndroidImportance: { HIGH: 4 },
+    AndroidImportance: { HIGH: 4, MAX: 5 },
+    setNotificationChannelAsync: async () => null,
     setNotificationHandler: () => {},
     scheduleNotificationAsync: async ({ identifier, content, trigger }) => {
       if (trigger && !trigger.type) throw new TypeError("trigger needs a type");

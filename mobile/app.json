@@ -40,6 +40,7 @@
         "android.permission.BIND_ACCESSIBILITY_SERVICE",
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.VIBRATE",
+        "android.permission.USE_EXACT_ALARM",
         "android.permission.READ_CALENDAR",
         "android.permission.WRITE_CALENDAR"
       ]
@@ -64,7 +65,7 @@
         {
           "icon": "./assets/notification-icon.png",
           "color": "#3B3B8F",
-          "sounds": []
+          "sounds": ["./assets/sounds/timer_ring.wav"]
         }
       ],
       [

@@ -32,7 +32,7 @@ mobile/
 │   ├── (tabs)/                 # Bottom-tab screens (Home, Focus, Coach, Habits, Progress, Profile)
 │   │   ├── _layout.tsx         # Tab navigator (6 tabs)
 │   │   ├── index.tsx           # Home / dashboard + distraction count
-│   │   ├── focus.tsx           # Focus session timer + extend/complete
+│   │   ├── focus.tsx           # Pomodoro timer: rounds, breaks, pause, extend
 │   │   ├── coach.tsx           # AI Monk coach (persistent chat history)
 │   │   ├── habits.tsx          # Habit tracker (CRUD, calendar sync, nudge notifications)
 │   │   ├── progress.tsx        # Stats cards + 7-day habit history grid
@@ -48,7 +48,8 @@ mobile/
 │   └── reflection.tsx          # Daily reflection
 ├── src/
 │   ├── components/             # Shared React Native components
-│   │   └── AppStateGuard.tsx
+│   │   ├── AppStateGuard.tsx
+│   │   └── TomatoDial.tsx      # The kitchen timer dial: wind to set, unwinds while running
 │   ├── hooks/                  # Custom hooks (use-focus-lock, use-countdown, use-app-state)
 │   └── lib/                    # Core logic
 │       ├── api.ts              # Fetch wrapper (Bearer auth, EXPO_PUBLIC_API_URL)
@@ -57,6 +58,8 @@ mobile/
 │       ├── discipline-context.tsx
 │       ├── background-tasks.ts
 │       ├── notifications.ts
+│       ├── focus-timer.ts      # Clock-based countdown (start, pause, extend)
+│       ├── pomodoro.ts         # Rounds and breaks on top of focus-timer, and their alerts
 │       ├── focus-sync.ts       # Keeps finished focus sessions until the server has them
 │       ├── app-names.ts        # Display names for lockable apps
 │       ├── storage.ts          # AsyncStorage wrapper + STORAGE_KEYS
@@ -122,6 +125,16 @@ Platform-agnostic TypeScript wrappers — always use these, never call `NativeMo
 - Calendar sync: `expo-calendar` — creates/updates/deletes recurring daily events on the device calendar (works for both Apple Calendar and Google Calendar accounts synced to the device, no OAuth required)
 - Nudge notifications: `scheduleHabitNudge()` schedules a `DAILY` trigger (`CALENDAR` doesn't exist on Android) notification `nudgeBefore` minutes before `scheduledTime`
 - Storage keys: `HABITS` (`zen_habits_v1`), `HABITS_HISTORY` (`zen_habits_history_v1`)
+
+## Focus Timer (`src/lib/pomodoro.ts`)
+
+- 25 min focus (the dial sets 1–60), 5 min break, then a 15 min break after the last round. The user picks 1–8 rounds (4 by default)
+- A break starts by itself, counted from when the round ended, even if the app was closed. The next round waits for a tap, so focus time is never counted while nobody is there
+- Only finished focus rounds count: never breaks, or rounds ended early
+- Sessions started from Home (`focus-signal.ts`) are `single`: no break, and the set carries on afterwards. The challenge ladder needs their exact length
+- `setTimerAlerts()` in `reminders.ts` schedules the round's end and the break's end together, as the app may be closed for both. They are on time only because the manifest has `USE_EXACT_ALARM`
+- They ring with `timer_ring.wav` through the `timer-ring` channel (`android/app/src/main/res/raw`, and `assets/sounds` for iOS). To change the sound, use a new channel id
+- The dial's pan starts at 4 px so it wins over the tab swipe (18 px); keep it lower
 
 ## Backend API
 
