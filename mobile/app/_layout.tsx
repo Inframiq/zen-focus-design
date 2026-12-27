@@ -1,5 +1,5 @@
 import "../src/global.css";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Platform } from "react-native";
 import { Stack, useRouter, useSegments } from "expo-router";
 import {
@@ -23,7 +23,6 @@ import {
 import { registerBackgroundTask } from "@/lib/background-tasks";
 import { validateEnv } from "@/lib/env";
 import AppStateGuard from "@/components/AppStateGuard";
-import LaunchCover from "@/components/LaunchCover";
 import ProfileSync from "@/components/ProfileSync";
 import { FocusLockProvider } from "@/hooks/use-focus-lock";
 import { apiFetch } from "@/lib/api";
@@ -88,14 +87,11 @@ function RootLayoutNav() {
   }, [token, loading, area, needsOnboardingCheck, router]);
 
   // Keep the splash up until the first screen is the right one, so Home doesn't flash before sign-in.
-  // Android holds its splash only once per process, and the lock service keeps the process alive,
-  // so when the app is opened again LaunchCover does it.
+  // This must run every time the app opens: MainActivity.kt holds the splash again each time.
   const settled = !loading && (token ? area !== "(auth)" : shouldSkipLogin() || area === "(auth)");
   useEffect(() => {
     if (settled) SplashScreen.hideAsync();
   }, [settled]);
-  const [launched, setLaunched] = useState(false);
-  if (settled && !launched) setLaunched(true);
 
   // Notification taps → the screen they're about, including a tap that started the app
   const tap = useLastResponse();
@@ -142,7 +138,6 @@ function RootLayoutNav() {
         />
         <Stack.Screen name="account" />
       </Stack>
-      {!launched && <LaunchCover />}
     </>
   );
 }

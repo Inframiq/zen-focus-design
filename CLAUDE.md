@@ -49,7 +49,6 @@ mobile/
 ├── src/
 │   ├── components/             # Shared React Native components
 │   │   ├── AppStateGuard.tsx
-│   │   ├── LaunchCover.tsx     # Splash look-alike until sign-in is known; Android holds its own only once per process
 │   │   └── TomatoDial.tsx      # The kitchen timer dial: wind to set, unwinds while running
 │   ├── hooks/                  # Custom hooks (use-focus-lock, use-countdown, use-app-state)
 │   └── lib/                    # Core logic
@@ -210,6 +209,7 @@ Key endpoints:
 - Android SharedPreferences name: `ZenFocusPrefs`
 - Never add web-only APIs (`localStorage`, `window`, `document`, browser `fetch` polyfills, etc.) — the only exception is a `Platform.OS === "web"` guard needed to keep the dev-only web target running
 - Switch tabs with `openTab()` from `src/lib/tab-focus.ts`; `router.navigate` can't move the pager in `(tabs)/_layout.tsx`
+- `MainActivity.kt` holds the splash on every open (Expo does so only once per process, and the lock service keeps ours alive), so `_layout.tsx` must call `hideAsync()` each time it mounts
 - Days are local dates: use `localDateStr()` from `src/lib/dates.ts`, never `toISOString()`
 - `useFocusLock()` reads one shared state from `FocusLockProvider`; an API error never means the lock ended. `createLock()` blocks on the phone first, then tells the server, and undoes the lock if the server refuses or can't be reached
 - New AsyncStorage keys go in `STORAGE_KEYS` and start with `zen_`, so `clearLocalData()` removes them

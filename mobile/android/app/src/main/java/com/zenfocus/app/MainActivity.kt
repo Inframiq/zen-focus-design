@@ -2,6 +2,7 @@ package com.zenfocus.app
 
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
@@ -17,8 +18,25 @@ class MainActivity : ReactActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     // Keeps the launch screen up until JS calls SplashScreen.hideAsync(), then
     // switches to AppTheme (postSplashScreenTheme in styles.xml).
+    holdSplashScreen()
     SplashScreenManager.registerOnActivity(this)
     super.onCreate(null)
+  }
+
+  /**
+   * Expo holds the launch screen only for the first activity of a process. The accessibility
+   * service keeps our process alive, so opening the app again showed it half loaded. This turns
+   * the hold back on; JS ends it each time the app opens (app/_layout.tsx).
+   */
+  private fun holdSplashScreen() {
+    try {
+      SplashScreenManager::class.java.getDeclaredField("keepSplashScreenOnScreen").apply {
+        isAccessible = true
+        setBoolean(null, true)
+      }
+    } catch (e: ReflectiveOperationException) {
+      Log.w("MainActivity", "expo-splash-screen changed: can't hold the launch screen on a reopen", e)
+    }
   }
 
   /**

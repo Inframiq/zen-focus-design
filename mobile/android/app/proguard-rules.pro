@@ -11,4 +11,7 @@
 -keep class com.swmansion.reanimated.** { *; }
 -keep class com.facebook.react.turbomodule.** { *; }
 
+# MainActivity sets a private field of it
+-keep class expo.modules.splashscreen.SplashScreenManager { *; }
+
 # Add any project specific keep options here:
