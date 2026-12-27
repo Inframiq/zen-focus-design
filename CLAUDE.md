@@ -49,6 +49,7 @@ mobile/
 ├── src/
 │   ├── components/             # Shared React Native components
 │   │   ├── AppStateGuard.tsx
+│   │   ├── LaunchCover.tsx     # Splash look-alike until sign-in is known; Android holds its own only once per process
 │   │   └── TomatoDial.tsx      # The kitchen timer dial: wind to set, unwinds while running
 │   ├── hooks/                  # Custom hooks (use-focus-lock, use-countdown, use-app-state)
 │   └── lib/                    # Core logic
@@ -187,6 +188,7 @@ Key endpoints:
 | `HABITS` | `zen_habits_v1` — current habits state |
 | `HABITS_HISTORY` | `zen_habits_history_v1` — 30-day completion history |
 | `COACH_HISTORY` | `zen_coach_history` — last 60 AI coach messages |
+| `HOME_STATS` | `zen_home_stats` — last server stats, shown until it answers |
 | `PENDING_SESSIONS` | `zen_pending_sessions` — finished focus sessions not yet sent |
 
 ## Design System

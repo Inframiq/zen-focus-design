@@ -27,11 +27,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let latest = 0;
-    // Shows a session only once this phone's data belongs to that user.
+    // Shows a session only once this phone's data belongs to that user. Loading ends
+    // here, with the session: any earlier and the sign-in screen flashes.
     const apply = async (next: Session | null) => {
       const turn = ++latest;
-      if (next) await claimLocalData(next.user.id);
-      if (turn === latest) setSession(next);
+      try {
+        if (next) await claimLocalData(next.user.id);
+        if (turn === latest) setSession(next);
+      } finally {
+        if (turn === latest) setLoading(false);
+      }
     };
 
     const {
@@ -42,9 +47,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     restoreSession()
+      // A refresh is announced above before it returns here, and is then already being applied
       .then((restored) => (latest === 0 ? apply(restored) : undefined))
-      .catch((err) => logger.error("auth", "could not restore session", err))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        logger.error("auth", "could not restore session", err);
+        if (latest === 0) setLoading(false);
+      });
 
     // Supabase needs to be told when a native app is in the foreground, or it
     // stops refreshing the token.

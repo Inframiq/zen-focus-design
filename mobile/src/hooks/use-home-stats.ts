@@ -1,4 +1,4 @@
-import { useCallback, useState, useEffect } from "react";
+import { useCallback, useRef, useState, useEffect } from "react";
 import { AppState } from "react-native";
 import { useAuth } from "@/lib/auth-context";
 import { apiFetch } from "@/lib/api";
@@ -50,6 +50,15 @@ const DEFAULT: HomeStats = {
   ladderCompleteToday: false,
 };
 
+type ServerStats = Omit<HomeStats, "habitsDoneToday" | "totalHabits" | "ladderTasks" | "tasksDoneToday" | "ladderCompleteToday">;
+
+/** The last values from the server, to show until it answers. Yesterday's daily numbers start again at 0. */
+export function lastKnownStats(saved: { date: string; stats: ServerStats } | null, today: string): Partial<ServerStats> {
+  if (!saved) return {};
+  if (saved.date === today) return saved.stats;
+  return { ...saved.stats, attentionScore: 0, scoreDelta: 0, focusSessionsToday: 0, focusMinutesToday: 0 };
+}
+
 export function useHomeStats() {
   const { session } = useAuth();
   const [stats, setStats] = useState<HomeStats>(DEFAULT);
@@ -63,6 +72,13 @@ export function useHomeStats() {
     const sub = AppState.addEventListener("change", (s) => { if (s === "active") refetch(); });
     return () => sub.remove();
   }, [refetch]);
+
+  const answered = useRef(false);
+  useEffect(() => {
+    storage.get<{ date: string; stats: ServerStats }>(STORAGE_KEYS.HOME_STATS).then((saved) => {
+      if (!answered.current) setStats((prev) => ({ ...prev, ...lastKnownStats(saved, localDateStr()) }));
+    });
+  }, []);
 
   useEffect(() => {
     const today = localDateStr();
@@ -87,8 +103,8 @@ export function useHomeStats() {
       .then((r) => r.ok ? r.json() : null)
       .then((data) => {
         if (data) {
-          setStats((prev) => ({
-            ...prev,
+          answered.current = true;
+          const fresh: ServerStats = {
             attentionScore:       data.today_score             ?? 0,
             scoreDelta:           data.score_delta              ?? 0,
             streak:               data.current_streak           ?? 0,
@@ -97,7 +113,9 @@ export function useHomeStats() {
             focusMinutesToday:    data.focus_minutes_today      ?? 0,
             dailyFocusGoalHours:  data.daily_focus_goal_hours   ?? 2,
             currentLevel:         data.current_level?.level     ?? 1,
-          }));
+          };
+          setStats((prev) => ({ ...prev, ...fresh }));
+          storage.set(STORAGE_KEYS.HOME_STATS, { date: today, stats: fresh });
         }
       })
       .catch(() => {})

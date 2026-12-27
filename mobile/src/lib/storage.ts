@@ -41,6 +41,7 @@ export const STORAGE_KEYS = {
   FOCUS_MINUTES_TODAY: "zen_focus_minutes_today",
   FOCUS_TIMER: "zen_focus_timer",
   PENDING_SESSIONS: "zen_pending_sessions",
+  HOME_STATS: "zen_home_stats",
   HAD_ACTIVE_LOCK: "zen_had_active_lock",
   REMINDER_PREFS: "zen_reminder_prefs",
   REFLECTIONS: "zen_reflections",
