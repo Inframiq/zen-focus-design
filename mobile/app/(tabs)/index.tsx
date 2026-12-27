@@ -389,7 +389,7 @@ export default function HomeScreen() {
           </View>
 
           {/* ── Monk Thought ─────────────────────────────────────────────── */}
-          <MonkThought />
+          <MonkThought active={isFocused} />
 
           {/* ── App Guard (Screen Guard) ──────────────────────────────────── */}
           <AppGuard />

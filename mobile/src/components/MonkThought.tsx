@@ -1,36 +1,64 @@
-import React, { useState, useCallback } from "react";
-import { View, Text, TouchableOpacity } from "react-native";
+import React, { useState, useCallback, useEffect } from "react";
+import { AppState, View, Text, TouchableOpacity } from "react-native";
+import Animated, {
+  cancelAnimation, Easing, FadeIn, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming,
+} from "react-native-reanimated";
 
+/** `seconds` is how long the card stays before the next one. */
 const THOUGHTS = [
-  { quote: "Where attention goes, life follows.", author: "Ancient Proverb", read: "15 sec" },
-  { quote: "One hour of deep focus is worth five hours of scattered effort.", author: "Cal Newport", read: "20 sec" },
-  { quote: "Distraction is the enemy of vision.", author: "T.D. Jakes", read: "15 sec" },
-  { quote: "Your attention is your most precious resource. Guard it.", author: "Unknown", read: "15 sec" },
-  { quote: "The successful warrior is the average man with laser-like focus.", author: "Bruce Lee", read: "20 sec" },
-  { quote: "Do one thing at a time, and while doing it put your whole soul into it.", author: "Swami Vivekananda", read: "25 sec" },
-  { quote: "Discipline is choosing between what you want now and what you want most.", author: "Abraham Lincoln", read: "25 sec" },
-  { quote: "We don't rise to the level of our goals. We fall to the level of our systems.", author: "James Clear", read: "25 sec" },
-  { quote: "We are what we repeatedly do. Excellence is not an act but a habit.", author: "Aristotle", read: "25 sec" },
-  { quote: "Every action you take is a vote for the person you wish to become.", author: "James Clear", read: "20 sec" },
-  { quote: "The mind is everything. What you think, you become.", author: "Buddha", read: "15 sec" },
-  { quote: "The quieter you become, the more you can hear.", author: "Ram Dass", read: "15 sec" },
-  { quote: "Deep work is the superpower of the 21st century.", author: "Cal Newport", read: "15 sec" },
-  { quote: "What you protect is what you become.", author: "Unknown", read: "10 sec" },
-  { quote: "Done is better than perfect.", author: "Sheryl Sandberg", read: "10 sec" },
-  { quote: "Win the morning, win the day.", author: "Tim Ferriss", read: "10 sec" },
-  { quote: "The obstacle is the way.", author: "Marcus Aurelius", read: "10 sec" },
-  { quote: "Progress, not perfection.", author: "Unknown", read: "10 sec" },
-  { quote: "Master your mind or it will master you.", author: "Unknown", read: "15 sec" },
-  { quote: "Silence your mind. Sharpen your focus. Execute.", author: "Unknown", read: "15 sec" },
+  { quote: "Where attention goes, life follows.", author: "Ancient Proverb", seconds: 15 },
+  { quote: "One hour of deep focus is worth five hours of scattered effort.", author: "Cal Newport", seconds: 20 },
+  { quote: "Distraction is the enemy of vision.", author: "T.D. Jakes", seconds: 15 },
+  { quote: "Your attention is your most precious resource. Guard it.", author: "Unknown", seconds: 15 },
+  { quote: "The successful warrior is the average man with laser-like focus.", author: "Bruce Lee", seconds: 20 },
+  { quote: "Do one thing at a time, and while doing it put your whole soul into it.", author: "Swami Vivekananda", seconds: 25 },
+  { quote: "Discipline is choosing between what you want now and what you want most.", author: "Abraham Lincoln", seconds: 25 },
+  { quote: "We don't rise to the level of our goals. We fall to the level of our systems.", author: "James Clear", seconds: 25 },
+  { quote: "We are what we repeatedly do. Excellence is not an act but a habit.", author: "Aristotle", seconds: 25 },
+  { quote: "Every action you take is a vote for the person you wish to become.", author: "James Clear", seconds: 20 },
+  { quote: "The mind is everything. What you think, you become.", author: "Buddha", seconds: 15 },
+  { quote: "The quieter you become, the more you can hear.", author: "Ram Dass", seconds: 15 },
+  { quote: "Deep work is the superpower of the 21st century.", author: "Cal Newport", seconds: 15 },
+  { quote: "What you protect is what you become.", author: "Unknown", seconds: 10 },
+  { quote: "Done is better than perfect.", author: "Sheryl Sandberg", seconds: 10 },
+  { quote: "Win the morning, win the day.", author: "Tim Ferriss", seconds: 10 },
+  { quote: "The obstacle is the way.", author: "Marcus Aurelius", seconds: 10 },
+  { quote: "Progress, not perfection.", author: "Unknown", seconds: 10 },
+  { quote: "Master your mind or it will master you.", author: "Unknown", seconds: 15 },
+  { quote: "Silence your mind. Sharpen your focus. Execute.", author: "Unknown", seconds: 15 },
 ];
 
-export default function MonkThought() {
+/** A quote that moves on by itself while it can be seen. Tap for the next one. */
+export default function MonkThought({ active }: { active: boolean }) {
   const [index, setIndex] = useState(() => Math.floor(Math.random() * THOUGHTS.length));
   const thought = THOUGHTS[index];
 
   const next = useCallback(() => {
     setIndex((i) => (i + 1) % THOUGHTS.length);
   }, []);
+
+  const [inFront, setInFront] = useState(AppState.currentState !== "background");
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => setInFront(state === "active"));
+    return () => sub.remove();
+  }, []);
+
+  const progress = useSharedValue(0);
+  const running = active && inFront;
+  useEffect(() => {
+    if (!running) return;
+    const ms = THOUGHTS[index].seconds * 1000;
+    progress.value = 0;
+    // Shows time passing, so it runs with reduced motion too
+    progress.value = withTiming(1, { duration: ms, easing: Easing.linear, reduceMotion: ReduceMotion.Never });
+    const timer = setTimeout(next, ms);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimation(progress);
+      progress.value = 0;
+    };
+  }, [index, running, next, progress]);
+  const progressStyle = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
 
   return (
     <TouchableOpacity
@@ -68,19 +96,16 @@ export default function MonkThought() {
           }}
         />
 
-        {/* Label row */}
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
-          <Text
-            style={{
-              fontFamily: "HankenGrotesk_500Medium",
-              fontSize: 12,
-              color: "rgba(255,255,255,0.4)",
-            }}
-          >
-            — Monk thought
-          </Text>
-          <Text style={{ color: "rgba(255,255,255,0.25)", fontSize: 12 }}>↺</Text>
-        </View>
+        <Text
+          style={{
+            fontFamily: "HankenGrotesk_500Medium",
+            fontSize: 12,
+            color: "rgba(255,255,255,0.5)",
+            marginBottom: 20,
+          }}
+        >
+          — Monk thought
+        </Text>
 
         {/* Big quote mark */}
         <Text
@@ -97,44 +122,47 @@ export default function MonkThought() {
           “
         </Text>
 
-        {/* Quote */}
-        <Text
-          style={{
-            fontFamily: "Marcellus_400Regular",
-            fontSize: 22,
-            color: "#FFFFFF",
-            lineHeight: 32,
-            marginBottom: 12,
-          }}
-        >
-          {thought.quote}
-        </Text>
+        <Animated.View key={index} entering={FadeIn.duration(600)}>
+          {/* Quote */}
+          <Text
+            style={{
+              fontFamily: "Marcellus_400Regular",
+              fontSize: 22,
+              color: "#FFFFFF",
+              lineHeight: 32,
+              minHeight: 96, // three lines, so the page below stays put
+              marginBottom: 12,
+            }}
+          >
+            {thought.quote}
+          </Text>
 
-        <Text
-          style={{
-            fontFamily: "HankenGrotesk_400Regular",
-            fontSize: 12,
-            color: "rgba(255,255,255,0.4)",
-            marginBottom: 20,
-          }}
-        >
-          — {thought.author}
-        </Text>
-
-        {/* Bottom rule */}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <View style={{ flex: 1, height: 1, backgroundColor: "rgba(255,255,255,0.1)" }} />
           <Text
             style={{
               fontFamily: "HankenGrotesk_400Regular",
               fontSize: 12,
-              color: "rgba(255,255,255,0.3)",
+              color: "rgba(255,255,255,0.4)",
+              marginBottom: 20,
             }}
           >
-            ~{thought.read} · tap for next
+            — {thought.author}
           </Text>
-          <View style={{ flex: 1, height: 1, backgroundColor: "rgba(255,255,255,0.1)" }} />
+        </Animated.View>
+
+        {/* Fills up until the next quote */}
+        <View style={{ height: 2, borderRadius: 1, backgroundColor: "rgba(255,255,255,0.12)", marginBottom: 12 }}>
+          <Animated.View style={[{ height: 2, borderRadius: 1, backgroundColor: "#E8A838" }, progressStyle]} />
         </View>
+        <Text
+          style={{
+            fontFamily: "HankenGrotesk_400Regular",
+            fontSize: 12,
+            color: "rgba(255,255,255,0.5)",
+            textAlign: "center",
+          }}
+        >
+          {thought.seconds} sec · tap for next
+        </Text>
       </View>
     </TouchableOpacity>
   );
