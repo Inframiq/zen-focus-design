@@ -5,18 +5,8 @@ import { useRouter } from "expo-router";
 import { appName } from "@/lib/app-names";
 import { useFocusLock } from "@/hooks/use-focus-lock";
 import { useCountdown } from "@/hooks/use-countdown";
+import AppIcon from "./AppIcon";
 import UnlockGate from "./UnlockGate";
-
-const APP_ICONS: Record<string, string> = {
-  instagram: "📷",
-  youtube: "▶️",
-  twitter: "𝕏",
-  tiktok: "🎵",
-  reddit: "👾",
-  facebook: "📘",
-  snapchat: "👻",
-  linkedin: "💼",
-};
 
 export default function FocusLockBanner() {
   const { lock, validateUnlock, unlockEarly, fetchLock } = useFocusLock();
@@ -98,6 +88,9 @@ export default function FocusLockBanner() {
               <View
                 key={app}
                 style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 6,
                   borderRadius: 20,
                   paddingHorizontal: 12,
                   paddingVertical: 4,
@@ -106,6 +99,7 @@ export default function FocusLockBanner() {
                   borderColor: "rgba(255,255,255,0.15)",
                 }}
               >
+                <AppIcon id={app} size={16} />
                 <Text
                   style={{
                     fontFamily: "HankenGrotesk_400Regular",
@@ -113,7 +107,7 @@ export default function FocusLockBanner() {
                     color: "rgba(255,255,255,0.8)",
                   }}
                 >
-                  {APP_ICONS[app] ?? "📱"} {appName(app)}
+                  {appName(app)}
                 </Text>
               </View>
             ))}

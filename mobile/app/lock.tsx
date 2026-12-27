@@ -12,7 +12,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useFocusLock } from "@/hooks/use-focus-lock";
 import { useCountdown } from "@/hooks/use-countdown";
+import { useSocialApps } from "@/hooks/use-social-apps";
+import AppIcon from "@/components/AppIcon";
 import UnlockGate from "@/components/UnlockGate";
+import { appName, pickedApps } from "@/lib/app-names";
 import {
   hasUsageAccess,
   isAccessibilityEnabled,
@@ -31,16 +34,7 @@ const C = {
   border: "#E3DAD0",
 };
 
-const APPS = [
-  { id: "instagram", label: "Instagram", icon: "📷" },
-  { id: "youtube", label: "YouTube", icon: "▶️" },
-  { id: "twitter", label: "Twitter / X", icon: "𝕏" },
-  { id: "tiktok", label: "TikTok", icon: "🎵" },
-  { id: "reddit", label: "Reddit", icon: "👾" },
-  { id: "facebook", label: "Facebook", icon: "📘" },
-  { id: "snapchat", label: "Snapchat", icon: "👻" },
-  { id: "linkedin", label: "LinkedIn", icon: "💼" },
-];
+const USUAL_APPS = ["instagram", "youtube"];
 
 const DURATIONS = [
   { minutes: 30, label: "30 min" },
@@ -50,25 +44,17 @@ const DURATIONS = [
   { minutes: 480, label: "8 hours" },
 ];
 
-const APP_ICONS: Record<string, string> = Object.fromEntries(
-  APPS.map((a) => [a.id, a.icon])
-);
-const APP_NAMES: Record<string, string> = Object.fromEntries(
-  APPS.map((a) => [a.id, a.label])
-);
-
 export default function FocusLockScreen() {
   const router = useRouter();
   const { apps: requestedApps } = useLocalSearchParams<{ apps?: string }>();
   const { lock, createLock, validateUnlock, unlockEarly, fetchLock } = useFocusLock();
   const countdown = useCountdown(lock?.ends_at);
 
-  const [selectedApps, setSelectedApps] = useState<string[]>(() => {
-    // Screen Guard passes the apps picked there
-    const requested = requestedApps?.split(",") ?? [];
-    const known = APPS.map((a) => a.id).filter((id) => requested.includes(id));
-    return known.length > 0 ? known : ["instagram", "youtube"];
-  });
+  const installed = useSocialApps();
+  const offered = installed?.map((app) => app.id) ?? [];
+  // Screen Guard passes the apps picked there
+  const [picked, setPicked] = useState<string[] | null>(() => requestedApps?.split(",") ?? null);
+  const selectedApps = pickedApps(offered, picked, USUAL_APPS);
   const [selectedDuration, setSelectedDuration] = useState(60);
   const [locking, setLocking] = useState(false);
   const [showUnlockGate, setShowUnlockGate] = useState(false);
@@ -99,9 +85,7 @@ export default function FocusLockScreen() {
   }, [checkPermissions]);
 
   const toggleApp = (id: string) =>
-    setSelectedApps((prev) =>
-      prev.includes(id) ? prev.filter((a) => a !== id) : [...prev, id]
-    );
+    setPicked(selectedApps.includes(id) ? selectedApps.filter((a) => a !== id) : [...selectedApps, id]);
 
   const handleLock = async () => {
     if (selectedApps.length === 0 || locking) return;
@@ -173,9 +157,9 @@ export default function FocusLockScreen() {
                         backgroundColor: "rgba(255,255,255,0.15)",
                       }}
                     >
-                      <Text style={{ fontSize: 12 }}>{APP_ICONS[app] ?? "📱"}</Text>
+                      <AppIcon id={app} size={16} />
                       <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "rgba(255,248,235,0.85)" }}>
-                        {APP_NAMES[app] ?? app}
+                        {appName(app)}
                       </Text>
                     </View>
                   ))}
@@ -345,12 +329,17 @@ export default function FocusLockScreen() {
             Apps to lock
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-            {APPS.map((app) => {
-              const selected = selectedApps.includes(app.id);
+            {installed?.length === 0 && (
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: C.mutedFg, lineHeight: 20 }}>
+                No social apps found on this phone, so there's nothing to lock.
+              </Text>
+            )}
+            {offered.map((id) => {
+              const selected = selectedApps.includes(id);
               return (
                 <TouchableOpacity
-                  key={app.id}
-                  onPress={() => toggleApp(app.id)}
+                  key={id}
+                  onPress={() => toggleApp(id)}
                   style={{
                     width: "47%", flexDirection: "row", alignItems: "center", gap: 12,
                     borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14,
@@ -362,12 +351,12 @@ export default function FocusLockScreen() {
                   }}
                   activeOpacity={0.7}
                 >
-                  <Text style={{ fontSize: 18 }}>{app.icon}</Text>
+                  <AppIcon id={id} size={26} />
                   <Text style={{
-                    fontFamily: "HankenGrotesk_500Medium", fontSize: 13,
+                    flex: 1, fontFamily: "HankenGrotesk_500Medium", fontSize: 13,
                     color: selected ? "#F5F0E8" : C.fg,
                   }}>
-                    {app.label}
+                    {appName(id)}
                   </Text>
                 </TouchableOpacity>
               );

@@ -17,10 +17,8 @@ import android.view.accessibility.AccessibilityEvent;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -45,19 +43,6 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
             "com.snapchat.android",
             "com.linkedin.android"
     ));
-
-    /** Maps app-id strings (from RN) → Android package names. */
-    private static final Map<String, String> APP_ID_TO_PACKAGE = new HashMap<>();
-    static {
-        APP_ID_TO_PACKAGE.put("instagram", "com.instagram.android");
-        APP_ID_TO_PACKAGE.put("youtube",   "com.google.android.youtube");
-        APP_ID_TO_PACKAGE.put("tiktok",    "com.zhiliaoapp.musically");
-        APP_ID_TO_PACKAGE.put("twitter",   "com.twitter.android");
-        APP_ID_TO_PACKAGE.put("reddit",    "com.reddit.frontpage");
-        APP_ID_TO_PACKAGE.put("facebook",  "com.facebook.katana");
-        APP_ID_TO_PACKAGE.put("snapchat",  "com.snapchat.android");
-        APP_ID_TO_PACKAGE.put("linkedin",  "com.linkedin.android");
-    }
 
     /** How long an app that was just left can keep sending events. */
     private static final long SETTLE_MS = 700;
@@ -237,10 +222,7 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
             return packages;
         }
         for (String id : prefs.getStringSet("locked_apps", new HashSet<>())) {
-            String mapped = APP_ID_TO_PACKAGE.get(id);
-            if (mapped != null) packages.add(mapped);
-            // Also handle TikTok alternate package
-            if ("tiktok".equals(id)) packages.add("com.ss.android.ugc.trill");
+            packages.addAll(Arrays.asList(SocialApps.packagesOf(id)));
         }
         return packages;
     }

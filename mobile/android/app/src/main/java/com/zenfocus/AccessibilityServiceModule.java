@@ -10,11 +10,14 @@ import android.provider.Settings;
 
 import androidx.annotation.NonNull;
 
+import com.facebook.react.bridge.Arguments;
 import com.facebook.react.bridge.Promise;
 import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
 import com.facebook.react.bridge.ReadableArray;
+import com.facebook.react.bridge.WritableArray;
+import com.facebook.react.bridge.WritableMap;
 
 import expo.modules.notifications.service.NotificationsService;
 
@@ -111,6 +114,26 @@ public class AccessibilityServiceModule extends ReactContextBaseJavaModule {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getReactApplicationContext().startActivity(intent);
             promise.resolve(true);
+        } catch (Exception e) {
+            promise.reject("ERROR", e.getMessage(), e);
+        }
+    }
+
+    /** The social apps on this phone, as { id, icon }. */
+    @ReactMethod
+    public void getInstalledSocialApps(Promise promise) {
+        try {
+            Context context = getReactApplicationContext();
+            WritableArray apps = Arguments.createArray();
+            for (String id : SocialApps.ids()) {
+                String pkg = SocialApps.installedPackage(context, id);
+                if (pkg == null) continue;
+                WritableMap app = Arguments.createMap();
+                app.putString("id", id);
+                app.putString("icon", SocialApps.icon(context, pkg));
+                apps.pushMap(app);
+            }
+            promise.resolve(apps);
         } catch (Exception e) {
             promise.reject("ERROR", e.getMessage(), e);
         }

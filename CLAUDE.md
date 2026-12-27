@@ -61,7 +61,7 @@ mobile/
 │       ├── focus-timer.ts      # Clock-based countdown (start, pause, extend)
 │       ├── pomodoro.ts         # Rounds and breaks on top of focus-timer, and their alerts
 │       ├── focus-sync.ts       # Keeps finished focus sessions until the server has them
-│       ├── app-names.ts        # Display names for lockable apps
+│       ├── app-names.ts        # The lockable apps and their names (screens use useSocialApps() for the installed ones)
 │       ├── storage.ts          # AsyncStorage wrapper + STORAGE_KEYS
 │       └── habits-storage.ts   # Habit state, daily reset, history snapshot, nudge scheduling
 ├── android/app/src/main/java/com/zenfocus/
@@ -89,6 +89,7 @@ Exposed to React Native via `NativeModules.AccessibilityServiceModule`:
 - `canDrawOverlays()` / `openOverlaySettings()` → overlay permission (no longer needed: the accessibility service draws the gate itself)
 - `setActiveLock(apps, endsAtMs)` → activate blocking
 - `clearLock()` → deactivate blocking
+- `getInstalledSocialApps()` → the social apps on this phone, `[{ id, icon }]`; the list is in `SocialApps.java`, the names in `src/lib/app-names.ts`
 - `getDistractionCount()` → today's social media open count (auto-resets at midnight)
 - `resetDistractionCount()` → reset to zero
 - `setAlarmClock(notificationId, atMs)` → make a scheduled notification fire on time
@@ -103,7 +104,7 @@ Exposed via `NativeModules.FamilyControlsModule`:
 
 ### Bridge layer (`src/lib/native-lock.ts`)
 Platform-agnostic TypeScript wrappers — always use these, never call `NativeModules` directly:
-`activateNativeLock`, `deactivateNativeLock`, `isAccessibilityEnabled`, `openAccessibilitySettings`, `hasUsageAccess`, `openUsageAccessSettings`, `canDrawOverlays`, `openOverlaySettings`, `requestFamilyControlsAuth`, `getFamilyControlsStatus`, `getDistractionCount`, `resetDistractionCount`, `ringLikeAlarmClock`
+`activateNativeLock`, `deactivateNativeLock`, `isAccessibilityEnabled`, `openAccessibilitySettings`, `hasUsageAccess`, `openUsageAccessSettings`, `canDrawOverlays`, `openOverlaySettings`, `requestFamilyControlsAuth`, `getFamilyControlsStatus`, `getDistractionCount`, `resetDistractionCount`, `ringLikeAlarmClock`, `getInstalledSocialApps`
 
 ### Android gate behavior
 - `MonkGateOverlay` is a `TYPE_ACCESSIBILITY_OVERLAY` window. Only the Accessibility permission is required.

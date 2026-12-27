@@ -51,6 +51,17 @@ export async function openOverlaySettings(): Promise<void> {
   await AccessibilityServiceModule.openOverlaySettings();
 }
 
+export interface InstalledApp {
+  id: string;
+  icon: string | null; // data URI
+}
+
+/** The social apps on this phone, or null where the phone can't be asked. */
+export async function getInstalledSocialApps(): Promise<InstalledApp[] | null> {
+  if (Platform.OS !== "android" || !AccessibilityServiceModule) return null;
+  return AccessibilityServiceModule.getInstalledSocialApps();
+}
+
 /** Makes a scheduled notification fire on time, like an alarm clock's. iOS always does. */
 export async function ringLikeAlarmClock(notificationId: string, at: number): Promise<void> {
   if (Platform.OS !== "android" || !AccessibilityServiceModule) return;

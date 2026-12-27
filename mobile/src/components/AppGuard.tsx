@@ -9,6 +9,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import * as Notifications from "expo-notifications";
 import { useRouter } from "expo-router";
+import AppIcon from "@/components/AppIcon";
+import { useSocialApps } from "@/hooks/use-social-apps";
+import { APP_IDS, appName, pickedApps } from "@/lib/app-names";
 import { logger } from "@/lib/logger";
 import { type Guard, guardProgress, loadGuard, startGuard, stopGuard } from "@/lib/screen-guard";
 
@@ -23,16 +26,7 @@ const C = {
   border: "#E3DAD0",
 };
 
-const APPS = [
-  { id: "instagram", label: "Instagram", icon: "📷" },
-  { id: "youtube",   label: "YouTube",   icon: "▶️" },
-  { id: "twitter",   label: "Twitter",   icon: "𝕏" },
-  { id: "tiktok",    label: "TikTok",    icon: "🎵" },
-  { id: "reddit",    label: "Reddit",    icon: "👾" },
-  { id: "facebook",  label: "Facebook",  icon: "📘" },
-  { id: "snapchat",  label: "Snapchat",  icon: "👻" },
-  { id: "linkedin",  label: "LinkedIn",  icon: "💼" },
-];
+const USUAL_APPS = ["instagram", "youtube", "twitter", "tiktok"];
 
 const NUDGE_INTERVALS = [15, 20, 25, 30];
 
@@ -50,7 +44,10 @@ export default function AppGuard() {
   const [guard, setGuard] = useState<Guard | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  const [selectedApps, setSelectedApps] = useState<string[]>(["instagram", "youtube", "twitter", "tiktok"]);
+  const installed = useSocialApps();
+  const offered = installed?.map((app) => app.id) ?? [];
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const selectedApps = pickedApps(offered, picked, USUAL_APPS);
   const [nudgeInterval, setNudgeInterval] = useState(20);
   const mode = guard ? "active" : expanded ? "expanded" : "collapsed";
 
@@ -72,12 +69,10 @@ export default function AppGuard() {
     : { elapsedSec: 0, nudges: 0, nextNudgeSec: 0 };
 
   const toggleApp = (id: string) => {
-    setSelectedApps((prev) =>
-      prev.includes(id) ? prev.filter((a) => a !== id) : [...prev, id]
-    );
+    setPicked(selectedApps.includes(id) ? selectedApps.filter((a) => a !== id) : [...selectedApps, id]);
   };
 
-  const names = (ids: string[]) => ids.map((id) => APPS.find((a) => a.id === id)?.label ?? id);
+  const names = (ids: string[]) => ids.map(appName);
   const summary = (labels: string[]) =>
     labels.length <= 2 ? labels.join(" & ") : `${labels[0]} & ${labels.length - 1} more`;
 
@@ -146,7 +141,9 @@ export default function AppGuard() {
             Screen Guard
           </Text>
           <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, marginTop: 1 }}>
-            {selectedApps.length === 0
+            {!installed
+              ? " "
+              : selectedApps.length === 0
               ? "Select apps to guard"
               : `Reminders for ${summary(names(selectedApps))}`}
           </Text>
@@ -261,7 +258,7 @@ export default function AppGuard() {
           {/* App chips */}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.08)" }}>
             {guard.apps.map((label) => {
-              const app = APPS.find((a) => a.label === label);
+              const id = APP_IDS.find((a) => appName(a) === label);
               return (
                 <View
                   key={label}
@@ -271,7 +268,7 @@ export default function AppGuard() {
                     backgroundColor: "rgba(255,255,255,0.12)",
                   }}
                 >
-                  <Text style={{ fontSize: 12 }}>{app?.icon}</Text>
+                  {id && <AppIcon id={id} size={16} />}
                   <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "rgba(255,255,255,0.6)" }}>
                     {label}
                   </Text>
@@ -292,7 +289,7 @@ export default function AppGuard() {
             Reminders only, doesn't block apps
           </Text>
           <TouchableOpacity
-            onPress={() => openFocusLock(APPS.filter((a) => guard.apps.includes(a.label)).map((a) => a.id))}
+            onPress={() => openFocusLock(APP_IDS.filter((id) => guard.apps.includes(appName(id))))}
             style={{
               flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
               borderRadius: 14, paddingVertical: 12,
@@ -387,12 +384,17 @@ export default function AppGuard() {
         Apps to stay away from
       </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
-        {APPS.map((app) => {
-          const selected = selectedApps.includes(app.id);
+        {installed?.length === 0 && (
+          <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: C.mutedFg }}>
+            No social apps found on this phone.
+          </Text>
+        )}
+        {offered.map((id) => {
+          const selected = selectedApps.includes(id);
           return (
             <TouchableOpacity
-              key={app.id}
-              onPress={() => toggleApp(app.id)}
+              key={id}
+              onPress={() => toggleApp(id)}
               style={{
                 flexDirection: "row",
                 alignItems: "center",
@@ -412,13 +414,13 @@ export default function AppGuard() {
               activeOpacity={0.75}
             >
               {selected && <Feather name="check" size={12} color="#F5F0E8" />}
-              <Text style={{ fontSize: 12 }}>{app.icon}</Text>
+              <AppIcon id={id} size={18} />
               <Text style={{
                 fontFamily: "HankenGrotesk_500Medium",
                 fontSize: 12,
                 color: selected ? "#F5F0E8" : C.mutedFg,
               }}>
-                {app.label}
+                {appName(id)}
               </Text>
             </TouchableOpacity>
           );
