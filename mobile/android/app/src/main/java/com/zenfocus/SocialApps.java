@@ -8,6 +8,7 @@ import android.graphics.drawable.Drawable;
 import android.util.Base64;
 
 import java.io.ByteArrayOutputStream;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -17,7 +18,7 @@ import java.util.Set;
  * The social apps Focus Lock and Screen Guard can offer. Their names are in src/lib/app-names.ts.
  *
  * A fixed list: Android's own "social" category also holds phone, SMS and email apps, which must
- * never be blocked.
+ * never be blocked. WhatsApp is left out for the same reason: a lock would cover its calls.
  */
 final class SocialApps {
 
@@ -38,7 +39,6 @@ final class SocialApps {
         add("linkedin", "com.linkedin.android", "com.linkedin.android.lite");
         add("pinterest", "com.pinterest");
         add("discord", "com.discord");
-        add("whatsapp", "com.whatsapp");
         add("telegram", "org.telegram.messenger", "org.telegram.messenger.web");
         add("messenger", "com.facebook.orca", "com.facebook.mlite");
         add("sharechat", "in.mohalla.sharechat");
@@ -68,6 +68,14 @@ final class SocialApps {
     static String[] packagesOf(String id) {
         String[] packages = PACKAGES.get(id);
         return packages == null ? new String[0] : packages;
+    }
+
+    /** The app a package belongs to, or null. */
+    static String idOf(String pkg) {
+        for (Map.Entry<String, String[]> app : PACKAGES.entrySet()) {
+            if (Arrays.asList(app.getValue()).contains(pkg)) return app.getKey();
+        }
+        return null;
     }
 
     /** The app's package on this phone, or null if it isn't installed or is turned off. */

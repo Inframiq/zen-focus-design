@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.RuntimeShader;
 import android.os.Build;
@@ -41,6 +42,13 @@ class GateSilkView extends View {
         still = BitmapFactory.decodeResource(getResources(), R.drawable.gate_silk);
         setLayerType(LAYER_TYPE_HARDWARE, null);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) loadShader();
+    }
+
+    /** @param filter turns the red satin into another color; null leaves it red */
+    void setColor(ColorFilter filter) {
+        stillPaint.setColorFilter(filter);
+        shaderPaint.setColorFilter(filter);
+        invalidate();
     }
 
     /** Starts again from the still frame. */

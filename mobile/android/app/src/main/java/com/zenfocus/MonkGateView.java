@@ -28,26 +28,27 @@ import java.util.Locale;
 /** What the gate looks like: moving satin, the app's name, the time left and one way out. */
 class MonkGateView extends FrameLayout {
 
-    private static final int INK = Color.parseColor("#1C0307");
     /** Below this height, such as a phone on its side, the headline takes one line. */
     private static final int COMPACT_HEIGHT_DP = 480;
 
     private static final int MAX_BUTTON_WIDTH_DP = 400;
 
     private final GateSilkView silk;
+    private final GradientDrawable shadeFill = new GradientDrawable();
+    private final RippleDrawable leaveFill;
     private final LinearLayout content;
     private final TextView headline;
     private final TextView timeLeft;
     private final Button leave;
     private final Runnable tick = this::updateTimeLeft;
 
+    private GateColors colors;
     private String appName = "";
     private long endsAtMs = 0;
     private boolean compact = false;
 
     MonkGateView(Context context, Runnable onLeave) {
         super(context);
-        setBackgroundColor(INK);
 
         silk = new GateSilkView(context);
         silk.setPivotX(0);
@@ -58,8 +59,8 @@ class MonkGateView extends FrameLayout {
 
         // Darkens the lower part so the words stay readable over bright folds
         View shade = new View(context);
-        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{
-                0x00120104, 0x00120104, 0x8C120104, 0xE0120104, 0xF2120104}));
+        shadeFill.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
+        shade.setBackground(shadeFill);
         addView(shade, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         Typeface regular = ResourcesCompat.getFont(context, R.font.hanken_grotesk_regular);
@@ -80,7 +81,6 @@ class MonkGateView extends FrameLayout {
 
         leave = new Button(context);
         leave.setTypeface(semibold);
-        leave.setTextColor(INK);
         leave.setTextSize(17);
         leave.setAllCaps(false);
         leave.setStateListAnimator(null);
@@ -88,7 +88,8 @@ class MonkGateView extends FrameLayout {
         GradientDrawable pill = new GradientDrawable();
         pill.setColor(Color.WHITE);
         pill.setCornerRadius(dp(30));
-        leave.setBackground(new RippleDrawable(ColorStateList.valueOf(0x29B00020), pill, null));
+        leaveFill = new RippleDrawable(ColorStateList.valueOf(Color.TRANSPARENT), pill, null);
+        leave.setBackground(leaveFill);
         leave.setOnClickListener(v -> onLeave.run());
 
         content = new LinearLayout(context);
@@ -103,12 +104,25 @@ class MonkGateView extends FrameLayout {
     }
 
     /** @param endsAtMs when the lock ends, or 0 if it has no set end */
-    void setLock(String appName, long endsAtMs) {
+    void setLock(String appName, long endsAtMs, GateColors colors) {
+        applyColors(colors);
         this.appName = appName;
         this.endsAtMs = endsAtMs;
         applyHeadline();
         leave.setText("Leave " + appName);
         updateTimeLeft();
+    }
+
+    private void applyColors(GateColors colors) {
+        if (colors == this.colors) return;
+        this.colors = colors;
+        setBackgroundColor(colors.ink());
+        silk.setColor(colors.filter());
+        int dark = colors.shade(0.07f) & 0xFFFFFF;
+        shadeFill.setColors(new int[]{
+                dark, dark, 0x8C000000 | dark, 0xE0000000 | dark, 0xF2000000 | dark});
+        leave.setTextColor(colors.ink());
+        leaveFill.setColor(ColorStateList.valueOf(0x29000000 | colors.shade(1) & 0xFFFFFF));
     }
 
     /** Call as the gate goes up. The background is there at once; only the words move in. */

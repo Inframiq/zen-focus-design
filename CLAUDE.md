@@ -70,6 +70,7 @@ mobile/
 │   ├── AccessibilityServicePackage.java
 │   ├── HomeWatcher.java                    # Sees a locked app opening from the home screen (Usage access)
 │   ├── MonkGateOverlay.java                # Shows and hides the full-screen gate over a locked app
+│   ├── GateColors.java                     # Each app's satin colors; red is the default
 │   ├── MonkGateView.java                   # The gate's layout, text and countdown
 │   └── GateSilkView.java                   # Its moving background (res/raw/gate_silk.agsl; a still before Android 13)
 └── ios/ZenFocus/
@@ -195,7 +196,7 @@ Key endpoints:
 
 - No fixed style rules: any theme (light or dark), colors, fonts and type styles are allowed
 - **Fonts in use today:** Marcellus and Hanken Grotesk (`@expo-google-fonts/marcellus`, `@expo-google-fonts/hanken-grotesk`)
-- **Colors in use today:** `#F8F6F3` bg, `#F5F0E8` card, `#EAE3DA` muted fill, `#E3DAD0` border, `#171534` text, `#6D6B80` muted text, `#221B6B` indigo, `#C59B35` gold. The Android gate is red satin on near-black
+- **Colors in use today:** `#F8F6F3` bg, `#F5F0E8` card, `#EAE3DA` muted fill, `#E3DAD0` border, `#171534` text, `#6D6B80` muted text, `#221B6B` indigo, `#C59B35` gold. The Android gate is satin on near-black in the locked app's own color (`GateColors.java`)
 - **Styling:** NativeWind (Tailwind for React Native) — use `className` props
 - **Animations:** React Native Reanimated / Moti
 

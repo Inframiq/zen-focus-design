@@ -40,7 +40,7 @@ class MonkGateOverlay {
     void show(String pkg, long lockEndsAtMs) {
         handler.removeCallbacks(hideNow);
         goingBack = false;
-        view.setLock(appLabel(pkg), lockEndsAtMs);
+        view.setLock(appLabel(pkg), lockEndsAtMs, GateColors.of(pkg));
         if (!showing) {
             WindowManager.LayoutParams params = new WindowManager.LayoutParams(
                     WindowManager.LayoutParams.MATCH_PARENT,

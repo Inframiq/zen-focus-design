@@ -11,7 +11,6 @@ const APPS: Record<string, { name: string; emoji?: string }> = {
   linkedin: { name: "LinkedIn", emoji: "💼" },
   pinterest: { name: "Pinterest" },
   discord: { name: "Discord" },
-  whatsapp: { name: "WhatsApp" },
   telegram: { name: "Telegram" },
   messenger: { name: "Messenger" },
   sharechat: { name: "ShareChat" },
