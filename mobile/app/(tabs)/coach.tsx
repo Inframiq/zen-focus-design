@@ -6,9 +6,10 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import Svg, { Circle, Path } from "react-native-svg";
+import ReportReply from "@/components/ReportReply";
 import { useAuth } from "@/lib/auth-context";
 import { AI_TIMEOUT_MS, apiFetch } from "@/lib/api";
-import { coachFailure, GREETING, type Message, toCoachHistory, UNREACHABLE } from "@/lib/coach";
+import { coachFailure, GREETING, isFromCoach, type Message, toCoachHistory, UNREACHABLE } from "@/lib/coach";
 import { logger } from "@/lib/logger";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 
@@ -91,6 +92,11 @@ export default function CoachScreen() {
               <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: "#171534", lineHeight: 22 }}>
                 {item.content}
               </Text>
+              {isFromCoach(item) && (
+                <View style={{ marginBottom: -10 }}>
+                  <ReportReply source="coach" content={item.content} />
+                </View>
+              )}
             </View>
           </View>
         )}
@@ -146,7 +152,7 @@ export default function CoachScreen() {
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 }}>
                   <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: loading ? "#E8A838" : "#22C55E" }} />
                   <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#6D6B80" }}>
-                    {loading ? "reflecting…" : "present"}
+                    {loading ? "reflecting…" : "AI coach. It can be wrong."}
                   </Text>
                 </View>
               </View>

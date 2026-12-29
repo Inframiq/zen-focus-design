@@ -3,9 +3,9 @@
 # 🚀 Supabase Integration - ACTION ITEMS
 
 ## Your Credentials
-- **Email**: bharathrockz.k@gmail.com
+- **Email**: YOUR_EMAIL
 - **Supabase Project**: https://app.supabase.com
-- **Project ID**: vjvtjxbgyaeqyumcdfkg
+- **Project ID**: YOUR_PROJECT_REF
 
 ---
 
@@ -40,8 +40,8 @@
 **Status**: ⏳ NOT DONE - YOU MUST COMPLETE THIS
 
 1. Go to [Supabase Dashboard](https://app.supabase.com)
-2. Login with: bharathrockz.k@gmail.com
-3. Select project: `vjvtjxbgyaeqyumcdfkg`
+2. Login with: YOUR_EMAIL
+3. Select project: `YOUR_PROJECT_REF`
 4. Go to **SQL Editor** (left sidebar)
 5. Click **New query**
 6. Open file: `backend/supabase_schema.sql`
@@ -65,8 +65,8 @@
 6. Extract the password (between `://` and `@`)
 7. Update `backend/.env`:
    ```env
-   DATABASE_URL=postgresql+asyncpg://postgres:YOUR_PASSWORD@vjvtjxbgyaeqyumcdfkg.supabase.co:5432/postgres
-   DATABASE_URL_SYNC=postgresql://postgres:YOUR_PASSWORD@vjvtjxbgyaeqyumcdfkg.supabase.co:5432/postgres
+   DATABASE_URL=postgresql+asyncpg://postgres:YOUR_PASSWORD@YOUR_PROJECT_REF.supabase.co:5432/postgres
+   DATABASE_URL_SYNC=postgresql://postgres:YOUR_PASSWORD@YOUR_PROJECT_REF.supabase.co:5432/postgres
    ```
 
 **Troubleshooting**: If unsure about password, reset it in Database settings

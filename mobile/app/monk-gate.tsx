@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Redirect, useRouter } from "expo-router";
+import ReportReply from "@/components/ReportReply";
 import { useFocusLock } from "@/hooks/use-focus-lock";
 import { appName } from "@/lib/app-names";
 
@@ -166,6 +167,7 @@ export default function MonkGateScreen() {
               <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.fg, lineHeight: 22 }}>
                 {monkMessage}
               </Text>
+              <ReportReply source="unlock" content={monkMessage} />
             </View>
             {unlockFailed && (
               <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#DC2626", textAlign: "center", marginBottom: 10 }}>
@@ -206,6 +208,7 @@ export default function MonkGateScreen() {
               <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.fg, lineHeight: 22 }}>
                 {monkMessage}
               </Text>
+              <ReportReply source="unlock" content={monkMessage} />
             </View>
             <TouchableOpacity
               onPress={() => { setStep("typing"); setReason(""); }}

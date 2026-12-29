@@ -13,14 +13,17 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useFocusLock } from "@/hooks/use-focus-lock";
 import { useCountdown } from "@/hooks/use-countdown";
 import { useSocialApps } from "@/hooks/use-social-apps";
+import AccessibilityConsent from "@/components/AccessibilityConsent";
 import AppIcon from "@/components/AppIcon";
 import UnlockGate from "@/components/UnlockGate";
 import { appName, pickedApps } from "@/lib/app-names";
 import {
   hasUsageAccess,
   isAccessibilityEnabled,
+  isAccessibilityServiceOn,
   openAccessibilitySettings,
   openUsageAccessSettings,
+  setAccessibilityConsent,
 } from "@/lib/native-lock";
 
 const C = {
@@ -83,6 +86,14 @@ export default function FocusLockScreen() {
     });
     return () => sub.remove();
   }, [checkPermissions]);
+
+  const [askingConsent, setAskingConsent] = useState(false);
+  const agreeToAccessibility = async () => {
+    setAskingConsent(false);
+    await setAccessibilityConsent(true);
+    if (await isAccessibilityServiceOn()) await checkPermissions();
+    else await openAccessibilitySettings();
+  };
 
   const toggleApp = (id: string) =>
     setPicked(selectedApps.includes(id) ? selectedApps.filter((a) => a !== id) : [...selectedApps, id]);
@@ -238,6 +249,11 @@ export default function FocusLockScreen() {
   // ── Setup view ────────────────────────────────────────────────────────────────
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+      <AccessibilityConsent
+        visible={askingConsent}
+        onAgree={agreeToAccessibility}
+        onDecline={() => setAskingConsent(false)}
+      />
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: 32 }}
@@ -275,7 +291,7 @@ export default function FocusLockScreen() {
               </Text>
 
               <TouchableOpacity
-                onPress={openAccessibilitySettings}
+                onPress={() => setAskingConsent(true)}
                 style={{
                   borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16,
                   backgroundColor: C.primary, marginBottom: 10,
@@ -283,13 +299,12 @@ export default function FocusLockScreen() {
                 }}
                 activeOpacity={0.85}
               >
-                <Text style={{ fontSize: 16 }}>♿</Text>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 13, color: "#F5F0E8" }}>
                     Enable Accessibility Service
                   </Text>
                   <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "rgba(245,240,232,0.65)", marginTop: 2 }}>
-                    Find "Zen Monk" and turn it on
+                    See what it&apos;s used for, then turn on &quot;Zen Monk&quot;
                   </Text>
                 </View>
                 <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: "rgba(245,240,232,0.65)" }}>→</Text>

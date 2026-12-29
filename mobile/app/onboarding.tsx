@@ -39,6 +39,8 @@ const inputStyle = {
   fontFamily: "HankenGrotesk_400Regular",
 } as const;
 
+const MIN_AGE = 13; // as in the privacy policy
+
 export default function OnboardingScreen() {
   const router = useRouter();
   const { session } = useAuth();
@@ -91,6 +93,16 @@ export default function OnboardingScreen() {
     }
     await storage.set(STORAGE_KEYS.ONBOARDING_DONE, true);
     router.replace("/(tabs)");
+  };
+
+  const next = () => {
+    if (age && parseInt(age, 10) < MIN_AGE) {
+      setError(`Zen Monk is for people aged ${MIN_AGE} and over.`);
+      return;
+    }
+    setError("");
+    if (step < TOTAL_STEPS - 1) animateTo(step + 1);
+    else finish(false);
   };
 
   const labelStyle = { fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.mutedFg, marginBottom: 8 };
@@ -242,7 +254,7 @@ export default function OnboardingScreen() {
             <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: "#EF4444" }}>{error}</Text>
           ) : null}
           <TouchableOpacity
-            onPress={() => { if (step < TOTAL_STEPS - 1) animateTo(step + 1); else finish(false); }}
+            onPress={next}
             disabled={saving}
             style={{
               borderRadius: 18, paddingVertical: 18, alignItems: "center",

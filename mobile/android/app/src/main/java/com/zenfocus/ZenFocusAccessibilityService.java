@@ -90,6 +90,12 @@ public class ZenFocusAccessibilityService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
+        if (!AccessibilityServiceModule.hasConsent(this)) {
+            // Turned on in settings without agreeing in the app, or the agreement was withdrawn
+            if (homeWatcher != null) homeWatcher.stop();
+            if (gate != null && gate.isShowing()) gate.hideNow();
+            return;
+        }
         if (event.getEventType() == AccessibilityEvent.TYPE_VIEW_CLICKED) {
             onTap(event);
             return;

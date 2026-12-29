@@ -9,6 +9,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useAuth } from "@/lib/auth-context";
 import ConfirmModal from "@/components/ConfirmModal";
 import { useSubscription } from "@/hooks/use-subscription";
+import { openPrivacyPolicy } from "@/lib/legal";
 import { apiFetch } from "@/lib/api";
 import { loadReminderPrefs, type ReminderPrefs, saveReminderPref } from "@/lib/reminders";
 import { useTabFocus } from "@/lib/tab-focus";
@@ -27,13 +28,6 @@ const PRO_FEATURES: { icon: React.ComponentProps<typeof Feather>["name"]; label:
   { icon: "star",           label: "Deep Focus Monk Mode" },
 ];
 
-const LOCKED_FEATURES = [
-  "Unlimited AI Coaching",
-  "Full Attention Ladder — Level 4 & 5",
-  "Behavior Insights & Advanced Analytics",
-  "Deep Focus Monk Mode",
-];
-
 const PROFILE_TAB = 4;
 
 export default function ProfileScreen() {
@@ -42,7 +36,6 @@ export default function ProfileScreen() {
   const { mode, changesLeft, changeMode } = useDiscipline();
   const [dbDisplayName, setDbDisplayName] = useState<string | null>(null);
   const { subscription, refetch } = useSubscription();
-  const [showUpgrade, setShowUpgrade] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [notifications, setNotifications] = useState<ReminderPrefs | null>(null);
 
@@ -200,7 +193,7 @@ export default function ProfileScreen() {
                 </View>
 
                 {/* AI Messages Today */}
-                <View style={{ marginBottom: 16 }}>
+                <View>
                   <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                       <Feather name="message-circle" size={14} color={C.mutedFg} />
@@ -227,30 +220,6 @@ export default function ProfileScreen() {
                   )}
                 </View>
 
-                {/* Locked features */}
-                <View style={{ gap: 8, marginBottom: 20 }}>
-                  {LOCKED_FEATURES.map((feat) => (
-                    <View key={feat} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                      <Feather name="lock" size={12} color={C.mutedFg} />
-                      <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg }}>{feat}</Text>
-                    </View>
-                  ))}
-                </View>
-
-                {/* Upgrade CTA */}
-                <TouchableOpacity
-                  onPress={() => setShowUpgrade(true)}
-                  activeOpacity={0.85}
-                  style={{ borderRadius: 16, overflow: "hidden" }}
-                >
-                  <LinearGradient
-                    colors={["hsl(235,55%,24%)", "hsl(248,48%,38%)", "hsl(262,42%,44%)"]}
-                    start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-                    style={{ paddingVertical: 14, alignItems: "center" }}
-                  >
-                    <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: "#FFFFFF" }}>Upgrade to Pro</Text>
-                  </LinearGradient>
-                </TouchableOpacity>
               </View>
             )}
 
@@ -353,6 +322,11 @@ export default function ProfileScreen() {
               <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: C.mutedFg, lineHeight: 20 }}>
                 Your focus history and profile are stored in your account. What you write to the Monk, including reasons for unlocking early, is sent to an AI provider to write the reply.
               </Text>
+              <TouchableOpacity onPress={openPrivacyPolicy} accessibilityRole="link" style={{ paddingTop: 12, paddingBottom: 4 }}>
+                <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 13, color: C.primary, textDecorationLine: "underline" }}>
+                  Privacy policy
+                </Text>
+              </TouchableOpacity>
             </View>
 
             {/* ── Sign out ──────────────────────────────────── */}
@@ -373,82 +347,6 @@ export default function ProfileScreen() {
           </View>
         </ScrollView>
 
-        {/* ── Upgrade sheet ─────────────────────────────────────────── */}
-        {showUpgrade && (
-          <View style={{ position: "absolute", inset: 0 } as any}>
-            <TouchableOpacity
-              style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.4)" }}
-              onPress={() => setShowUpgrade(false)} activeOpacity={1}
-            />
-            <View style={{
-              position: "absolute", bottom: 0, left: 0, right: 0,
-              backgroundColor: C.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28,
-              paddingHorizontal: 24, paddingTop: 16, paddingBottom: 40,
-            }}>
-              <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: C.border, alignSelf: "center", marginBottom: 24 }} />
-              <TouchableOpacity onPress={() => setShowUpgrade(false)} style={{ position: "absolute", top: 16, right: 20, padding: 4 }}>
-                <Feather name="x" size={16} color={C.mutedFg} />
-              </TouchableOpacity>
-
-              <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 26, color: C.fg, marginBottom: 4 }}>Upgrade to Pro</Text>
-              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg, marginBottom: 28 }}>
-                Train your attention. Build real discipline.
-              </Text>
-
-              {/* Monthly plan */}
-              <View
-                style={{ borderRadius: 20, overflow: "hidden", marginBottom: 12 }}
-              >
-                <LinearGradient
-                  colors={["hsl(235,55%,24%)", "hsl(248,48%,38%)", "hsl(262,42%,44%)"]}
-                  start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-                  style={{ padding: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
-                >
-                  <View>
-                    <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: "#FFFFFF" }}>Pro Monthly</Text>
-                  </View>
-                  <View style={{ alignItems: "flex-end" }}>
-                    <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 28, letterSpacing: -0.7, color: "#FFFFFF" }}>
-                      $8<Text style={{ fontSize: 13, color: "rgba(255,255,255,0.6)", fontFamily: "HankenGrotesk_400Regular" }}> / month</Text>
-                    </Text>
-                  </View>
-                </LinearGradient>
-              </View>
-
-              {/* Annual plan */}
-              <View
-                style={{ borderRadius: 20, overflow: "hidden", marginBottom: 24 }}
-              >
-                <LinearGradient
-                  colors={["hsl(235,55%,24%)", "hsl(248,48%,38%)", "hsl(262,42%,44%)"]}
-                  start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-                  style={{ padding: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
-                >
-                  <View>
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                      <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: "#FFFFFF" }}>Pro Annual</Text>
-                      <View style={{ backgroundColor: "hsl(42,65%,52%)", borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}>
-                        <Text style={{ fontFamily: "HankenGrotesk_700Bold", fontSize: 12, color: "#FFFFFF" }}>Save 37%</Text>
-                      </View>
-                    </View>
-                    <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "rgba(255,255,255,0.5)", marginTop: 2 }}>
-                      $5 / month effective
-                    </Text>
-                  </View>
-                  <View style={{ alignItems: "flex-end" }}>
-                    <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 28, letterSpacing: -0.7, color: "#FFFFFF" }}>
-                      $60<Text style={{ fontSize: 13, color: "rgba(255,255,255,0.6)", fontFamily: "HankenGrotesk_400Regular" }}> / year</Text>
-                    </Text>
-                  </View>
-                </LinearGradient>
-              </View>
-
-              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, textAlign: "center" }}>
-                Pro isn't available yet, so you can't be charged. These are the planned prices.
-              </Text>
-            </View>
-          </View>
-        )}
       </SafeAreaView>
     </View>
   );

@@ -66,6 +66,14 @@ ZENFOCUS_UPLOAD_KEY_PASSWORD=...
 
 Without them, a release build comes out unsigned.
 
+Raise `android.versionCode` in `mobile/app.json`, then in `mobile/android`:
+
+```
+./gradlew bundleRelease     # app/build/outputs/bundle/release/app-release.aab, for Google Play
+```
+
+`store/README.md` has the store listing, the answers for Play Console's forms, and the release steps.
+
 ## Not available yet
 
 - **App blocking on iPhone.** It needs Apple's Family Controls approval, an app picker and extension targets set up in Xcode.

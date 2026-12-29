@@ -13,10 +13,13 @@ export const LIMIT_REACHED =
 const APP_TEXTS = [GREETING, UNREACHABLE, LIMIT_REACHED];
 const MAX_TURNS = 20;
 
+/** Whether the AI wrote it, so it can be reported. */
+export const isFromCoach = (m: Message) => m.role === "assistant" && !APP_TEXTS.includes(m.content);
+
 /** The recent conversation in the form the server expects. AI providers need it to start with the user. */
 export function toCoachHistory(messages: Message[]): Pick<Message, "role" | "content">[] {
   const turns = messages
-    .filter((m) => !(m.role === "assistant" && APP_TEXTS.includes(m.content)))
+    .filter((m) => m.role === "user" || isFromCoach(m))
     .slice(-MAX_TURNS)
     .map(({ role, content }) => ({ role, content: content.slice(0, 4000) }));
   const firstUser = turns.findIndex((t) => t.role === "user");

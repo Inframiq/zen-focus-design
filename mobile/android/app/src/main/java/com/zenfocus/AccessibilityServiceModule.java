@@ -41,21 +41,48 @@ public class AccessibilityServiceModule extends ReactContextBaseJavaModule {
         return "AccessibilityServiceModule";
     }
 
+    /** True once the user has agreed to it in the app and turned the service on. */
     @ReactMethod
     public void isAccessibilityEnabled(Promise promise) {
         try {
-            Context context = getReactApplicationContext();
-            String serviceName = context.getPackageName() + "/" +
-                    ZenFocusAccessibilityService.class.getName();
-            String enabledServices = Settings.Secure.getString(
-                    context.getContentResolver(),
-                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-            );
-            boolean enabled = enabledServices != null && enabledServices.contains(serviceName);
-            promise.resolve(enabled);
+            promise.resolve(hasConsent(getReactApplicationContext()) && isServiceOn());
         } catch (Exception e) {
             promise.reject("ERROR", e.getMessage(), e);
         }
+    }
+
+    /** Whether the service is on in settings, agreed to or not. */
+    @ReactMethod
+    public void isAccessibilityServiceOn(Promise promise) {
+        try {
+            promise.resolve(isServiceOn());
+        } catch (Exception e) {
+            promise.reject("ERROR", e.getMessage(), e);
+        }
+    }
+
+    /** The user's answer to the in-app disclosure. The service does nothing until it's yes. */
+    @ReactMethod
+    public void setAccessibilityConsent(boolean agreed, Promise promise) {
+        getReactApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putBoolean("accessibility_consent", agreed).apply();
+        promise.resolve(true);
+    }
+
+    static boolean hasConsent(Context context) {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean("accessibility_consent", false);
+    }
+
+    private boolean isServiceOn() {
+        Context context = getReactApplicationContext();
+        String serviceName = context.getPackageName() + "/" +
+                ZenFocusAccessibilityService.class.getName();
+        String enabledServices = Settings.Secure.getString(
+                context.getContentResolver(),
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        );
+        return enabledServices != null && enabledServices.contains(serviceName);
     }
 
     @ReactMethod
@@ -93,30 +120,6 @@ public class AccessibilityServiceModule extends ReactContextBaseJavaModule {
             }
         }
         promise.resolve(true);
-    }
-
-    @ReactMethod
-    public void canDrawOverlays(Promise promise) {
-        try {
-            promise.resolve(Settings.canDrawOverlays(getReactApplicationContext()));
-        } catch (Exception e) {
-            promise.reject("ERROR", e.getMessage(), e);
-        }
-    }
-
-    @ReactMethod
-    public void openOverlaySettings(Promise promise) {
-        try {
-            Intent intent = new Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:" + getReactApplicationContext().getPackageName())
-            );
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getReactApplicationContext().startActivity(intent);
-            promise.resolve(true);
-        } catch (Exception e) {
-            promise.reject("ERROR", e.getMessage(), e);
-        }
     }
 
     /** The social apps on this phone, as { id, icon }. */

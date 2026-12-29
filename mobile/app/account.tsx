@@ -9,7 +9,6 @@ import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
-import { useSubscription } from "@/hooks/use-subscription";
 import { apiFetch } from "@/lib/api";
 import { clearLocalData } from "@/lib/local-data";
 import { logger } from "@/lib/logger";
@@ -107,8 +106,6 @@ function SectionCard({ children }: { children: React.ReactNode }) {
 export default function AccountScreen() {
   const router = useRouter();
   const { session, user, signOut } = useAuth();
-  const { subscription } = useSubscription();
-  const isPro = subscription?.is_pro ?? false;
 
   const sessionDefaults = (): PersonalInfo => ({
     displayName:
@@ -555,86 +552,6 @@ export default function AccountScreen() {
               </View>
             )}
 
-            {/* 2FA row */}
-            <View style={{
-              flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-              paddingVertical: 8, marginTop: 8,
-            }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: C.muted, alignItems: "center", justifyContent: "center" }}>
-                  <Feather name="shield" size={15} color={C.mutedFg} />
-                </View>
-                <View>
-                  <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 14, color: C.fg }}>Two-Factor Auth</Text>
-                  <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg }}>Coming soon</Text>
-                </View>
-              </View>
-              <View style={{ backgroundColor: C.muted, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 3 }}>
-                <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.mutedFg }}>Soon</Text>
-              </View>
-            </View>
-          </SectionCard>
-
-          {/* ── Billing ── */}
-          <SectionCard>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 16 }}>
-              <Feather name="credit-card" size={15} color={C.primary} />
-              <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 18, color: C.fg }}>Billing</Text>
-            </View>
-
-            {/* Current plan */}
-            <View style={{
-              flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-              padding: 12, borderRadius: 16, backgroundColor: C.muted + "80", marginBottom: 4,
-            }}>
-              <View>
-                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg }}>Current Plan</Text>
-                <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: C.fg, marginTop: 2 }}>
-                  {!isPro ? "Free" : subscription?.plan_type === "pro_annual" ? "Pro Annual" : "Pro Monthly"}
-                </Text>
-              </View>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <View style={{
-                  backgroundColor: isPro ? C.accent + "30" : C.muted,
-                  borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3,
-                }}>
-                  <Text style={{ fontFamily: "HankenGrotesk_700Bold", fontSize: 12, color: isPro ? C.accent : C.mutedFg }}>
-                    {isPro ? "PRO" : "FREE"}
-                  </Text>
-                </View>
-                {!isPro && (
-                  <TouchableOpacity onPress={() => router.back()}>
-                    <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 12, color: C.primary }}>Upgrade</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            </View>
-
-            {/* Payment method */}
-            <View style={{
-              flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-              paddingVertical: 14, borderTopWidth: 1, borderTopColor: C.border, marginTop: 4,
-            }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: C.muted, alignItems: "center", justifyContent: "center" }}>
-                  <Feather name="credit-card" size={15} color={C.mutedFg} />
-                </View>
-                <View>
-                  <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 14, color: C.fg }}>Payment Method</Text>
-                  <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg }}>
-                    No payment on file
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            {!isPro && (
-              <View style={{ paddingTop: 12, borderTopWidth: 1, borderTopColor: C.border }}>
-                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, textAlign: "center" }}>
-                  Pro subscriptions aren't available yet.
-                </Text>
-              </View>
-            )}
           </SectionCard>
 
           {/* ── Delete Account ── */}

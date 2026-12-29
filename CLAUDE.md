@@ -84,10 +84,10 @@ mobile/
 
 ### Android (`AccessibilityServiceModule`)
 Exposed to React Native via `NativeModules.AccessibilityServiceModule`:
-- `isAccessibilityEnabled()` → check service status
+- `isAccessibilityEnabled()` → service is on **and** the user agreed to it in the app; `isAccessibilityServiceOn()` → on in settings only
+- `setAccessibilityConsent(agreed)` → the answer to `AccessibilityConsent.tsx`. The service ignores every event until it is yes
 - `openAccessibilitySettings()` → prompt user
 - `hasUsageAccess()` / `openUsageAccessSettings()` → optional, covers locked apps faster
-- `canDrawOverlays()` / `openOverlaySettings()` → overlay permission (no longer needed: the accessibility service draws the gate itself)
 - `setActiveLock(apps, endsAtMs)` → activate blocking
 - `clearLock()` → deactivate blocking
 - `getInstalledSocialApps()` → the social apps on this phone, `[{ id, icon }]`; the list is in `SocialApps.java`, the names in `src/lib/app-names.ts`
@@ -105,7 +105,7 @@ Exposed via `NativeModules.FamilyControlsModule`:
 
 ### Bridge layer (`src/lib/native-lock.ts`)
 Platform-agnostic TypeScript wrappers — always use these, never call `NativeModules` directly:
-`activateNativeLock`, `deactivateNativeLock`, `isAccessibilityEnabled`, `openAccessibilitySettings`, `hasUsageAccess`, `openUsageAccessSettings`, `canDrawOverlays`, `openOverlaySettings`, `requestFamilyControlsAuth`, `getFamilyControlsStatus`, `getDistractionCount`, `resetDistractionCount`, `ringLikeAlarmClock`, `getInstalledSocialApps`
+`activateNativeLock`, `deactivateNativeLock`, `isAccessibilityEnabled`, `openAccessibilitySettings`, `hasUsageAccess`, `openUsageAccessSettings`, `isAccessibilityServiceOn`, `setAccessibilityConsent`, `requestFamilyControlsAuth`, `getFamilyControlsStatus`, `getDistractionCount`, `resetDistractionCount`, `ringLikeAlarmClock`, `getInstalledSocialApps`
 
 ### Android gate behavior
 - `MonkGateOverlay` is a `TYPE_ACCESSIBILITY_OVERLAY` window. Only the Accessibility permission is required.
@@ -116,7 +116,7 @@ Platform-agnostic TypeScript wrappers — always use these, never call `NativeMo
 
 ## Distraction Tracking
 
-- **Android**: `ZenFocusAccessibilityService` detects every foreground app switch. Any time Instagram, YouTube, TikTok, Twitter, Reddit, Facebook, Snapchat, or LinkedIn comes to foreground, it increments a daily counter in `SharedPreferences`. No lock required — all social media opens are counted.
+- **Android**: `ZenFocusAccessibilityService` detects every foreground app switch. Any time Instagram, YouTube, TikTok, Twitter, Reddit, Facebook, Snapchat, or LinkedIn comes to foreground, it increments a daily counter in `SharedPreferences`. No lock required — all social media opens are counted, once the user has agreed (`AccessibilityConsent.tsx`).
 - **iOS**: `ShieldActionExtension` fires when the user taps the shield on a locked app. Each shield hit = 1 distraction. Requires a FocusLock to be active.
 - Storage keys: `distraction_count` (int) + `distraction_date` (yyyy-MM-dd string) in `SharedPreferences` (Android) / `UserDefaults(suiteName: "group.com.zenfocus.app")` (iOS).
 - The home screen reads this on mount and on every `AppState "active"` transition.
@@ -156,6 +156,7 @@ AI calls go through `app/agents/base_agent.py`. Its Claude model rejects a custo
 ### Standalone Android build
 - Release builds read `mobile/.env.production` (git-ignored), where `EXPO_PUBLIC_API_URL` is the Render address. `.env` stays on `localhost` for development.
 - Build with `./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` in `mobile/android`. The APK is unsigned unless the `ZENFOCUS_UPLOAD_*` properties are set.
+- The Play bundle is `./gradlew bundleRelease`. Version name and code come from `app.json`; the other native settings there are not applied, so change `android/` directly and never run `expo prebuild`.
 - An update must be signed with the same key as the installed app. Uninstalling instead erases the user's data on the phone.
 
 Key endpoints:
@@ -167,6 +168,9 @@ Key endpoints:
 - `POST /focus/sessions` — log completed focus session `{ duration_minutes, ended_at? }`; repeats with the same `ended_at` are ignored (use `src/lib/focus-sync.ts`)
 - `POST /usage/report` — report screen time (platform, apps, window_minutes)
 - `POST /ai/coach` — `{ message, history }` → `{ message, ai_messages_used_today, ai_messages_limit }`; 429 `DAILY_LIMIT_REACHED` on the free plan
+- `POST /ai/report` — a user reports an AI reply `{ source, reason, content }`, saved in `ai_reports` (`src/components/ReportReply.tsx`)
+- `POST /client-errors` — errors from release builds, written to the server log (`src/lib/error-reports.ts`). No sign-in, never personal data
+- `GET /privacy`, `GET /delete-account` — public web pages Google Play requires (`app/api/legal.py`)
 - `PUT /habits/sync` — full habit list with today's completions (idempotent; use `src/lib/habits-sync.ts`)
 - `PUT /progress/distractions` — today's social app opens `{ count }`
 - `GET /subscriptions/me` — plan and AI message usage
@@ -199,6 +203,13 @@ Key endpoints:
 - **Colors in use today:** `#F8F6F3` bg, `#F5F0E8` card, `#EAE3DA` muted fill, `#E3DAD0` border, `#171534` text, `#6D6B80` muted text, `#221B6B` indigo, `#C59B35` gold. The Android gate is satin on near-black in the locked app's own color (`GateColors.java`)
 - **Styling:** NativeWind (Tailwind for React Native) — use `className` props
 - **Animations:** React Native Reanimated / Moti
+
+## Google Play rules
+
+- The accessibility disclosure (`AccessibilityConsent.tsx`), the privacy policy (`backend/app/api/legal.py`) and `store/README.md` must all describe what the app really does. Change them together whenever the app collects, sends or stores something new
+- Every place that shows an AI reply needs `ReportReply`
+- Don't show prices or upgrades until Google Play Billing works
+- Don't add permissions the app doesn't use
 
 ## Key Conventions
 

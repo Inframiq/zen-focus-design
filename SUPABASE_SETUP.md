@@ -29,7 +29,7 @@
 ### Step 1: Deploy Database Schema to Supabase
 
 1. Go to your Supabase Dashboard: https://app.supabase.com
-2. Navigate to your project: `vjvtjxbgyaeqyumcdfkg`
+2. Navigate to your project: `YOUR_PROJECT_REF`
 3. Go to **SQL Editor**
 4. Click **New query**
 5. Copy the entire contents of `backend/supabase_schema.sql`
@@ -59,13 +59,13 @@
 
 6. Update `backend/.env`:
 ```env
-DATABASE_URL=postgresql+asyncpg://postgres:[PASSWORD]@vjvtjxbgyaeqyumcdfkg.supabase.co:5432/postgres
-DATABASE_URL_SYNC=postgresql://postgres:[PASSWORD]@vjvtjxbgyaeqyumcdfkg.supabase.co:5432/postgres
+DATABASE_URL=postgresql+asyncpg://postgres:[PASSWORD]@YOUR_PROJECT_REF.supabase.co:5432/postgres
+DATABASE_URL_SYNC=postgresql://postgres:[PASSWORD]@YOUR_PROJECT_REF.supabase.co:5432/postgres
 ```
 
 **Example:**
 ```env
-DATABASE_URL=postgresql+asyncpg://postgres:YourPasswordHere@vjvtjxbgyaeqyumcdfkg.supabase.co:5432/postgres
+DATABASE_URL=postgresql+asyncpg://postgres:YourPasswordHere@YOUR_PROJECT_REF.supabase.co:5432/postgres
 ```
 
 ---
@@ -151,18 +151,18 @@ curl -H "Authorization: Bearer YOUR_TOKEN" http://localhost:8000/users/me
 
 ### Frontend (`.env`)
 ```env
-VITE_SUPABASE_URL=https://vjvtjxbgyaeqyumcdfkg.supabase.co
+VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIs...
 VITE_API_URL=http://localhost:8000
 ```
 
 ### Backend (`backend/.env`)
 ```env
-SUPABASE_URL=https://vjvtjxbgyaeqyumcdfkg.supabase.co
+SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIs...
 SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIs...
 SUPABASE_JWT_SECRET=super-secret-jwt-token-with-at-least-32-characters-long
-DATABASE_URL=postgresql+asyncpg://postgres:PASSWORD@vjvtjxbgyaeqyumcdfkg.supabase.co:5432/postgres
+DATABASE_URL=postgresql+asyncpg://postgres:PASSWORD@YOUR_PROJECT_REF.supabase.co:5432/postgres
 ```
 
 ---

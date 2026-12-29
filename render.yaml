@@ -18,6 +18,10 @@ services:
         value: anthropic
       - key: CORS_ORIGINS # only browsers need this; the phone app doesn't
         value: "[]"
+      - key: SUPPORT_EMAIL # shown on /privacy and /delete-account
+        value: support@inframiq.com
+      - key: DEVELOPER_NAME # must match the developer name on Google Play
+        value: Inframiq
       - key: REDIS_URL
         fromService:
           type: keyvalue

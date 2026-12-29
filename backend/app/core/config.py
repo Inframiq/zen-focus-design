@@ -37,6 +37,9 @@ class Settings(BaseSettings):
 
     # ── App ───────────────────────────────────────────────────────────────────
     APP_ENV: str = "development"
+    # Shown on the public /privacy and /delete-account pages
+    SUPPORT_EMAIL: str = ""
+    DEVELOPER_NAME: str = ""
     APP_HOST: str = "0.0.0.0"
     APP_PORT: int = 8000
     # Comma-separated list or JSON array. NoDecode leaves parsing to the validator.

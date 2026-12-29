@@ -20,9 +20,25 @@ export function isAppBlockingSupported(): boolean {
 
 // ── Android ──────────────────────────────────────────────────────────────────
 
+/** Whether the user agreed to it in the app and turned the service on in settings. */
 export async function isAccessibilityEnabled(): Promise<boolean> {
   if (Platform.OS !== "android" || !AccessibilityServiceModule) return true;
   return AccessibilityServiceModule.isAccessibilityEnabled();
+}
+
+/**
+ * Records the user's answer to AccessibilityConsent. Until it's yes, the service ignores
+ * everything, even if it's turned on in settings.
+ */
+export async function setAccessibilityConsent(agreed: boolean): Promise<void> {
+  if (Platform.OS !== "android" || !AccessibilityServiceModule) return;
+  await AccessibilityServiceModule.setAccessibilityConsent(agreed);
+}
+
+/** Whether the service is on in settings, agreed to or not. */
+export async function isAccessibilityServiceOn(): Promise<boolean> {
+  if (Platform.OS !== "android" || !AccessibilityServiceModule) return true;
+  return AccessibilityServiceModule.isAccessibilityServiceOn();
 }
 
 export async function openAccessibilitySettings(): Promise<void> {
@@ -39,16 +55,6 @@ export async function hasUsageAccess(): Promise<boolean> {
 export async function openUsageAccessSettings(): Promise<void> {
   if (Platform.OS !== "android" || !AccessibilityServiceModule) return;
   await AccessibilityServiceModule.openUsageAccessSettings();
-}
-
-export async function canDrawOverlays(): Promise<boolean> {
-  if (Platform.OS !== "android" || !AccessibilityServiceModule) return true;
-  return AccessibilityServiceModule.canDrawOverlays();
-}
-
-export async function openOverlaySettings(): Promise<void> {
-  if (Platform.OS !== "android" || !AccessibilityServiceModule) return;
-  await AccessibilityServiceModule.openOverlaySettings();
 }
 
 export interface InstalledApp {

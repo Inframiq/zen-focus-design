@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { logger } from "./logger";
+import { resetDistractionCount, setAccessibilityConsent } from "./native-lock";
 import { storage, STORAGE_KEYS } from "./storage";
 
 /** Removes this app's data and reminders from the phone. Keeps the Supabase sign-in. */
@@ -8,6 +9,11 @@ export async function clearLocalData(): Promise<void> {
   const keys = await AsyncStorage.getAllKeys();
   await AsyncStorage.multiRemove(keys.filter((k) => k.startsWith("zen_") || k.startsWith("@zen_")));
   await silenceLocalReminders();
+  // The next person on this phone has to agree for themselves
+  await resetDistractionCount();
+  await setAccessibilityConsent(false).catch((err) =>
+    logger.error("local-data", "could not withdraw accessibility consent", err)
+  );
 }
 
 /** On sign-out: stops everything that would still notify about this account. Signing in restarts it. */

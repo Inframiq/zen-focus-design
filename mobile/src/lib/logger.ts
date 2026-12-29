@@ -1,9 +1,9 @@
+import { reportError } from "./error-reports";
+
 /**
- * Structured logger for Zen Monk.
- *
  * In development: writes to the console with timestamps and tags.
- * In production:  replace the body of `log` with your crash reporter
- *                 (e.g. Sentry.captureException / Sentry.addBreadcrumb).
+ * In release builds: sends errors to our server's log, and drops the rest.
+ * Never put personal data in a message.
  */
 
 type LogLevel = "info" | "warn" | "error";
@@ -14,9 +14,10 @@ function log(
   message: string,
   extra?: unknown
 ): void {
-  // In production builds, swap console calls for your crash reporter SDK.
-  // e.g. if (level === 'error') Sentry.captureException(extra ?? new Error(message));
-  if (!__DEV__) return;
+  if (!__DEV__) {
+    if (level === "error") reportError(tag, message, extra);
+    return;
+  }
 
   const ts = new Date().toISOString().slice(11, 23); // HH:MM:SS.mmm
   const prefix = `[${ts}][${tag}]`;

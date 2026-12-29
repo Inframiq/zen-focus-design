@@ -1,3 +1,5 @@
+import { logger } from "./logger";
+
 /**
  * Build-time environment variable validation.
  *
@@ -26,6 +28,6 @@ export function validateEnv(): void {
   if (__DEV__) {
     throw new Error(msg);
   } else {
-    console.error(msg);
+    logger.error("env", msg);
   }
 }

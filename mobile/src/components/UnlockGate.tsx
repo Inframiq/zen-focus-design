@@ -9,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import ReportReply from "@/components/ReportReply";
 import { appName } from "@/lib/app-names";
 import type { FocusLock } from "@/lib/lock-status";
 
@@ -158,6 +159,7 @@ export default function UnlockGate({ lock, onClose, onUnlocked, validateUnlock, 
                   Monk's response
                 </Text>
                 <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.fg, lineHeight: 22 }}>{monkMessage}</Text>
+                <ReportReply source="unlock" content={monkMessage} />
               </View>
               {unlockFailed && (
                 <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#DC2626", textAlign: "center", marginBottom: 10 }}>
@@ -192,6 +194,7 @@ export default function UnlockGate({ lock, onClose, onUnlocked, validateUnlock, 
                   Monk's response
                 </Text>
                 <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.fg, lineHeight: 22 }}>{monkMessage}</Text>
+                <ReportReply source="unlock" content={monkMessage} />
               </View>
               <TouchableOpacity
                 onPress={() => { setStep("typing"); setReason(""); }}

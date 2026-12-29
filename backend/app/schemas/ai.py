@@ -26,6 +26,12 @@ class CoachResponse(BaseModel):
     ai_messages_limit: int | None
 
 
+class ReportRequest(BaseModel):
+    source: Literal["coach", "unlock"]
+    reason: Literal["offensive", "harmful", "other"]
+    content: str = Field(min_length=1, max_length=4000)
+
+
 class MessageResponse(BaseModel):
     id: uuid.UUID
     role: str

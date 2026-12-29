@@ -8,7 +8,7 @@ import time
 
 from app.core.config import settings
 from app.core.limiter import limiter
-from app.api import auth, focus, habits, progress, ai, reflections, notifications, usage, subscriptions, focus_lock
+from app.api import auth, focus, habits, progress, ai, reflections, notifications, usage, subscriptions, focus_lock, legal, client_errors
 from app.api.deps import router as users_router
 
 logging.basicConfig(level=logging.INFO)
@@ -60,6 +60,8 @@ app.include_router(notifications.router, prefix="/notifications", tags=["notific
 app.include_router(usage.router, prefix="/usage", tags=["usage"])
 app.include_router(subscriptions.router, prefix="/subscriptions", tags=["subscriptions"])
 app.include_router(focus_lock.router, prefix="/focus/lock", tags=["focus-lock"])
+app.include_router(client_errors.router, tags=["client-errors"])
+app.include_router(legal.router, include_in_schema=False)
 
 
 @app.api_route("/health", methods=["GET", "HEAD"])  # uptime checkers often send HEAD

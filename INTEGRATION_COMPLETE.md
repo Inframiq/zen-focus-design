@@ -67,18 +67,18 @@ Your Zen Monk Design project is now fully integrated with Supabase for authentic
 
 ### Frontend (`.env`)
 ```env
-VITE_SUPABASE_URL=https://vjvtjxbgyaeqyumcdfkg.supabase.co
+VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIs...
 VITE_API_URL=http://localhost:8000
 ```
 
 ### Backend (`backend/.env`)
 ```env
-SUPABASE_URL=https://vjvtjxbgyaeqyumcdfkg.supabase.co
+SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIs...
 SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIs...
 SUPABASE_JWT_SECRET=...
-DATABASE_URL=postgresql+asyncpg://postgres:PASSWORD@vjvtjxbgyaeqyumcdfkg.supabase.co:5432/postgres
+DATABASE_URL=postgresql+asyncpg://postgres:PASSWORD@YOUR_PROJECT_REF.supabase.co:5432/postgres
 ```
 
 ---

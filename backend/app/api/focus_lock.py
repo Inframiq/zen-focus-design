@@ -1,9 +1,10 @@
 import logging
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.core.limiter import limiter
 from app.api.deps import get_current_user
 from app.models.user import User
 from app.schemas.focus_lock import LockRequest, UnlockRequest, LockResponse, LockHistoryItem, ValidateUnlockRequest, ValidateUnlockResponse
@@ -59,7 +60,9 @@ async def unlock_early(
 
 
 @router.post("/validate-unlock", response_model=ValidateUnlockResponse)
+@limiter.limit("10/minute")
 async def validate_unlock(
+    request: Request,
     body: ValidateUnlockRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -81,7 +84,8 @@ async def validate_unlock(
                 "Respond ONLY with a JSON object: {\"approved\": true/false, \"message\": \"<1-2 sentence response>\"}. "
                 "Approve if the reason is a real emergency, urgent work need, or clearly legitimate. "
                 "Deny with compassionate firmness if it sounds like distraction, boredom, or a weak excuse. "
-                "Never break character. Never explain your reasoning beyond the message field."
+                "Always approve if the user may be in danger or mentions self-harm, and urge them to contact emergency services or someone they trust. "
+                "Never claim to be human. Never explain your reasoning beyond the message field."
             )
 
     apps_str = ", ".join(body.locked_apps) if body.locked_apps else "social apps"

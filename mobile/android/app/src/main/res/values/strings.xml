@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">Zen Monk</string>
-    <string name="accessibility_description">Zen Monk uses accessibility to detect when locked apps are opened during a focus session and to count social media distractions. During a session it also notices taps on home screen icons, so a locked app is covered straight away.</string>
+    <string name="accessibility_description">Zen Monk uses accessibility to detect when locked apps are opened during a focus session and to count how many times a day you open social media apps, even without a session. During a session it also notices taps on home screen icons, so a locked app is covered straight away.</string>
 </resources>

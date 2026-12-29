@@ -22,6 +22,7 @@ import {
 } from "@/lib/notifications";
 import { registerBackgroundTask } from "@/lib/background-tasks";
 import { validateEnv } from "@/lib/env";
+import ErrorScreen from "@/components/ErrorScreen";
 import AppStateGuard from "@/components/AppStateGuard";
 import ProfileSync from "@/components/ProfileSync";
 import { FocusLockProvider } from "@/hooks/use-focus-lock";
@@ -30,9 +31,12 @@ import { openTab, type TabName } from "@/lib/tab-focus";
 import { shouldSkipLogin } from "@/lib/skip-login";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
+// Expo Router shows this when a screen throws
+export { ErrorScreen as ErrorBoundary };
+
 // Validate required environment variables as early as possible.
 // Throws in development (visible in the Expo error overlay).
-// Logs a console error in production (captured by crash reporting).
+// Reported as an error in release builds.
 validateEnv();
 
 SplashScreen.preventAutoHideAsync();

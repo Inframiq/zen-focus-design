@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { openPrivacyPolicy } from "@/lib/legal";
 import { supabase } from "@/lib/supabase";
 
 const C = {
@@ -138,6 +139,16 @@ export default function LoginScreen() {
                 </Text>
               )}
             </TouchableOpacity>
+
+            {isSignUp && (
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, textAlign: "center", lineHeight: 18 }}>
+                By creating an account you confirm you&apos;re 13 or older and accept our{" "}
+                <Text onPress={openPrivacyPolicy} accessibilityRole="link" style={{ color: C.primary, textDecorationLine: "underline" }}>
+                  privacy policy
+                </Text>
+                .
+              </Text>
+            )}
 
             <TouchableOpacity onPress={() => { setIsSignUp((v) => !v); setError(""); setNotice(""); }} style={{ paddingVertical: 12, alignItems: "center" }}>
               <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg }}>

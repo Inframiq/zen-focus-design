@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { claimLocalData, clearLocalData, silenceLocalReminders } from "../local-data";
+import * as nativeLock from "../native-lock";
 import { storage, STORAGE_KEYS } from "../storage";
 
 beforeEach(() => AsyncStorage.clear());
@@ -42,4 +43,12 @@ test("signing out stops this account's reminders but keeps its data", async () =
   expect(await Notifications.getAllScheduledNotificationsAsync()).toEqual([]);
   expect(await storage.get(STORAGE_KEYS.SCREEN_GUARD)).toBeNull();
   expect(await storage.get(STORAGE_KEYS.HABITS)).toBe("mine");
+});
+
+test("the next account on this phone has to agree to accessibility access itself", async () => {
+  const consent = jest.spyOn(nativeLock, "setAccessibilityConsent");
+  await claimLocalData("alice");
+  expect(consent).not.toHaveBeenCalled();
+  await claimLocalData("bob");
+  expect(consent).toHaveBeenCalledWith(false);
 });

@@ -11,8 +11,9 @@ from app.core.redis import get_redis
 from app.core.limiter import limiter
 from app.core.features import check_ai_message_limit, increment_ai_message_count
 from app.api.deps import get_current_user
+from app.models.ai_report import AIReport
 from app.models.user import User
-from app.schemas.ai import ChatRequest, CoachRequest, CoachResponse, ConversationResponse, ConversationListItem
+from app.schemas.ai import ChatRequest, ReportRequest, CoachRequest, CoachResponse, ConversationResponse, ConversationListItem
 from app.agents.coaching_agent import CoachingAgent
 from app.services import ai_service
 
@@ -39,6 +40,20 @@ async def coach(
     # Counted only after a reply, so failures don't use up a free message.
     used = None if usage["is_pro"] else await increment_ai_message_count(str(current_user.id), redis)
     return {"message": reply, "ai_messages_used_today": used, "ai_messages_limit": usage["limit"]}
+
+
+@router.post("/report", status_code=204)
+@limiter.limit("10/minute")
+async def report_reply(
+    request: Request,
+    body: ReportRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """A user flagged an AI reply. Google Play requires this for AI chat."""
+    db.add(AIReport(user_id=current_user.id, **body.model_dump()))
+    await db.commit()
+    logger.warning("AI reply reported: source=%s reason=%s", body.source, body.reason)
 
 
 @router.post("/chat")

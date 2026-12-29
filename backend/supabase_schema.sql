@@ -233,7 +233,19 @@ UPDATE habit_logs SET completed_on = (completed_at AT TIME ZONE 'UTC')::date WHE
 ALTER TABLE habit_logs ALTER COLUMN completed_on SET NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_habit_log_day ON habit_logs (habit_id, completed_on);
 
+-- AI replies reported by users (migration 0008). Only the server reads and writes it.
+CREATE TABLE IF NOT EXISTS ai_reports (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  source VARCHAR(20) NOT NULL,
+  reason VARCHAR(20) NOT NULL,
+  content TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS ix_ai_reports_user_id ON ai_reports(user_id);
+ALTER TABLE ai_reports ENABLE ROW LEVEL SECURITY;
+
 -- Record the matching Alembic version, so future migrations start from here
 CREATE TABLE IF NOT EXISTS alembic_version (version_num VARCHAR(32) NOT NULL PRIMARY KEY);
 DELETE FROM alembic_version;
-INSERT INTO alembic_version VALUES ('0007');
+INSERT INTO alembic_version VALUES ('0008');

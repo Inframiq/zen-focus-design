@@ -17,6 +17,7 @@ ALTER TABLE screen_time_reports    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE subscriptions          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notification_preferences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app_usage_entries      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ai_reports             ENABLE ROW LEVEL SECURITY;  -- no policies: server only
 ALTER TABLE alembic_version        ENABLE ROW LEVEL SECURITY;  -- no policies: server only
 
 -- users: own row only
