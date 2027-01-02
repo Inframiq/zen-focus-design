@@ -90,7 +90,7 @@ android {
 
     namespace "com.zenfocus"
     defaultConfig {
-        applicationId "com.zenfocus.app"
+        applicationId "com.inframiq.zenmonk"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Both come from app.json. Google Play needs a higher versionCode for every upload.
