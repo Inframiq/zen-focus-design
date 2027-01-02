@@ -9,7 +9,7 @@ from redis.asyncio import Redis
 from app.core.database import get_db
 from app.core.redis import get_redis
 from app.core.limiter import limiter
-from app.core.features import check_ai_message_limit, increment_ai_message_count
+from app.core.features import ai_message, check_ai_message_limit
 from app.api.deps import get_current_user
 from app.models.ai_report import AIReport
 from app.models.user import User
@@ -31,14 +31,12 @@ async def coach(
     usage: dict = Depends(check_ai_message_limit),
 ):
     """One coach reply. The phone keeps the chat history; nothing is stored here."""
-    try:
-        reply = await CoachingAgent().chat([t.model_dump() for t in body.history], body.message)
-    except Exception:
-        logger.exception("Coach reply failed")
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The coach is unavailable right now.")
-
-    # Counted only after a reply, so failures don't use up a free message.
-    used = None if usage["is_pro"] else await increment_ai_message_count(str(current_user.id), redis)
+    async with ai_message(current_user.id, usage, redis) as used:
+        try:
+            reply = await CoachingAgent().chat([t.model_dump() for t in body.history], body.message)
+        except Exception:
+            logger.exception("Coach reply failed")
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The coach is unavailable right now.")
     return {"message": reply, "ai_messages_used_today": used, "ai_messages_limit": usage["limit"]}
 
 
@@ -70,13 +68,11 @@ async def chat(
 
     if "text/event-stream" in accept:
         async def event_generator():
-            async for chunk in ai_service.stream_chat(
-                db, current_user.id, body.message, body.conversation_id, redis
-            ):
-                yield f"data: {chunk}\n\n"
-            # Count message after stream completes
-            if not usage["is_pro"]:
-                await increment_ai_message_count(str(current_user.id), redis)
+            async with ai_message(current_user.id, usage, redis):
+                async for chunk in ai_service.stream_chat(
+                    db, current_user.id, body.message, body.conversation_id, redis
+                ):
+                    yield f"data: {chunk}\n\n"
 
         return StreamingResponse(event_generator(), media_type="text/event-stream")
 
@@ -94,14 +90,13 @@ async def chat(
     history = [{"role": m.role, "content": m.content} for m in result.scalars().all()]
 
     behavior_context = await get_behavior_context(db, current_user.id, redis)
-    agent = CoachingAgent()
-    response = await agent.chat(history, body.message, behavior_context)
+    async with ai_message(current_user.id, usage, redis) as new_count:
+        try:
+            response = await CoachingAgent().chat(history, body.message, behavior_context)
+        except Exception:
+            logger.exception("Chat reply failed")
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The coach is unavailable right now.")
     await _persist_messages(db, conv.id, body.message, response)
-
-    if not usage["is_pro"]:
-        new_count = await increment_ai_message_count(str(current_user.id), redis)
-    else:
-        new_count = None
 
     return {
         "message": response,

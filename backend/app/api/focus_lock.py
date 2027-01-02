@@ -1,16 +1,23 @@
+import json
 import logging
+import re
 
 from fastapi import APIRouter, Depends, Request
+from redis.asyncio import Redis
+from redis.exceptions import RedisError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.core.features import within_daily_ai_budget
 from app.core.limiter import limiter
+from app.core.redis import get_redis
 from app.api.deps import get_current_user
 from app.models.user import User
 from app.schemas.focus_lock import LockRequest, UnlockRequest, LockResponse, LockHistoryItem, ValidateUnlockRequest, ValidateUnlockResponse
 from app.services import focus_lock_service
 
 router = APIRouter()
+MAX_UNLOCK_REQUESTS = 50  # per user and day
 logger = logging.getLogger(__name__)
 
 
@@ -65,13 +72,23 @@ async def validate_unlock(
     request: Request,
     body: ValidateUnlockRequest,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    redis: Redis = Depends(get_redis),
 ):
     """
     Ask The Monk to evaluate whether the unlock reason is genuine.
     Returns approved=True if the reason is legitimate, False to push back.
     """
     from app.agents.base_agent import BaseAgent
+
+    try:
+        allowed = await within_daily_ai_budget(current_user.id, "unlock", MAX_UNLOCK_REQUESTS, redis)
+    except RedisError:
+        logger.exception("Could not count unlock requests")
+        allowed = True  # better than keeping someone locked out
+    if not allowed:
+        return ValidateUnlockResponse(
+            approved=False, message="You've asked many times today. Your lock will end when its timer does."
+        )
 
     class MonkUnlockAgent(BaseAgent):
         def __init__(self):
@@ -88,7 +105,7 @@ async def validate_unlock(
                 "Never claim to be human. Never explain your reasoning beyond the message field."
             )
 
-    apps_str = ", ".join(body.locked_apps) if body.locked_apps else "social apps"
+    apps_str = ", ".join(body.locked_apps)[:300] if body.locked_apps else "social apps"
     elapsed_str = f"{body.minutes_elapsed} min" if body.minutes_elapsed else "a short time"
 
     prompt = (
@@ -100,12 +117,11 @@ async def validate_unlock(
     try:
         agent = MonkUnlockAgent()
         raw = await agent.complete([{"role": "user", "content": prompt}])
-        import json, re
         match = re.search(r'\{.*\}', raw, re.DOTALL)
         if match:
             result = json.loads(match.group())
             return ValidateUnlockResponse(
-                approved=bool(result.get("approved", False)),
+                approved=result.get("approved") is True,
                 message=str(result.get("message", "Stay focused."))
             )
     except Exception:

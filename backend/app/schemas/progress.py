@@ -39,6 +39,7 @@ class LadderLevel(BaseModel):
 class ProgressSummaryResponse(BaseModel):
     today_score: int
     score_delta: int  # today minus yesterday; 0 if there was no yesterday
+    has_yesterday: bool
     current_streak: int
     longest_streak: int
     weekly_average: float

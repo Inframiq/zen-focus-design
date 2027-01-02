@@ -4,9 +4,10 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.models.focus_lock import FocusLock
+from app.services.account_service import one_at_a_time
 
 
 async def get_active_lock(db: AsyncSession, user_id: uuid.UUID) -> FocusLock | None:
@@ -23,20 +24,23 @@ async def get_active_lock(db: AsyncSession, user_id: uuid.UUID) -> FocusLock | N
     return lock
 
 
+async def _close_open_locks(db: AsyncSession, user_id: uuid.UUID, now: datetime, reason: str | None) -> None:
+    await db.execute(
+        update(FocusLock)
+        .where(FocusLock.user_id == user_id, FocusLock.unlocked_early == False, FocusLock.ends_at > now)
+        .values(unlocked_early=True, unlock_reason=reason)
+    )
+
+
 async def create_lock(
     db: AsyncSession,
     user_id: uuid.UUID,
     apps: list[str],
     duration_minutes: int,
 ) -> FocusLock:
-    # Cancel any existing active lock first
-    existing = await get_active_lock(db, user_id)
-    if existing:
-        existing.unlocked_early = True
-        existing.unlock_reason = "Replaced by new lock"
-        await db.flush()
-
+    await one_at_a_time(db, user_id)
     now = datetime.now(timezone.utc)
+    await _close_open_locks(db, user_id, now, "Replaced by new lock")
     lock = FocusLock(
         user_id=user_id,
         locked_apps=json.dumps(apps),
@@ -61,8 +65,7 @@ async def unlock_early(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="No active lock to unlock"
         )
-    lock.unlocked_early = True
-    lock.unlock_reason = reason
+    await _close_open_locks(db, user_id, datetime.now(timezone.utc), reason)
     await db.commit()
     await db.refresh(lock)
     return lock

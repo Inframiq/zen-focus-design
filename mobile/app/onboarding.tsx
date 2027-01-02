@@ -1,13 +1,14 @@
 import React, { useState, useRef } from "react";
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
-  Animated, Platform,
+  Animated, KeyboardAvoidingView, Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useAuth } from "@/lib/auth-context";
 import { apiFetch } from "@/lib/api";
+import { MAX_AGE, MAX_TEXT, MIN_AGE } from "@/lib/profile";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 
 const C = {
@@ -39,7 +40,6 @@ const inputStyle = {
   fontFamily: "HankenGrotesk_400Regular",
 } as const;
 
-const MIN_AGE = 13; // as in the privacy policy
 
 export default function OnboardingScreen() {
   const router = useRouter();
@@ -98,6 +98,10 @@ export default function OnboardingScreen() {
   const next = () => {
     if (age && parseInt(age, 10) < MIN_AGE) {
       setError(`Zen Monk is for people aged ${MIN_AGE} and over.`);
+      return;
+    }
+    if (age && parseInt(age, 10) > MAX_AGE) {
+      setError("Please check your age.");
       return;
     }
     setError("");
@@ -159,6 +163,7 @@ export default function OnboardingScreen() {
         placeholderTextColor={C.mutedFg}
         value={occupation}
         onChangeText={setOccupation}
+        maxLength={MAX_TEXT}
       />
     </Animated.View>,
 
@@ -231,55 +236,57 @@ export default function OnboardingScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ flexGrow: 1, padding: 24, paddingBottom: 40 }}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* Step dots */}
-        <View style={{ flexDirection: "row", gap: 8, marginBottom: 40 }}>
-          {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
-            <View
-              key={i}
-              style={{ height: 4, borderRadius: 2, flex: 1, backgroundColor: i <= step ? C.primary : C.muted }}
-            />
-          ))}
-        </View>
-
-        <View style={{ flex: 1 }}>{steps[step]}</View>
-
-        {/* Navigation */}
-        <View style={{ gap: 12, marginTop: 40 }}>
-          {error ? (
-            <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: "#EF4444" }}>{error}</Text>
-          ) : null}
-          <TouchableOpacity
-            onPress={next}
-            disabled={saving}
-            style={{
-              borderRadius: 18, paddingVertical: 18, alignItems: "center",
-              backgroundColor: C.primary,
-              shadowColor: C.primary, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.3, shadowRadius: 14, elevation: 8,
-            }}
-            activeOpacity={0.85}
-          >
-            <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: "#F5F0E8" }}>
-              {step < TOTAL_STEPS - 1 ? "Continue" : saving ? "Saving..." : "Finish Setup"}
-            </Text>
-          </TouchableOpacity>
-
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            {step > 0 ? (
-              <TouchableOpacity onPress={() => animateTo(step - 1)} style={{ paddingVertical: 12 }}>
-                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg }}>← Back</Text>
-              </TouchableOpacity>
-            ) : <View />}
-            <TouchableOpacity onPress={() => finish(true)} disabled={saving} style={{ paddingVertical: 12 }}>
-              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg }}>Skip for now</Text>
-            </TouchableOpacity>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ flexGrow: 1, padding: 24, paddingBottom: 40 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Step dots */}
+          <View style={{ flexDirection: "row", gap: 8, marginBottom: 40 }}>
+            {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
+              <View
+                key={i}
+                style={{ height: 4, borderRadius: 2, flex: 1, backgroundColor: i <= step ? C.primary : C.muted }}
+              />
+            ))}
           </View>
-        </View>
-      </ScrollView>
+
+          <View style={{ flex: 1 }}>{steps[step]}</View>
+
+          {/* Navigation */}
+          <View style={{ gap: 12, marginTop: 40 }}>
+            {error ? (
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 13, color: "#EF4444" }}>{error}</Text>
+            ) : null}
+            <TouchableOpacity
+              onPress={next}
+              disabled={saving}
+              style={{
+                borderRadius: 18, paddingVertical: 18, alignItems: "center",
+                backgroundColor: C.primary,
+                shadowColor: C.primary, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.3, shadowRadius: 14, elevation: 8,
+              }}
+              activeOpacity={0.85}
+            >
+              <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: "#F5F0E8" }}>
+                {step < TOTAL_STEPS - 1 ? "Continue" : saving ? "Saving..." : "Finish Setup"}
+              </Text>
+            </TouchableOpacity>
+
+            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+              {step > 0 ? (
+                <TouchableOpacity onPress={() => animateTo(step - 1)} style={{ paddingVertical: 12 }}>
+                  <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg }}>← Back</Text>
+                </TouchableOpacity>
+              ) : <View />}
+              <TouchableOpacity onPress={() => finish(true)} disabled={saving} style={{ paddingVertical: 12 }}>
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg }}>Skip for now</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

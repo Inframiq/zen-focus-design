@@ -1,3 +1,4 @@
+import logging
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -6,12 +7,16 @@ from redis.asyncio import Redis
 
 from app.models.screen_time import ScreenTimeReport, AppUsageEntry
 from app.models.ai_conversation import AIConversation, AIMessage
-from app.schemas.usage import UsageReportRequest, UsageReportResponse, InterventionDecision, LockSuggestion
+from app.schemas.usage import UsageReportRequest, UsageReportResponse, InterventionDecision
 from app.agents.intervention_agent import InterventionAgent
+from app.core.features import within_daily_ai_budget
 from app.services.progress_service import get_focus_totals
 from app.utils.timezone import local_day_bounds, today_in_tz
 
 INTERVENTION_COOLDOWN_SECONDS = 1200  # 20 minutes
+MAX_DECISIONS = 300  # per user and day: one report every 5 minutes
+
+logger = logging.getLogger(__name__)
 
 
 async def process_usage_report(
@@ -77,10 +82,15 @@ async def process_usage_report(
     }
 
     # 6. Call intervention agent
-    agent = InterventionAgent()
-    decision_raw = await agent.decide(context)
+    if not await within_daily_ai_budget(user_id, "usage", MAX_DECISIONS, redis):
+        return UsageReportResponse(report_id=report.id, intervention=no_intervention)
+    try:
+        decision = InterventionDecision.model_validate(await InterventionAgent().decide(context))
+    except Exception:
+        logger.exception("Intervention decision failed")
+        decision = no_intervention
 
-    if not decision_raw.get("should_intervene"):
+    if not decision.should_intervene:
         return UsageReportResponse(report_id=report.id, intervention=no_intervention)
 
     # 7. Pre-seed conversation so the monk message appears instantly on tap
@@ -90,20 +100,12 @@ async def process_usage_report(
     db.add(AIMessage(
         conversation_id=conv.id,
         role="assistant",
-        content=decision_raw["coach_preload_message"],
+        content=decision.coach_preload_message,
     ))
     await db.commit()
 
     # 8. Set cooldown to prevent rapid re-intervention
     await redis.setex(cooldown_key, INTERVENTION_COOLDOWN_SECONDS, "1")
 
-    decision = InterventionDecision(
-        should_intervene=True,
-        urgency=decision_raw.get("urgency", "gentle"),
-        notification_title=decision_raw.get("notification_title", ""),
-        notification_body=decision_raw.get("notification_body", ""),
-        coach_preload_message=decision_raw.get("coach_preload_message", ""),
-        conversation_id=conv.id,
-        lock_suggestion=decision_raw.get("lock_suggestion") or LockSuggestion(ask=False),
-    )
+    decision.conversation_id = conv.id
     return UsageReportResponse(report_id=report.id, intervention=decision)

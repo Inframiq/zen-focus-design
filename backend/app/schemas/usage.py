@@ -1,21 +1,21 @@
 import uuid
 from datetime import datetime
 from typing import Literal
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class AppUsageDelta(BaseModel):
-    package_name: str
-    app_label: str
-    foreground_minutes: float
+    package_name: str = Field(max_length=200)
+    app_label: str = Field(max_length=200)
+    foreground_minutes: float = Field(ge=0, le=1440, allow_inf_nan=False)
     is_social: bool
 
 
 class UsageReportRequest(BaseModel):
     platform: Literal["android", "ios"]
     reported_at: datetime
-    window_minutes: int = 5
-    apps: list[AppUsageDelta] = []
+    window_minutes: int = Field(default=5, ge=1, le=1440)
+    apps: list[AppUsageDelta] = Field(default=[], max_length=100)
 
 
 class LockSuggestion(BaseModel):

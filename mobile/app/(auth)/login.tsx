@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { openPrivacyPolicy } from "@/lib/legal";
+import { explain, MIN_PASSWORD } from "@/lib/password-reset";
 import { supabase } from "@/lib/supabase";
 
 const C = {
@@ -37,6 +38,11 @@ export default function LoginScreen() {
 
   const handleAuth = async () => {
     if (!email.trim() || !password.trim()) return;
+    if (isSignUp && password.length < MIN_PASSWORD) {
+      setNotice("");
+      setError(`Password must be at least ${MIN_PASSWORD} characters.`);
+      return;
+    }
     setLoading(true);
     setError("");
     setNotice("");
@@ -47,7 +53,7 @@ export default function LoginScreen() {
       } else {
         result = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       }
-      if (result.error) setError(result.error.message);
+      if (result.error) setError(explain(result.error));
       else if (!result.data.session) {
         // Supabase wants the address confirmed before the first sign-in
         setNotice(`We've sent a link to ${email.trim()}. Open it to confirm your account, then sign in here.`);
@@ -99,6 +105,7 @@ export default function LoginScreen() {
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
+              autoComplete="email"
             />
             <TextInput
               style={{
@@ -106,11 +113,12 @@ export default function LoginScreen() {
                 paddingHorizontal: 16, paddingVertical: 16, fontSize: 14,
                 borderWidth: 1.5, borderColor: C.border, fontFamily: "HankenGrotesk_400Regular",
               }}
-              placeholder="Password"
+              placeholder={isSignUp ? `Password (at least ${MIN_PASSWORD} characters)` : "Password"}
               placeholderTextColor={C.mutedFg}
               value={password}
               onChangeText={setPassword}
               secureTextEntry
+              autoComplete={isSignUp ? "new-password" : "current-password"}
             />
 
             {error ? (

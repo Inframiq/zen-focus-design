@@ -157,12 +157,18 @@ export async function scheduleHabitNudge(
 /** Schedules any nudge that's missing, e.g. for habits saved by versions where scheduling failed. */
 export async function ensureHabitNudges(habits: Habit[]): Promise<void> {
   try {
-    const scheduled = new Set(
-      (await Notifications.getAllScheduledNotificationsAsync()).map((n) => n.identifier)
-    );
+    const all = await Notifications.getAllScheduledNotificationsAsync();
+    const scheduled = new Set(all.map((n) => n.identifier));
+    // Left behind by habits deleted in an earlier version
+    for (const n of all) {
+      const { type, habitId } = n.content.data ?? {};
+      if (type === "habit_nudge" && !habits.some((h) => h.id === habitId)) {
+        await Notifications.cancelScheduledNotificationAsync(n.identifier);
+      }
+    }
     for (const habit of habits) {
       if (scheduled.has(nudgeId(habit.id))) continue;
-      await cancelHabitNudge(habit.notificationId); // an older version's random id
+      await cancelHabitNudge(habit); // an older version's random id
       await scheduleHabitNudge(habit);
     }
   } catch (err) {
@@ -170,13 +176,12 @@ export async function ensureHabitNudges(habits: Habit[]): Promise<void> {
   }
 }
 
-export async function cancelHabitNudge(
-  notificationId?: string
-): Promise<void> {
-  if (notificationId) {
-    await Notifications.cancelScheduledNotificationAsync(notificationId).catch(
-      (err) =>
-        logger.warn("habits-storage", "cancelHabitNudge failed", err)
+export async function cancelHabitNudge(habit: Habit): Promise<void> {
+  // ensureHabitNudges doesn't store the id it makes, so cancel both
+  for (const id of new Set([nudgeId(habit.id), habit.notificationId])) {
+    if (!id) continue;
+    await Notifications.cancelScheduledNotificationAsync(id).catch((err) =>
+      logger.warn("habits-storage", "cancelHabitNudge failed", err)
     );
   }
 }

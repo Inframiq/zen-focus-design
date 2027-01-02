@@ -1,8 +1,11 @@
 from datetime import date
 from fastapi import APIRouter, Depends, Query, HTTPException, status
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.core.features import within_daily_ai_budget
+from app.core.redis import get_redis
 from app.api.deps import get_current_user
 from app.models.user import User
 from app.schemas.reflection import CreateReflectionRequest, ReflectionResponse
@@ -10,6 +13,7 @@ from app.services import reflection_service
 from app.utils.pagination import PaginatedResponse
 
 router = APIRouter()
+MAX_INSIGHTS = 5  # per user and day
 
 
 @router.post("", response_model=ReflectionResponse, status_code=201)
@@ -17,11 +21,13 @@ async def create_reflection(
     body: CreateReflectionRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    redis: Redis = Depends(get_redis),
 ):
+    with_insight = await within_daily_ai_budget(current_user.id, "reflection", MAX_INSIGHTS, redis)
     return await reflection_service.create_reflection(
         db, current_user.id, body.reflection_date,
         body.mood_score, body.energy_level,
-        body.wins, body.challenges, body.intentions,
+        body.wins, body.challenges, body.intentions, with_insight,
     )
 
 

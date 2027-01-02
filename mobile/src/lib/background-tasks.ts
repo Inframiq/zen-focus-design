@@ -3,7 +3,7 @@ import * as BackgroundTask from "expo-background-task";
 import { supabase } from "./supabase";
 import { storage, STORAGE_KEYS } from "./storage";
 import { readLockResponse } from "./lock-status";
-import { showLockLiftedNotification } from "./notifications";
+import { cancelAllLockNotifications, showLockLiftedNotification } from "./notifications";
 import { logger } from "./logger";
 
 export const BACKGROUND_LOCK_CHECK = "BACKGROUND_LOCK_CHECK";
@@ -42,6 +42,7 @@ TaskManager.defineTask(BACKGROUND_LOCK_CHECK, async () => {
       await storage.set(STORAGE_KEYS.HAD_ACTIVE_LOCK, true);
     } else if (status.kind === "none" && (await storage.get<boolean>(STORAGE_KEYS.HAD_ACTIVE_LOCK))) {
       await storage.remove(STORAGE_KEYS.HAD_ACTIVE_LOCK);
+      await cancelAllLockNotifications();
       await showLockLiftedNotification();
     }
 

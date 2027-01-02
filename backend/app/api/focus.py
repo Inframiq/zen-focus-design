@@ -6,7 +6,9 @@ from app.api.deps import get_current_user
 from app.models.user import User
 from app.schemas.focus import StartSessionRequest, EndSessionRequest, DistractionRequest, FocusSessionResponse, LogSessionRequest
 from app.services import focus_service, progress_service
+from app.services.account_service import one_at_a_time
 from app.utils.pagination import PaginatedResponse
+from app.utils.timezone import date_in_tz
 
 router = APIRouter()
 
@@ -24,6 +26,7 @@ async def log_completed_session(
     now = datetime.now(timezone.utc)
     ended_at = min(body.ended_at or now, now)
     if body.ended_at:
+        await one_at_a_time(db, current_user.id)
         sent_before = await db.scalar(
             select(FocusSession.id)
             .where(FocusSession.user_id == current_user.id, FocusSession.ended_at == ended_at)
@@ -41,7 +44,9 @@ async def log_completed_session(
     )
     db.add(session)
     await db.commit()
-    await progress_service.upsert_daily_score(db, current_user)
+    await progress_service.upsert_daily_score(
+        db, current_user, day=date_in_tz(current_user.timezone, ended_at)
+    )
     return {"status": "ok", "duration_minutes": body.duration_minutes}
 
 

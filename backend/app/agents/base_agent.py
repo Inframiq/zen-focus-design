@@ -7,6 +7,9 @@ from app.core.config import settings
 # for it, a short limit would cut the reply off before it starts.
 THINKING_ROOM = 4000
 
+# The phone stops waiting after 45 s, so don't keep paying for a reply nobody reads.
+CLAUDE_LIMITS = {"timeout": 40.0, "max_retries": 1}
+
 
 class BaseAgent(ABC):
     """Abstract base supporting OpenAI and Anthropic backends."""
@@ -22,7 +25,7 @@ class BaseAgent(ABC):
             self._model = "gpt-4o"
         else:
             from anthropic import AsyncAnthropic
-            self._client = AsyncAnthropic(api_key=settings.ANTHROPIC_API_KEY)
+            self._client = AsyncAnthropic(api_key=settings.ANTHROPIC_API_KEY, **CLAUDE_LIMITS)
             self._model = "claude-sonnet-5-6"
 
     @abstractmethod

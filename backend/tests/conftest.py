@@ -11,6 +11,7 @@ import shutil
 import tempfile
 import time
 import uuid
+from unittest.mock import patch
 
 TEST_SETTINGS = {
     "SUPABASE_URL": "http://supabase.invalid",
@@ -100,6 +101,10 @@ class FakeRedis:
     async def expire(self, key, ttl):
         return True
 
+    async def decr(self, key):
+        self.store[key] = int(self.store.get(key, 0)) - 1
+        return self.store[key]
+
     async def delete(self, *keys):
         for k in keys:
             self.store.pop(k, None)
@@ -108,6 +113,13 @@ class FakeRedis:
 @pytest.fixture
 def redis():
     return FakeRedis()
+
+
+@pytest.fixture(autouse=True)
+def supabase_admin():
+    """Stands in for Supabase's admin API. Every sign-in exists unless a test says otherwise."""
+    with patch("app.core.supabase.supabase_client") as supabase:
+        yield supabase.auth.admin
 
 
 @pytest_asyncio.fixture

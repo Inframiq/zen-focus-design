@@ -397,7 +397,7 @@ export default function HabitsScreen() {
   const saveHabit = async (before: Habit | undefined, habit: Habit) => {
     if (saving) return;
     setSaving(true);
-    await cancelHabitNudge(before?.notificationId);
+    if (before) await cancelHabitNudge(before);
     const notificationId = await scheduleHabitNudge(habit);
     const { eventId, error } = await syncHabitEvent(before, habit);
     const saved: Habit = {
@@ -438,7 +438,7 @@ export default function HabitsScreen() {
     const habit = habits.find((h) => h.id === id);
     setDeleteId(null);
     change((s) => ({ ...s, habits: s.habits.filter((h) => h.id !== id) }));
-    await cancelHabitNudge(habit?.notificationId);
+    if (habit) await cancelHabitNudge(habit);
     await removeHabitEvent(habit?.calendarEventId);
   };
 

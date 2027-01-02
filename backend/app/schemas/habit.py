@@ -2,17 +2,19 @@ import uuid
 from datetime import datetime
 from pydantic import BaseModel, Field
 
+from app.schemas.types import Name
+
 
 class CreateHabitRequest(BaseModel):
-    name: str
-    description: str | None = None
-    icon: str | None = None
+    name: Name
+    description: str | None = Field(default=None, max_length=500)
+    icon: str | None = Field(default=None, max_length=50)
 
 
 class UpdateHabitRequest(BaseModel):
-    name: str | None = None
-    description: str | None = None
-    icon: str | None = None
+    name: Name | None = None
+    description: str | None = Field(default=None, max_length=500)
+    icon: str | None = Field(default=None, max_length=50)
 
 
 class HabitResponse(BaseModel):

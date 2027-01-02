@@ -7,9 +7,9 @@ class CreateReflectionRequest(BaseModel):
     reflection_date: date
     mood_score: int = Field(ge=1, le=5)
     energy_level: int = Field(ge=1, le=5)
-    wins: str | None = None
-    challenges: str | None = None
-    intentions: str | None = None
+    wins: str | None = Field(default=None, max_length=4000)
+    challenges: str | None = Field(default=None, max_length=4000)
+    intentions: str | None = Field(default=None, max_length=4000)
 
 
 class ReflectionResponse(BaseModel):

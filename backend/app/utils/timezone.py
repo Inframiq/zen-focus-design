@@ -12,8 +12,12 @@ def _tz(tz_str: str | None):
     return pytz.timezone(tz_str) if tz_str and is_valid_timezone(tz_str) else pytz.utc
 
 
+def date_in_tz(tz_str: str | None, moment: datetime) -> date:
+    return moment.astimezone(_tz(tz_str)).date()
+
+
 def today_in_tz(tz_str: str | None) -> date:
-    return datetime.now(_tz(tz_str)).date()
+    return date_in_tz(tz_str, datetime.now(timezone.utc))
 
 
 def local_day_bounds(tz_str: str | None, day: date) -> tuple[datetime, datetime]:

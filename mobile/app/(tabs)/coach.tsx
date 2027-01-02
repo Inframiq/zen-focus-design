@@ -160,6 +160,9 @@ export default function CoachScreen() {
             {hasConversation && (
               <TouchableOpacity
                 onPress={clearHistory}
+                accessibilityRole="button"
+                accessibilityLabel="Clear chat"
+                disabled={loading} // the reply on its way would land in the cleared chat
                 style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: "hsl(36, 20%, 90%)", alignItems: "center", justifyContent: "center" }}
               >
                 <Feather name="trash-2" size={14} color="#6D6B80" />
@@ -261,6 +264,8 @@ export default function CoachScreen() {
             />
             <TouchableOpacity
               onPress={() => send(input)}
+              accessibilityRole="button"
+              accessibilityLabel="Send"
               disabled={!input.trim() || loading}
               style={{
                 width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center",

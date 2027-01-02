@@ -15,7 +15,6 @@ import { StatusBar } from "expo-status-bar";
 import * as Notifications from "expo-notifications";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { DisciplineProvider } from "@/lib/discipline-context";
-import { storage, STORAGE_KEYS } from "@/lib/storage";
 import {
   registerForPushNotifications,
   registerNotificationCategories,
@@ -26,7 +25,8 @@ import ErrorScreen from "@/components/ErrorScreen";
 import AppStateGuard from "@/components/AppStateGuard";
 import ProfileSync from "@/components/ProfileSync";
 import { FocusLockProvider } from "@/hooks/use-focus-lock";
-import { apiFetch } from "@/lib/api";
+import { WAKE_TIMEOUT_MS } from "@/lib/api";
+import { onboardingStatus } from "@/lib/onboarding";
 import { openTab, type TabName } from "@/lib/tab-focus";
 import { shouldSkipLogin } from "@/lib/skip-login";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -40,19 +40,6 @@ export { ErrorScreen as ErrorBoundary };
 validateEnv();
 
 SplashScreen.preventAutoHideAsync();
-
-/** Asks the server if this phone doesn't know, so a new phone doesn't repeat onboarding. */
-async function isOnboarded(token: string): Promise<boolean> {
-  if (await storage.get<boolean>(STORAGE_KEYS.ONBOARDING_DONE)) return true;
-  try {
-    const res = await apiFetch("/users/me", token);
-    if (!res.ok || !(await res.json()).onboarding_complete) return false;
-    await storage.set(STORAGE_KEYS.ONBOARDING_DONE, true);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 // Notifications don't exist on the dev-only web target
 const useLastResponse = Platform.OS === "web" ? () => null : Notifications.useLastNotificationResponse;
@@ -80,9 +67,11 @@ function RootLayoutNav() {
     if (!needsOnboardingCheck) return;
 
     let cancelled = false;
-    isOnboarded(token).then((done) => {
+    // After signing in, don't keep them waiting for a sleeping server: open the app, and ask
+    // again from there with time for it to wake up
+    onboardingStatus(token, inAuthGroup ? 8000 : WAKE_TIMEOUT_MS).then((status) => {
       if (cancelled) return;
-      if (!done) router.replace("/onboarding");
+      if (status === "needed") router.replace("/onboarding");
       else if (inAuthGroup) router.replace("/(tabs)");
     });
     return () => {

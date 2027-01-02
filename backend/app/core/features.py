@@ -18,6 +18,7 @@ Usage in a route:
 """
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, HTTPException, status
@@ -139,6 +140,20 @@ async def require_pro(
     return current_user
 
 
+def _limit_reached(used: int) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        detail={
+            "code": "DAILY_LIMIT_REACHED",
+            "message": f"You have used all {FREE_AI_DAILY_LIMIT} free AI messages for today.",
+            "limit": FREE_AI_DAILY_LIMIT,
+            "used": used,
+            "resets": "midnight UTC",
+            "upgrade_hint": "Upgrade to Pro for unlimited coaching.",
+        },
+    )
+
+
 async def check_ai_message_limit(
     current_user: User = Depends(get_current_user),
     sub: Subscription | None = Depends(get_subscription),
@@ -148,35 +163,45 @@ async def check_ai_message_limit(
     Returns {"is_pro": bool, "used": int, "limit": int | None}.
     Raises 429 if free user has hit the daily AI message cap.
     """
-    is_pro = sub is not None and sub.is_pro
-
-    if is_pro:
+    if sub is not None and sub.is_pro:
         return {"is_pro": True, "used": 0, "limit": None}
 
-    raw = await redis.get(ai_usage_key(current_user.id))
-    used = int(raw) if raw else 0
-
+    used = int(await redis.get(ai_usage_key(current_user.id)) or 0)
     if used >= FREE_AI_DAILY_LIMIT:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail={
-                "code": "DAILY_LIMIT_REACHED",
-                "message": f"You have used all {FREE_AI_DAILY_LIMIT} free AI messages for today.",
-                "limit": FREE_AI_DAILY_LIMIT,
-                "used": used,
-                "resets": "midnight UTC",
-                "upgrade_hint": "Upgrade to Pro for unlimited coaching.",
-            },
-        )
-
+        raise _limit_reached(used)
     return {"is_pro": False, "used": used, "limit": FREE_AI_DAILY_LIMIT}
 
 
-async def increment_ai_message_count(user_id: str, redis: Redis):
-    """Call this after a successful AI message to track daily usage."""
-    key = ai_usage_key(user_id)
+async def _count(redis: Redis, key: str) -> int:
     count = await redis.incr(key)
     if count == 1:
         # The key is per UTC day, so it is safe to drop a day later.
         await redis.expire(key, int(timedelta(days=1).total_seconds()))
     return count
+
+
+@asynccontextmanager
+async def ai_message(user_id, usage: dict, redis: Redis):
+    """
+    Wraps one AI reply. It is counted before the reply, so messages sent together can't
+    pass the limit, and given back if the reply fails. Yields the count, None on Pro.
+    """
+    if usage["is_pro"]:
+        yield None
+        return
+    key = ai_usage_key(user_id)
+    used = await _count(redis, key)
+    if used > FREE_AI_DAILY_LIMIT:
+        await redis.decr(key)
+        raise _limit_reached(FREE_AI_DAILY_LIMIT)
+    try:
+        yield used
+    except Exception:
+        await redis.decr(key)
+        raise
+
+
+async def within_daily_ai_budget(user_id, feature: str, limit: int, redis: Redis) -> bool:
+    """Caps the AI calls that aren't coach messages, so one account can't run up the bill."""
+    day = datetime.now(timezone.utc).date().isoformat()
+    return await _count(redis, f"ai_budget:{feature}:{user_id}:{day}") <= limit

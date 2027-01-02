@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.limiter import limiter
+from app.core.limiter import limiter, visitor_address
 from app.core.redis import get_redis
 from app.services.account_service import delete_account
 
@@ -179,7 +179,7 @@ async def delete_account_page():
 
 
 @router.post("/delete-account/code", response_class=HTMLResponse)
-@limiter.limit("20/minute")
+@limiter.limit("20/minute", key_func=visitor_address)
 async def send_deletion_code(request: Request, email: str = Form(max_length=254)):
     email = email.strip().lower()
     try:
@@ -197,7 +197,7 @@ async def send_deletion_code(request: Request, email: str = Form(max_length=254)
 
 
 @router.post("/delete-account", response_class=HTMLResponse)
-@limiter.limit("20/minute")
+@limiter.limit("20/minute", key_func=visitor_address)
 async def confirm_deletion(
     request: Request,
     email: str = Form(max_length=254),

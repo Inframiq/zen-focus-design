@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from pydantic import AwareDatetime, BaseModel, Field
 from typing import Literal
 
@@ -11,7 +11,7 @@ class StartSessionRequest(BaseModel):
 class LogSessionRequest(BaseModel):
     duration_minutes: int = Field(ge=1, le=1440)  # actual completed duration
     # When it finished, for sessions sent late. Sending the same one twice is harmless.
-    ended_at: AwareDatetime | None = None
+    ended_at: AwareDatetime | None = Field(default=None, ge=datetime(2025, 1, 1, tzinfo=timezone.utc))
 
 
 class EndSessionRequest(BaseModel):

@@ -174,7 +174,7 @@ Key endpoints:
 - `PUT /habits/sync` — full habit list with today's completions (idempotent; use `src/lib/habits-sync.ts`)
 - `PUT /progress/distractions` — today's social app opens `{ count }`
 - `GET /subscriptions/me` — plan and AI message usage
-- `GET /progress/summary` — scores, `score_delta` (vs yesterday), streak and focus minutes
+- `GET /progress/summary` — scores, `score_delta` (vs yesterday; `has_yesterday` says if there was one), streak and focus minutes
 - `PUT /users/me` — update profile `{ full_name, age, gender, occupation, work_start_time, work_end_time, daily_focus_goal, onboarding_complete }`
 - `DELETE /users/me` — delete account
 
@@ -202,7 +202,7 @@ Key endpoints:
 - **Fonts in use today:** Marcellus and Hanken Grotesk (`@expo-google-fonts/marcellus`, `@expo-google-fonts/hanken-grotesk`)
 - **Colors in use today:** `#F8F6F3` bg, `#F5F0E8` card, `#EAE3DA` muted fill, `#E3DAD0` border, `#171534` text, `#6D6B80` muted text, `#221B6B` indigo, `#C59B35` gold. The Android gate is satin on near-black in the locked app's own color (`GateColors.java`)
 - **Styling:** NativeWind (Tailwind for React Native) — use `className` props
-- **Animations:** React Native Reanimated / Moti
+- **Animations:** React Native Reanimated
 
 ## Google Play rules
 
@@ -223,6 +223,10 @@ Key endpoints:
 - Never add web-only APIs (`localStorage`, `window`, `document`, browser `fetch` polyfills, etc.) — the only exception is a `Platform.OS === "web"` guard needed to keep the dev-only web target running
 - Switch tabs with `openTab()` from `src/lib/tab-focus.ts`; `router.navigate` can't move the pager in `(tabs)/_layout.tsx`
 - `MainActivity.kt` holds the splash on every open (Expo does so only once per process, and the lock service keeps ours alive), so `_layout.tsx` must call `hideAsync()` each time it mounts
+- Never run `npm audit fix`: it pulls in a second, incompatible copy of Expo and the Android build fails
+- Pages with text fields need `KeyboardAvoidingView`: with edge-to-edge, Android doesn't shrink the screen for the keyboard
+- Icon-only buttons need an `accessibilityLabel`
+- Lock times from the server go through `parseLock()`, which moves `ends_at` to the phone's clock
 - Days are local dates: use `localDateStr()` from `src/lib/dates.ts`, never `toISOString()`
 - `useFocusLock()` reads one shared state from `FocusLockProvider`; an API error never means the lock ended. `createLock()` blocks on the phone first, then tells the server, and undoes the lock if the server refuses or can't be reached
 - New AsyncStorage keys go in `STORAGE_KEYS` and start with `zen_`, so `clearLocalData()` removes them

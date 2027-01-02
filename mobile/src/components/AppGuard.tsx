@@ -348,7 +348,12 @@ export default function AppGuard() {
             Screen Guard
           </Text>
         </View>
-        <TouchableOpacity onPress={() => setExpanded(false)} style={{ padding: 4 }}>
+        <TouchableOpacity
+          onPress={() => setExpanded(false)}
+          accessibilityRole="button"
+          accessibilityLabel="Close Screen Guard"
+          style={{ padding: 4 }}
+        >
           <Feather name="chevron-up" size={18} color={C.mutedFg} />
         </TouchableOpacity>
       </View>

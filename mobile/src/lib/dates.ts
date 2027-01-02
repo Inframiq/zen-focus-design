@@ -13,3 +13,11 @@ export function lastNDays(n: number, today: Date = new Date()): string[] {
     return localDateStr(d);
   });
 }
+
+/** When the daily AI messages come back (midnight UTC), on this phone's clock: "5:30 AM". */
+export function aiResetTime(now: Date = new Date()): string {
+  const reset = new Date(now);
+  reset.setUTCHours(24, 0, 0, 0);
+  const h = reset.getHours();
+  return `${h % 12 || 12}:${String(reset.getMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}

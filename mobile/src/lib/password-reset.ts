@@ -5,7 +5,8 @@ export const MIN_PASSWORD = 8;
 
 type Result = { error?: string };
 
-const explain = (error: AuthError, otherwise = error.message) =>
+/** An auth error in words that help, including when there's no connection. */
+export const explain = (error: AuthError, otherwise = error.message) =>
   isAuthRetryableFetchError(error) ? "Couldn't connect. Check your connection and try again." : otherwise;
 
 /**

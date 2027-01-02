@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime, timezone
+import time
 
 import httpx
 from jose import JWTError, jwk, jwt
@@ -10,16 +10,19 @@ logger = logging.getLogger(__name__)
 
 
 _jwks_cache: list[dict] = []
+_jwks_fetched_at = 0.0
+JWKS_REFRESH_SECONDS = 60
 
 
-def _fetch_jwks() -> list[dict]:
+def _fetch_jwks(refresh: bool = False) -> list[dict]:
     """
-    Fetch Supabase's public JWKS and cache it for the lifetime of the process.
+    Fetch Supabase's public JWKS and cache it. _keys_for refreshes it when Supabase
+    starts signing with a new key.
     Failures are not cached, so a network blip can't lock everyone out.
     Used to verify ES256-signed JWTs (newer Supabase projects).
     """
-    global _jwks_cache
-    if _jwks_cache:
+    global _jwks_cache, _jwks_fetched_at
+    if _jwks_cache and not refresh:
         return _jwks_cache
     url = f"{settings.SUPABASE_URL}/auth/v1/.well-known/jwks.json"
     try:
@@ -28,10 +31,23 @@ def _fetch_jwks() -> list[dict]:
         keys = response.json().get("keys", [])
         logger.info("Loaded %d key(s) from Supabase JWKS", len(keys))
         _jwks_cache = keys
+        _jwks_fetched_at = time.monotonic()
         return keys
     except Exception as e:
         logger.warning("Failed to fetch Supabase JWKS from %s: %s", url, e)
         return []
+
+
+def _keys_for(kid: str | None) -> list[dict]:
+    """The known keys. An unknown kid may be a new key, so look again, at most once a minute."""
+    keys = _fetch_jwks()
+    if (
+        keys
+        and kid not in [k.get("kid") for k in keys]
+        and time.monotonic() - _jwks_fetched_at > JWKS_REFRESH_SECONDS
+    ):
+        keys = _fetch_jwks(refresh=True) or keys
+    return keys
 
 
 def decode_supabase_token(token: str) -> dict:
@@ -61,11 +77,11 @@ def decode_supabase_token(token: str) -> dict:
         )
 
     if alg == "ES256":
-        jwks_keys = _fetch_jwks()
+        kid = header.get("kid")
+        jwks_keys = _keys_for(kid)
         if not jwks_keys:
             raise JWTError("No JWKS keys available to verify ES256 token")
 
-        kid = header.get("kid")
         # Try matching key by kid first, then try all keys
         ordered = sorted(jwks_keys, key=lambda k: k.get("kid") != kid)
         last_err: Exception = JWTError("No key matched")
@@ -85,14 +101,3 @@ def decode_supabase_token(token: str) -> dict:
         raise JWTError(f"ES256 verification failed with all JWKS keys: {last_err}")
 
     raise JWTError(f"Unsupported JWT algorithm: {alg}")
-
-
-def get_token_remaining_seconds(token: str) -> int:
-    """Returns remaining TTL in seconds for a Supabase access token."""
-    try:
-        payload = decode_supabase_token(token)
-        exp = datetime.fromtimestamp(payload["exp"], tz=timezone.utc)
-        remaining = (exp - datetime.now(timezone.utc)).total_seconds()
-        return max(0, int(remaining))
-    except JWTError:
-        return 0

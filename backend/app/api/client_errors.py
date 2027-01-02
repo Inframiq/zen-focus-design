@@ -4,7 +4,7 @@ import logging
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
-from app.core.limiter import limiter
+from app.core.limiter import limiter, visitor_address
 
 router = APIRouter()
 logger = logging.getLogger("client")
@@ -19,7 +19,7 @@ class ClientError(BaseModel):
 
 
 @router.post("/client-errors", status_code=204)
-@limiter.limit("60/minute")
+@limiter.limit("60/minute", key_func=visitor_address)
 async def report_client_error(request: Request, body: ClientError):
     # repr keeps it on one line, so a sender can't fake other log entries
     logger.error(

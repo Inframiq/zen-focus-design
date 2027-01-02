@@ -1,12 +1,16 @@
+import logging
 import uuid
 from datetime import date, timedelta
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
+from sqlalchemy.exc import IntegrityError
 
 from app.models.reflection import Reflection
 from app.agents.reflection_agent import ReflectionAgent
+
+logger = logging.getLogger(__name__)
 
 
 async def create_reflection(
@@ -18,6 +22,7 @@ async def create_reflection(
     wins: str | None,
     challenges: str | None,
     intentions: str | None,
+    with_insight: bool = True,
 ) -> Reflection:
     result = await db.execute(
         select(Reflection).where(
@@ -38,7 +43,16 @@ async def create_reflection(
         intentions=intentions,
     )
     db.add(reflection)
-    await db.flush()
+    try:
+        await db.flush()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Reflection already submitted for this date")
+
+    if not with_insight:
+        await db.commit()
+        await db.refresh(reflection)
+        return reflection
 
     # Generate AI insight
     try:
@@ -64,7 +78,7 @@ async def create_reflection(
         insight = await agent.generate_insight(today_data, recent_data)
         reflection.ai_insight = insight
     except Exception:
-        pass
+        logger.exception("Reflection insight failed")
 
     await db.commit()
     await db.refresh(reflection)

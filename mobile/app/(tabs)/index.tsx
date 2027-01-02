@@ -1,5 +1,5 @@
-import React, { useEffect } from "react";
-import { View, Text, ScrollView, TouchableOpacity } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { type LayoutRectangle, View, Text, ScrollView, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { openTab, useTabFocus } from "@/lib/tab-focus";
 import { LinearGradient } from "expo-linear-gradient";
@@ -63,6 +63,16 @@ export default function HomeScreen() {
   const { isFocused } = useTabFocus(0);
   useEffect(() => { if (isFocused) refetch(); }, [isFocused, refetch]);
 
+  // The quote card redraws the screen many times a second, so it only runs while it can be seen
+  const scrolled = useRef({ top: 0, height: 0 });
+  const thoughtBox = useRef<LayoutRectangle | null>(null);
+  const [thoughtSeen, setThoughtSeen] = useState(false);
+  const checkThought = () => {
+    const { top, height } = scrolled.current;
+    const box = thoughtBox.current;
+    setThoughtSeen(!!box && box.y < top + height && box.y + box.height > top);
+  };
+
   const displayName =
     (user?.user_metadata?.display_name as string) ||
     user?.user_metadata?.full_name?.split(" ")[0] ||
@@ -80,9 +90,9 @@ export default function HomeScreen() {
     hour < 17 ? "Stay the course." :
     hour < 21 ? "What did you build today?" : "Reflect before you rest.";
 
-  const { attentionScore, scoreDelta, streak, ladderTasks, tasksDoneToday, ladderCompleteToday } = stats;
+  const { attentionScore, scoreDelta, hasYesterday, streak, ladderTasks, tasksDoneToday, ladderCompleteToday } = stats;
   const activeTask = ladderTasks[tasksDoneToday] ?? null;
-  const scoreDeltaLabel = scoreDelta > 0 ? `+${scoreDelta} from yesterday` : scoreDelta < 0 ? `${scoreDelta} from yesterday` : "Same as yesterday";
+  const scoreDeltaLabel = scoreDelta > 0 ? `+${scoreDelta} from yesterday` : scoreDelta < 0 ? `${scoreDelta} from yesterday` : hasYesterday === false ? "No score yesterday" : "Same as yesterday";
   const scoreDeltaColor = scoreDelta > 0 ? C.accent : scoreDelta < 0 ? "#EF4444" : C.mutedFg;
 
   return (
@@ -92,6 +102,9 @@ export default function HomeScreen() {
           style={{ flex: 1 }}
           contentContainerStyle={{ paddingBottom: 100 }}
           showsVerticalScrollIndicator={false}
+          scrollEventThrottle={100}
+          onLayout={(e) => { scrolled.current.height = e.nativeEvent.layout.height; checkThought(); }}
+          onScroll={(e) => { scrolled.current.top = e.nativeEvent.contentOffset.y; checkThought(); }}
         >
           {/* Header */}
           <View style={{ paddingHorizontal: 24, paddingTop: 32, paddingBottom: 8 }}>
@@ -389,7 +402,9 @@ export default function HomeScreen() {
           </View>
 
           {/* ── Monk Thought ─────────────────────────────────────────────── */}
-          <MonkThought active={isFocused} />
+          <View onLayout={(e) => { thoughtBox.current = e.nativeEvent.layout; checkThought(); }}>
+            <MonkThought active={isFocused && thoughtSeen} />
+          </View>
 
           {/* ── App Guard (Screen Guard) ──────────────────────────────────── */}
           <AppGuard />

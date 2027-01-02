@@ -54,3 +54,26 @@ async def test_jwks_failure_is_not_cached():
     with patch.object(security.httpx, "get", side_effect=[OSError("down"), good]):
         assert security._fetch_jwks() == []
         assert security._fetch_jwks() == [{"kid": "k1"}]
+
+
+async def test_a_slow_first_request_finds_the_profile_another_one_made(client, monkeypatch):
+    """Right after sign-up, one request may finish while another still waits for Supabase."""
+    import app.core.supabase as supabase
+
+    waiting, finish, calls = asyncio.Event(), asyncio.Event(), 0
+
+    async def find_auth_email(uid):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            waiting.set()
+            await finish.wait()
+        return "slow@example.com"
+
+    monkeypatch.setattr(supabase, "find_auth_email", find_auth_email)
+    headers = {"Authorization": f"Bearer {make_token(uuid.uuid4(), 'slow@example.com')}"}
+    slow = asyncio.create_task(client.get("/users/me", headers=headers))
+    await waiting.wait()
+    assert (await client.get("/users/me", headers=headers)).status_code == 200
+    finish.set()
+    assert (await slow).status_code == 200

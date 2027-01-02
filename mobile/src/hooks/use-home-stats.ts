@@ -15,6 +15,8 @@ export interface LadderTask {
 export interface HomeStats {
   attentionScore: number;
   scoreDelta: number;
+  /** False when there is no score for yesterday to compare with */
+  hasYesterday?: boolean;
   streak: number;
   weeklyFocusMinutes: number;
   focusSessionsToday: number;
@@ -107,6 +109,7 @@ export function useHomeStats() {
           const fresh: ServerStats = {
             attentionScore:       data.today_score             ?? 0,
             scoreDelta:           data.score_delta              ?? 0,
+            hasYesterday:         data.has_yesterday            ?? true,
             streak:               data.current_streak           ?? 0,
             weeklyFocusMinutes:   data.weekly_focus_minutes     ?? 0,
             focusSessionsToday:   data.focus_sessions_today     ?? 0,

@@ -19,3 +19,11 @@ test.each([401, 404, 429, 500, 503])("status %i says nothing about the lock", as
 test("a malformed reply says nothing about the lock", async () => {
   expect(await readLockResponse(res(200, { hello: 1 }))).toEqual({ kind: "unknown" });
 });
+
+test.each([-40, 0, 40])("a phone clock %i minutes off still gives a lock its full time", async (minutesOff) => {
+  const serverEnd = Date.now() - minutesOff * 60_000 + 30 * 60_000;
+  const body = { ...lock, ends_at: new Date(serverEnd).toISOString(), time_remaining_seconds: 1800 };
+  const status = await readLockResponse(res(200, body));
+  const end = status.kind === "locked" ? new Date(status.lock.ends_at).getTime() : 0;
+  expect(Math.abs(end - Date.now() - 30 * 60_000)).toBeLessThan(1000);
+});

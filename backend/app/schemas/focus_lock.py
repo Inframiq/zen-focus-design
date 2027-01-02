@@ -1,6 +1,9 @@
+import json
 import uuid
 from datetime import datetime
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.schemas.types import UnlockReason
 
 
 class LockRequest(BaseModel):
@@ -8,13 +11,21 @@ class LockRequest(BaseModel):
         default=["com.instagram.android", "com.zhiliaoapp.musically",
                  "com.facebook.katana", "com.twitter.android",
                  "com.reddit.frontpage", "com.google.android.youtube"],
+        min_length=1,
         description="Package names to block. Defaults to all social apps."
     )
     duration_minutes: int = Field(ge=5, le=480)  # 5 min to 8 hours
 
+    @field_validator("apps")
+    @classmethod
+    def fits_the_column(cls, v: list[str]) -> list[str]:
+        if len(json.dumps(v)) > 2000:
+            raise ValueError("Too many apps")
+        return v
+
 
 class UnlockRequest(BaseModel):
-    reason: str | None = None
+    reason: UnlockReason | None = None
 
 
 class LockSuggestion(BaseModel):
@@ -39,7 +50,7 @@ class LockResponse(BaseModel):
 
 
 class ValidateUnlockRequest(BaseModel):
-    reason: str
+    reason: UnlockReason
     locked_apps: list[str] = []
     minutes_elapsed: int = 0
     duration_minutes: int = 0

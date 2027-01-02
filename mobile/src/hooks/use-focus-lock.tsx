@@ -10,7 +10,7 @@ import {
   showLockLiftedNotification,
 } from "@/lib/notifications";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
-import { type FocusLock, parseLock, readLockResponse } from "@/lib/lock-status";
+import { type FocusLock, MAX_REASON, type UnlockAnswer, parseLock, readLockResponse } from "@/lib/lock-status";
 import {
   activateNativeLock,
   deactivateNativeLock,
@@ -79,9 +79,9 @@ function useFocusLockState() {
       );
       if (asked !== changeRef.current) return;
       if (status.kind === "locked") {
-        const next = status.lock;
-        // Keep the same object while nothing changed, so screens aren't redrawn at every poll
-        setLock((prev) => (prev?.id === next.id && prev.ends_at === next.ends_at ? prev : next));
+        // A lock's end never changes, so keep the same object: screens aren't redrawn at every poll
+        const next = prevLockRef.current?.id === status.lock.id ? prevLockRef.current : status.lock;
+        setLock(next);
         prevLockRef.current = next;
         // After a reinstall, or if locked from another phone, this one isn't blocking yet
         if (enforcedRef.current !== next.id && isAppBlockingSupported()) {
@@ -258,7 +258,7 @@ function useFocusLockState() {
     try {
       const r = await apiFetch("/focus/lock/active", session.access_token, {
         method: "DELETE",
-        body: JSON.stringify({ reason: reason ?? null }),
+        body: JSON.stringify({ reason: reason?.trim().slice(0, MAX_REASON) ?? null }),
       });
       if (!r.ok && r.status !== 404) { // 404: it has already ended
         logger.warn("useFocusLock", `unlockEarly API error ${r.status}`);
@@ -280,13 +280,13 @@ function useFocusLockState() {
 
   const validateUnlock = async (
     reason: string
-  ): Promise<{ approved: boolean; message: string }> => {
+  ): Promise<UnlockAnswer> => {
     if (!session?.access_token) {
-      return { approved: false, message: "Not authenticated." };
+      return { approved: false, failed: true, message: "You're not signed in. Please sign in and try again." };
     }
 
     // Enforce max length before sending to the API
-    const trimmed = reason.trim().slice(0, 500);
+    const trimmed = reason.trim().slice(0, MAX_REASON);
 
     try {
       const r = await apiFetch(
@@ -314,6 +314,7 @@ function useFocusLockState() {
       if (r.status === 401) {
         return {
           approved: false,
+          failed: true,
           message: "Session expired. Please sign in again.",
         };
       }
@@ -324,12 +325,14 @@ function useFocusLockState() {
       );
       return {
         approved: false,
+        failed: true,
         message: "Unable to reach the monk right now. Try again in a moment.",
       };
     } catch (err) {
       logger.error("useFocusLock", "validateUnlock network error", err);
       return {
         approved: false,
+        failed: true,
         message: "No connection. Check your network and try again.",
       };
     }

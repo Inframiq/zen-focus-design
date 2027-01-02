@@ -1,13 +1,15 @@
 import React, { useState, useEffect } from "react";
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
-  ActivityIndicator, Modal,
+  ActivityIndicator, KeyboardAvoidingView, Modal, Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useAuth } from "@/lib/auth-context";
+import { explain, MIN_PASSWORD } from "@/lib/password-reset";
+import { checkProfile, MAX_TEXT } from "@/lib/profile";
 import { supabase } from "@/lib/supabase";
 import { apiFetch } from "@/lib/api";
 import { clearLocalData } from "@/lib/local-data";
@@ -64,13 +66,16 @@ function FieldValue({ value }: { value: string }) {
 }
 
 function FieldInput({
-  value, onChangeText, placeholder, keyboardType = "default", secureTextEntry = false,
+  label, value, onChangeText, placeholder, keyboardType = "default", secureTextEntry = false, maxLength,
 }: {
-  value: string; onChangeText: (v: string) => void; placeholder?: string;
-  keyboardType?: "default" | "email-address" | "numeric"; secureTextEntry?: boolean;
+  /** Read out by screen readers */
+  label: string; value: string; onChangeText: (v: string) => void; placeholder?: string;
+  keyboardType?: "default" | "email-address" | "numeric"; secureTextEntry?: boolean; maxLength?: number;
 }) {
   return (
     <TextInput
+      accessibilityLabel={label}
+      maxLength={maxLength}
       style={{
         backgroundColor: C.muted + "80", borderRadius: 14,
         paddingHorizontal: 14, paddingVertical: 12,
@@ -168,29 +173,26 @@ export default function AccountScreen() {
   const savePersonal = async () => {
     const token = session?.access_token;
     if (!token) return;
-    const toInt = (v: string) => (/^\d+$/.test(v.trim()) ? parseInt(v, 10) : null);
-    if (!draft.displayName.trim()) return setPersonalError("Your name can't be empty.");
-    if ([draft.age, draft.daily_focus_goal].some((v) => v && toInt(v) === null)) {
-      return setPersonalError("Age and focus goal must be whole numbers.");
-    }
+    const checked = checkProfile(draft);
+    if ("error" in checked) return setPersonalError(checked.error);
+    const { body } = checked;
     setSaving(true);
     setPersonalError("");
     try {
       const res = await apiFetch("/users/me", token, {
         method: "PUT",
-        body: JSON.stringify({
-          display_name: draft.displayName.trim(),
-          gender: draft.gender || null,
-          age: toInt(draft.age),
-          occupation: draft.occupation || null,
-          work_start_time: draft.work_start_time || null,
-          work_end_time: draft.work_end_time || null,
-          daily_focus_goal: toInt(draft.daily_focus_goal),
-        }),
+        body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      await supabase.auth.updateUser({ data: { display_name: draft.displayName.trim() } });
-      setInfo(draft);
+      await supabase.auth.updateUser({ data: { display_name: body.display_name } });
+      const shown = {
+        ...draft,
+        displayName: String(body.display_name),
+        work_start_time: String(body.work_start_time ?? ""),
+        work_end_time: String(body.work_end_time ?? ""),
+      };
+      setInfo(shown);
+      setDraft(shown);
       setEditingPersonal(false);
     } catch (err) {
       logger.warn("account", "profile not saved", err);
@@ -201,8 +203,8 @@ export default function AccountScreen() {
 
   const savePassword = async () => {
     setPwError("");
-    if (!passwords.next || passwords.next.length < 8) {
-      setPwError("Password must be at least 8 characters.");
+    if (!passwords.next || passwords.next.length < MIN_PASSWORD) {
+      setPwError(`Password must be at least ${MIN_PASSWORD} characters.`);
       return;
     }
     if (passwords.next !== passwords.confirm) {
@@ -215,13 +217,13 @@ export default function AccountScreen() {
       password: passwords.current,
     });
     if (signInErr) {
-      setPwError("Current password is incorrect.");
+      setPwError(explain(signInErr, "Current password is incorrect."));
       setSavingPw(false);
       return;
     }
     const { error: updateErr } = await supabase.auth.updateUser({ password: passwords.next });
     if (updateErr) {
-      setPwError(updateErr.message);
+      setPwError(explain(updateErr));
       setSavingPw(false);
       return;
     }
@@ -256,323 +258,335 @@ export default function AccountScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScrollView
-        contentContainerStyle={{ paddingBottom: 48 }}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* ── Header ── */}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 }}>
-          <TouchableOpacity
-            onPress={() => router.back()}
-            style={{
-              width: 36, height: 36, borderRadius: 18,
-              backgroundColor: C.card, borderWidth: 1, borderColor: C.border,
-              alignItems: "center", justifyContent: "center",
-            }}
-          >
-            <Feather name="arrow-left" size={16} color={C.fg} />
-          </TouchableOpacity>
-          <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 22, color: C.fg }}>Account</Text>
-        </View>
-
-        <View style={{ paddingHorizontal: 20, gap: 14 }}>
-
-          {/* ── Avatar ── */}
-          <View style={{ alignItems: "center", paddingVertical: 16 }}>
-            <View style={{ position: "relative" }}>
-              <LinearGradient
-                colors={["hsl(235,55%,28%)", "hsl(235,40%,45%)"]}
-                style={{ width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center" }}
-              >
-                <Feather name="user" size={36} color="#F8F6F3" />
-              </LinearGradient>
-            </View>
-            <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 20, color: C.fg, marginTop: 12 }}>
-              {info.displayName}
-            </Text>
-            <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, marginTop: 2 }}>
-              {info.email}
-            </Text>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
+        <ScrollView
+          contentContainerStyle={{ paddingBottom: 48 }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* ── Header ── */}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 }}>
+            <TouchableOpacity
+              onPress={() => router.back()}
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              style={{
+                width: 36, height: 36, borderRadius: 18,
+                backgroundColor: C.card, borderWidth: 1, borderColor: C.border,
+                alignItems: "center", justifyContent: "center",
+              }}
+            >
+              <Feather name="arrow-left" size={16} color={C.fg} />
+            </TouchableOpacity>
+            <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 22, color: C.fg }}>Account</Text>
           </View>
 
-          {/* ── Personal Information ── */}
-          <SectionCard>
-            {/* Header row — title + Edit (view mode) */}
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: editingPersonal ? 12 : 16 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <Feather name="user" size={15} color={C.primary} />
-                <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 18, color: C.fg }}>Personal Information</Text>
+          <View style={{ paddingHorizontal: 20, gap: 14 }}>
+
+            {/* ── Avatar ── */}
+            <View style={{ alignItems: "center", paddingVertical: 16 }}>
+              <View style={{ position: "relative" }}>
+                <LinearGradient
+                  colors={["hsl(235,55%,28%)", "hsl(235,40%,45%)"]}
+                  style={{ width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center" }}
+                >
+                  <Feather name="user" size={36} color="#F8F6F3" />
+                </LinearGradient>
               </View>
-              {!editingPersonal && (
-                <TouchableOpacity onPress={() => { setDraft(info); setEditingPersonal(true); }}>
-                  <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 13, color: C.primary }}>Edit</Text>
-                </TouchableOpacity>
+              <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 20, color: C.fg, marginTop: 12 }}>
+                {info.displayName}
+              </Text>
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, marginTop: 2 }}>
+                {info.email}
+              </Text>
+            </View>
+
+            {/* ── Personal Information ── */}
+            <SectionCard>
+              {/* Header row — title + Edit (view mode) */}
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: editingPersonal ? 12 : 16 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <Feather name="user" size={15} color={C.primary} />
+                  <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 18, color: C.fg }}>Personal Information</Text>
+                </View>
+                {!editingPersonal && (
+                  <TouchableOpacity onPress={() => { setDraft(info); setEditingPersonal(true); }}>
+                    <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 13, color: C.primary }}>Edit</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              {/* Cancel / Save row — only shown in edit mode */}
+              {editingPersonal && (
+                <View style={{ flexDirection: "row", gap: 10, marginBottom: 16 }}>
+                  <TouchableOpacity
+                    onPress={() => { setDraft(info); setPersonalError(""); setEditingPersonal(false); }}
+                    style={{
+                      flex: 1, paddingVertical: 10, borderRadius: 14, alignItems: "center",
+                      borderWidth: 1, borderColor: C.border, backgroundColor: C.muted + "60",
+                    }}
+                  >
+                    <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 13, color: C.mutedFg }}>Cancel</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={savePersonal}
+                    disabled={saving}
+                    style={{
+                      flex: 1, paddingVertical: 10, borderRadius: 14, alignItems: "center",
+                      flexDirection: "row", justifyContent: "center", gap: 6,
+                      backgroundColor: C.primary, opacity: saving ? 0.6 : 1,
+                    }}
+                  >
+                    {saving
+                      ? <ActivityIndicator color="#FFFFFF" size="small" />
+                      : <>
+                          <Feather name="check" size={13} color="#FFFFFF" />
+                          <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 13, color: "#FFFFFF" }}>Save</Text>
+                        </>}
+                  </TouchableOpacity>
+                </View>
               )}
-            </View>
 
-            {/* Cancel / Save row — only shown in edit mode */}
-            {editingPersonal && (
-              <View style={{ flexDirection: "row", gap: 10, marginBottom: 16 }}>
-                <TouchableOpacity
-                  onPress={() => { setDraft(info); setPersonalError(""); setEditingPersonal(false); }}
-                  style={{
-                    flex: 1, paddingVertical: 10, borderRadius: 14, alignItems: "center",
-                    borderWidth: 1, borderColor: C.border, backgroundColor: C.muted + "60",
-                  }}
-                >
-                  <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 13, color: C.mutedFg }}>Cancel</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={savePersonal}
-                  disabled={saving}
-                  style={{
-                    flex: 1, paddingVertical: 10, borderRadius: 14, alignItems: "center",
-                    flexDirection: "row", justifyContent: "center", gap: 6,
-                    backgroundColor: C.primary, opacity: saving ? 0.6 : 1,
-                  }}
-                >
-                  {saving
-                    ? <ActivityIndicator color="#FFFFFF" size="small" />
-                    : <>
-                        <Feather name="check" size={13} color="#FFFFFF" />
-                        <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 13, color: "#FFFFFF" }}>Save</Text>
-                      </>}
-                </TouchableOpacity>
-              </View>
-            )}
+              {personalError ? (
+                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#EF4444", marginBottom: 12 }}>{personalError}</Text>
+              ) : null}
 
-            {personalError ? (
-              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#EF4444", marginBottom: 12 }}>{personalError}</Text>
-            ) : null}
+              <View style={{ gap: 16 }}>
+                {/* Display Name */}
+                <View>
+                  <FieldLabel label="Display Name" />
+                  {editingPersonal
+                    ? <FieldInput label="Name" value={draft.displayName} onChangeText={(v) => setDraft((p) => ({ ...p, displayName: v }))} placeholder="Your name" maxLength={MAX_TEXT} />
+                    : <FieldValue value={info.displayName} />}
+                </View>
 
-            <View style={{ gap: 16 }}>
-              {/* Display Name */}
-              <View>
-                <FieldLabel label="Display Name" />
-                {editingPersonal
-                  ? <FieldInput value={draft.displayName} onChangeText={(v) => setDraft((p) => ({ ...p, displayName: v }))} placeholder="Your name" />
-                  : <FieldValue value={info.displayName} />}
-              </View>
+                {/* Email */}
+                <View>
+                  <FieldLabel label="Email Address" />
+                  <FieldValue value={info.email} />
+                </View>
 
-              {/* Email */}
-              <View>
-                <FieldLabel label="Email Address" />
-                <FieldValue value={info.email} />
-              </View>
+                {/* Age */}
+                <View>
+                  <FieldLabel label="Age" />
+                  {editingPersonal
+                    ? <FieldInput label="Age" value={draft.age} onChangeText={(v) => setDraft((p) => ({ ...p, age: v }))} placeholder="—" keyboardType="numeric" />
+                    : <FieldValue value={info.age} />}
+                </View>
 
-              {/* Age */}
-              <View>
-                <FieldLabel label="Age" />
-                {editingPersonal
-                  ? <FieldInput value={draft.age} onChangeText={(v) => setDraft((p) => ({ ...p, age: v }))} placeholder="—" keyboardType="numeric" />
-                  : <FieldValue value={info.age} />}
-              </View>
-
-              {/* Gender */}
-              <View>
-                <FieldLabel label="Gender" />
-                {editingPersonal ? (
-                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                    {GENDER_OPTIONS.map((opt) => (
-                      <TouchableOpacity
-                        key={opt.id}
-                        onPress={() => setDraft((p) => ({ ...p, gender: opt.id }))}
-                        style={{
-                          paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20,
-                          backgroundColor: draft.gender === opt.id ? C.primary : C.muted,
-                          borderWidth: 1,
-                          borderColor: draft.gender === opt.id ? C.primary : C.border,
-                        }}
-                      >
-                        <Text style={{
-                          fontFamily: "HankenGrotesk_500Medium", fontSize: 12,
-                          color: draft.gender === opt.id ? "#FFFFFF" : C.mutedFg,
-                        }}>
-                          {opt.label}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                ) : (
-                  <FieldValue value={
-                    info.gender === "prefer_not" ? "Prefer not to say"
-                    : info.gender ? info.gender.charAt(0).toUpperCase() + info.gender.slice(1)
-                    : ""
-                  } />
-                )}
-              </View>
-
-              {/* Occupation */}
-              <View>
-                <FieldLabel label="Occupation" />
-                {editingPersonal
-                  ? <FieldInput value={draft.occupation} onChangeText={(v) => setDraft((p) => ({ ...p, occupation: v }))} placeholder="e.g. Software Engineer, Student…" />
-                  : <FieldValue value={info.occupation} />}
-              </View>
-
-              {/* Work Hours */}
-              <View>
-                <FieldLabel label="Work Hours" />
-                {editingPersonal ? (
-                  <View style={{ flexDirection: "row", gap: 12 }}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, marginBottom: 4 }}>Start</Text>
-                      <FieldInput
-                        value={draft.work_start_time}
-                        onChangeText={(v) => setDraft((p) => ({ ...p, work_start_time: v }))}
-                        placeholder="09:00"
-                      />
+                {/* Gender */}
+                <View>
+                  <FieldLabel label="Gender" />
+                  {editingPersonal ? (
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                      {GENDER_OPTIONS.map((opt) => (
+                        <TouchableOpacity
+                          key={opt.id}
+                          onPress={() => setDraft((p) => ({ ...p, gender: opt.id }))}
+                          style={{
+                            paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20,
+                            backgroundColor: draft.gender === opt.id ? C.primary : C.muted,
+                            borderWidth: 1,
+                            borderColor: draft.gender === opt.id ? C.primary : C.border,
+                          }}
+                        >
+                          <Text style={{
+                            fontFamily: "HankenGrotesk_500Medium", fontSize: 12,
+                            color: draft.gender === opt.id ? "#FFFFFF" : C.mutedFg,
+                          }}>
+                            {opt.label}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
                     </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, marginBottom: 4 }}>End</Text>
-                      <FieldInput
-                        value={draft.work_end_time}
-                        onChangeText={(v) => setDraft((p) => ({ ...p, work_end_time: v }))}
-                        placeholder="17:00"
-                      />
-                    </View>
-                  </View>
-                ) : (
-                  <FieldValue value={
-                    info.work_start_time && info.work_end_time
-                      ? `${info.work_start_time} – ${info.work_end_time}`
+                  ) : (
+                    <FieldValue value={
+                      info.gender === "prefer_not" ? "Prefer not to say"
+                      : info.gender ? info.gender.charAt(0).toUpperCase() + info.gender.slice(1)
                       : ""
-                  } />
-                )}
-              </View>
-
-              {/* Daily Focus Goal */}
-              <View>
-                <FieldLabel label="Daily Focus Goal (Hours)" />
-                {editingPersonal
-                  ? <FieldInput value={draft.daily_focus_goal} onChangeText={(v) => setDraft((p) => ({ ...p, daily_focus_goal: v }))} placeholder="e.g. 2" keyboardType="numeric" />
-                  : <FieldValue value={info.daily_focus_goal} />}
-              </View>
-            </View>
-          </SectionCard>
-
-          {/* ── Security ── */}
-          <SectionCard>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 16 }}>
-              <Feather name="shield" size={15} color={C.primary} />
-              <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 18, color: C.fg }}>Security</Text>
-            </View>
-
-            {/* Change Password row */}
-            <TouchableOpacity
-              onPress={() => setShowPasswordForm((v) => !v)}
-              style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 8 }}
-              activeOpacity={0.7}
-            >
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: C.muted, alignItems: "center", justifyContent: "center" }}>
-                  <Feather name="lock" size={15} color={C.mutedFg} />
-                </View>
-                <View>
-                  <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 14, color: C.fg }}>Change Password</Text>
-                  <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg }}>Update your account password</Text>
-                </View>
-              </View>
-              <Feather name={showPasswordForm ? "chevron-down" : "chevron-right"} size={16} color={C.mutedFg} />
-            </TouchableOpacity>
-
-            {showPasswordForm && (
-              <View style={{ borderTopWidth: 1, borderTopColor: C.border, marginTop: 12, paddingTop: 16, gap: 12 }}>
-                <View>
-                  <FieldLabel label="Current Password" />
-                  <FieldInput
-                    value={passwords.current}
-                    onChangeText={(v) => setPasswords((p) => ({ ...p, current: v }))}
-                    placeholder="••••••••"
-                    secureTextEntry
-                  />
-                </View>
-                <View>
-                  <FieldLabel label="New Password" />
-                  <View style={{ position: "relative" }}>
-                    <FieldInput
-                      value={passwords.next}
-                      onChangeText={(v) => setPasswords((p) => ({ ...p, next: v }))}
-                      placeholder="••••••••"
-                      secureTextEntry={!showNext}
-                    />
-                    <TouchableOpacity
-                      onPress={() => setShowNext((v) => !v)}
-                      style={{ position: "absolute", right: 14, top: 0, bottom: 0, justifyContent: "center" }}
-                    >
-                      <Feather name={showNext ? "eye-off" : "eye"} size={16} color={C.mutedFg} />
-                    </TouchableOpacity>
-                  </View>
-                </View>
-                <View>
-                  <FieldLabel label="Confirm New Password" />
-                  <FieldInput
-                    value={passwords.confirm}
-                    onChangeText={(v) => setPasswords((p) => ({ ...p, confirm: v }))}
-                    placeholder="••••••••"
-                    secureTextEntry
-                  />
-                  {passwords.confirm && passwords.next !== passwords.confirm && (
-                    <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#EF4444", marginTop: 4 }}>
-                      Passwords do not match
-                    </Text>
+                    } />
                   )}
                 </View>
-                {pwError ? (
-                  <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#EF4444" }}>{pwError}</Text>
-                ) : null}
-                <TouchableOpacity
-                  onPress={savePassword}
-                  disabled={savingPw || !passwords.current || !passwords.next || passwords.next !== passwords.confirm}
-                  style={{
-                    borderRadius: 14, paddingVertical: 13, alignItems: "center",
-                    backgroundColor: C.primary,
-                    opacity: (savingPw || !passwords.current || !passwords.next || passwords.next !== passwords.confirm) ? 0.4 : 1,
-                  }}
-                  activeOpacity={0.85}
-                >
-                  {savingPw
-                    ? <ActivityIndicator color="#F5F0E8" size="small" />
-                    : <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: "#F5F0E8" }}>Update Password</Text>}
-                </TouchableOpacity>
+
+                {/* Occupation */}
+                <View>
+                  <FieldLabel label="Occupation" />
+                  {editingPersonal
+                    ? <FieldInput label="Occupation" value={draft.occupation} onChangeText={(v) => setDraft((p) => ({ ...p, occupation: v }))} placeholder="e.g. Software Engineer, Student…" maxLength={MAX_TEXT} />
+                    : <FieldValue value={info.occupation} />}
+                </View>
+
+                {/* Work Hours */}
+                <View>
+                  <FieldLabel label="Work Hours" />
+                  {editingPersonal ? (
+                    <View style={{ flexDirection: "row", gap: 12 }}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, marginBottom: 4 }}>Start</Text>
+                        <FieldInput
+                          label="Work starts at"
+                          value={draft.work_start_time}
+                          onChangeText={(v) => setDraft((p) => ({ ...p, work_start_time: v }))}
+                          placeholder="09:00"
+                        />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg, marginBottom: 4 }}>End</Text>
+                        <FieldInput
+                          label="Work ends at"
+                          value={draft.work_end_time}
+                          onChangeText={(v) => setDraft((p) => ({ ...p, work_end_time: v }))}
+                          placeholder="17:00"
+                        />
+                      </View>
+                    </View>
+                  ) : (
+                    <FieldValue value={
+                      info.work_start_time && info.work_end_time
+                        ? `${info.work_start_time} – ${info.work_end_time}`
+                        : ""
+                    } />
+                  )}
+                </View>
+
+                {/* Daily Focus Goal */}
+                <View>
+                  <FieldLabel label="Daily Focus Goal (Hours)" />
+                  {editingPersonal
+                    ? <FieldInput label="Daily focus goal in hours" value={draft.daily_focus_goal} onChangeText={(v) => setDraft((p) => ({ ...p, daily_focus_goal: v }))} placeholder="e.g. 2" keyboardType="numeric" />
+                    : <FieldValue value={info.daily_focus_goal} />}
+                </View>
               </View>
-            )}
+            </SectionCard>
 
-            {passwordSaved && (
-              <View style={{
-                flexDirection: "row", alignItems: "center", gap: 8,
-                marginTop: 12, padding: 12, borderRadius: 12,
-                backgroundColor: "#F0FDF4", borderWidth: 1, borderColor: "#BBF7D0",
-              }}>
-                <Feather name="check" size={14} color="#16A34A" />
-                <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#15803D" }}>
-                  Password updated successfully.
-                </Text>
+            {/* ── Security ── */}
+            <SectionCard>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 16 }}>
+                <Feather name="shield" size={15} color={C.primary} />
+                <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 18, color: C.fg }}>Security</Text>
               </View>
-            )}
 
-          </SectionCard>
+              {/* Change Password row */}
+              <TouchableOpacity
+                onPress={() => setShowPasswordForm((v) => !v)}
+                style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 8 }}
+                activeOpacity={0.7}
+              >
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                  <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: C.muted, alignItems: "center", justifyContent: "center" }}>
+                    <Feather name="lock" size={15} color={C.mutedFg} />
+                  </View>
+                  <View>
+                    <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 14, color: C.fg }}>Change Password</Text>
+                    <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: C.mutedFg }}>Update your account password</Text>
+                  </View>
+                </View>
+                <Feather name={showPasswordForm ? "chevron-down" : "chevron-right"} size={16} color={C.mutedFg} />
+              </TouchableOpacity>
 
-          {/* ── Delete Account ── */}
-          <TouchableOpacity
-            onPress={() => setShowDeleteModal(true)}
-            style={{ alignItems: "center", paddingVertical: 8 }}
-            activeOpacity={0.6}
-          >
-            <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg }}>
-              Delete Account
-            </Text>
-          </TouchableOpacity>
+              {showPasswordForm && (
+                <View style={{ borderTopWidth: 1, borderTopColor: C.border, marginTop: 12, paddingTop: 16, gap: 12 }}>
+                  <View>
+                    <FieldLabel label="Current Password" />
+                    <FieldInput
+                      label="Current password"
+                      value={passwords.current}
+                      onChangeText={(v) => setPasswords((p) => ({ ...p, current: v }))}
+                      placeholder="••••••••"
+                      secureTextEntry
+                    />
+                  </View>
+                  <View>
+                    <FieldLabel label="New Password" />
+                    <View style={{ position: "relative" }}>
+                      <FieldInput
+                        label="New password"
+                        value={passwords.next}
+                        onChangeText={(v) => setPasswords((p) => ({ ...p, next: v }))}
+                        placeholder="••••••••"
+                        secureTextEntry={!showNext}
+                      />
+                      <TouchableOpacity
+                        onPress={() => setShowNext((v) => !v)}
+                        accessibilityRole="button"
+                        accessibilityLabel={showNext ? "Hide password" : "Show password"}
+                        style={{ position: "absolute", right: 14, top: 0, bottom: 0, justifyContent: "center" }}
+                      >
+                        <Feather name={showNext ? "eye-off" : "eye"} size={16} color={C.mutedFg} />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                  <View>
+                    <FieldLabel label="Confirm New Password" />
+                    <FieldInput
+                      label="Confirm new password"
+                      value={passwords.confirm}
+                      onChangeText={(v) => setPasswords((p) => ({ ...p, confirm: v }))}
+                      placeholder="••••••••"
+                      secureTextEntry
+                    />
+                    {passwords.confirm && passwords.next !== passwords.confirm && (
+                      <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#EF4444", marginTop: 4 }}>
+                        Passwords do not match
+                      </Text>
+                    )}
+                  </View>
+                  {pwError ? (
+                    <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#EF4444" }}>{pwError}</Text>
+                  ) : null}
+                  <TouchableOpacity
+                    onPress={savePassword}
+                    disabled={savingPw || !passwords.current || !passwords.next || passwords.next !== passwords.confirm}
+                    style={{
+                      borderRadius: 14, paddingVertical: 13, alignItems: "center",
+                      backgroundColor: C.primary,
+                      opacity: (savingPw || !passwords.current || !passwords.next || passwords.next !== passwords.confirm) ? 0.4 : 1,
+                    }}
+                    activeOpacity={0.85}
+                  >
+                    {savingPw
+                      ? <ActivityIndicator color="#F5F0E8" size="small" />
+                      : <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 14, color: "#F5F0E8" }}>Update Password</Text>}
+                  </TouchableOpacity>
+                </View>
+              )}
 
-        </View>
-      </ScrollView>
+              {passwordSaved && (
+                <View style={{
+                  flexDirection: "row", alignItems: "center", gap: 8,
+                  marginTop: 12, padding: 12, borderRadius: 12,
+                  backgroundColor: "#F0FDF4", borderWidth: 1, borderColor: "#BBF7D0",
+                }}>
+                  <Feather name="check" size={14} color="#16A34A" />
+                  <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#15803D" }}>
+                    Password updated successfully.
+                  </Text>
+                </View>
+              )}
+
+            </SectionCard>
+
+            {/* ── Delete Account ── */}
+            <TouchableOpacity
+              onPress={() => setShowDeleteModal(true)}
+              style={{ alignItems: "center", paddingVertical: 8 }}
+              activeOpacity={0.6}
+            >
+              <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.mutedFg }}>
+                Delete Account
+              </Text>
+            </TouchableOpacity>
+
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* ── Delete confirmation modal ── */}
-      <Modal visible={showDeleteModal} transparent animationType="fade" onRequestClose={() => setShowDeleteModal(false)}>
+      <Modal visible={showDeleteModal} transparent animationType="fade" onRequestClose={() => { if (!deleting) setShowDeleteModal(false); }}>
         <TouchableOpacity
           style={{ flex: 1, backgroundColor: "rgba(23,21,52,0.6)", justifyContent: "flex-end" }}
           activeOpacity={1}
+          disabled={deleting}
           onPress={() => setShowDeleteModal(false)}
         >
           <TouchableOpacity activeOpacity={1} onPress={() => {}}>

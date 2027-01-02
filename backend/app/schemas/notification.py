@@ -1,8 +1,10 @@
 from pydantic import BaseModel
 
+from app.schemas.types import PushToken, TimeOfDay
+
 
 class RegisterTokenRequest(BaseModel):
-    fcm_token: str
+    fcm_token: PushToken
 
 
 class NotificationPreferencesResponse(BaseModel):
@@ -18,8 +20,8 @@ class NotificationPreferencesResponse(BaseModel):
 
 class UpdatePreferencesRequest(BaseModel):
     morning_reminder: bool | None = None
-    morning_time: str | None = None
+    morning_time: TimeOfDay | None = None
     evening_reminder: bool | None = None
-    evening_time: str | None = None
+    evening_time: TimeOfDay | None = None
     streak_alerts: bool | None = None
     achievement_alerts: bool | None = None

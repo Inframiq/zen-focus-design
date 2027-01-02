@@ -8,8 +8,8 @@ import Reanimated, {
 import { Feather } from "@expo/vector-icons";
 import { TomatoDial } from "@/components/TomatoDial";
 import { useAuth } from "@/lib/auth-context";
-import { localDateStr } from "@/lib/dates";
 import { consumeFocusAutostart } from "@/lib/focus-signal";
+import { recordFocus } from "@/lib/focus-progress";
 import { queueSession, sendSessions } from "@/lib/focus-sync";
 import { type FocusTimer, remainingSec } from "@/lib/focus-timer";
 import {
@@ -22,27 +22,6 @@ import { useTabFocus } from "@/lib/tab-focus";
 
 const TOMATO = "#C92A1C";
 const LEAF = "#3F7D36";
-
-// Ladder task durations in order (must match use-home-stats DEFAULT)
-const LADDER_DURATIONS = [30, 60, 120, 180, 300];
-
-async function accumulateFocusMinutes(minutes: number, endedAt: Date) {
-  const today = localDateStr();
-  if (localDateStr(endedAt) !== today) return; // finished on an earlier day, while the app was closed
-  const saved = await storage.get<{ date: string; minutes: number }>(STORAGE_KEYS.FOCUS_MINUTES_TODAY);
-  const current = saved?.date === today ? saved.minutes : 0;
-  await storage.set(STORAGE_KEYS.FOCUS_MINUTES_TODAY, { date: today, minutes: current + minutes });
-}
-
-async function advanceLadderIfMatch(completedSeconds: number) {
-  const today = localDateStr();
-  const saved = await storage.get<{ date: string; count: number }>(STORAGE_KEYS.LADDER_PROGRESS);
-  const count = saved?.date === today ? saved.count : 0;
-  if (count >= LADDER_DURATIONS.length) return; // already complete
-  if (LADDER_DURATIONS[count] === completedSeconds) {
-    await storage.set(STORAGE_KEYS.LADDER_PROGRESS, { date: today, count: count + 1 });
-  }
-}
 
 /** One dot per round: filled once done, ringed while it's the current one. */
 function RoundDot({ done, current }: { done: boolean; current: boolean }) {
@@ -138,8 +117,7 @@ export default function FocusScreen() {
     if (lastCounted.current === done.endedAt) return;
     lastCounted.current = done.endedAt;
     const endedAt = new Date(done.endedAt);
-    accumulateFocusMinutes(done.minutes, endedAt);
-    advanceLadderIfMatch(done.durationSec);
+    recordFocus(done);
     queueSession({ minutes: done.minutes, endedAt: endedAt.toISOString() }).then(() => {
       if (token) sendSessions(token);
     });

@@ -18,7 +18,7 @@ from app.utils.timezone import local_day_bounds, today_in_tz
 
 
 async def get_focus_totals(db: AsyncSession, user_id: uuid.UUID, start, end) -> tuple[int, int, int]:
-    """(focus_minutes, distractions, sessions) for sessions started in [start, end)."""
+    """(focus_minutes, distractions, sessions) for sessions finished in [start, end)."""
     result = await db.execute(
         select(
             func.coalesce(func.sum(FocusSession.actual_duration), 0),
@@ -27,8 +27,8 @@ async def get_focus_totals(db: AsyncSession, user_id: uuid.UUID, start, end) -> 
         ).where(
             FocusSession.user_id == user_id,
             FocusSession.status == "completed",
-            FocusSession.started_at >= start,
-            FocusSession.started_at < end,
+            FocusSession.ended_at >= start,
+            FocusSession.ended_at < end,
         )
     )
     row = result.one()
@@ -48,21 +48,24 @@ async def get_habit_counts(db: AsyncSession, user_id: uuid.UUID, day: date) -> t
 
 
 async def upsert_daily_score(
-    db: AsyncSession, user: User, reported_distractions: int = 0
+    db: AsyncSession, user: User, reported_distractions: int = 0, day: date | None = None
 ) -> tuple[AttentionScore, int]:
-    """Recalculate today's score, where today is the user's local day."""
-    today = today_in_tz(user.timezone)
+    """Recalculate the score of a day in the user's timezone: today, or an earlier one for a session sent late."""
+    day = day or today_in_tz(user.timezone)
     focus_minutes, distraction_count, sessions_today = await get_focus_totals(
-        db, user.id, *local_day_bounds(user.timezone, today)
+        db, user.id, *local_day_bounds(user.timezone, day)
     )
     # Keep the highest count seen today: the phone reports its count separately.
-    saved_count = (await db.execute(
-        select(AttentionScore.distraction_count).where(
-            AttentionScore.user_id == user.id, AttentionScore.calculation_date == today
-        )
-    )).scalar_one_or_none()
-    distraction_count = max(distraction_count, reported_distractions, saved_count or 0)
-    habits_completed, habits_total = await get_habit_counts(db, user.id, today)
+    saved = (await db.execute(
+        select(AttentionScore.distraction_count, AttentionScore.habits_completed, AttentionScore.habits_total)
+        .where(AttentionScore.user_id == user.id, AttentionScore.calculation_date == day)
+    )).one_or_none()
+    distraction_count = max(distraction_count, reported_distractions, saved.distraction_count if saved else 0)
+    if saved and day < today_in_tz(user.timezone):
+        # Habits may have been added or removed since that day
+        habits_completed, habits_total = saved.habits_completed, saved.habits_total
+    else:
+        habits_completed, habits_total = await get_habit_counts(db, user.id, day)
 
     values = {
         "focus_minutes": focus_minutes,
@@ -77,7 +80,7 @@ async def upsert_daily_score(
     # Upsert, because several screens can ask for the first score of the day at once.
     score = (await db.execute(
         insert(AttentionScore)
-        .values(user_id=user.id, calculation_date=today, **values)
+        .values(user_id=user.id, calculation_date=day, **values)
         .on_conflict_do_update(index_elements=["user_id", "calculation_date"], set_=values)
         .returning(AttentionScore)
         .execution_options(populate_existing=True)
@@ -131,6 +134,7 @@ async def get_progress_summary(db: AsyncSession, user: User) -> dict:
     return {
         "today_score": score.total_score,
         "score_delta": score.total_score - yesterday.total_score if yesterday else 0,
+        "has_yesterday": yesterday is not None,
         "current_streak": streak_data["current_streak"],
         "longest_streak": streak_data["longest_streak"],
         "weekly_average": weekly_avg,

@@ -11,6 +11,7 @@ import ConfirmModal from "@/components/ConfirmModal";
 import { useSubscription } from "@/hooks/use-subscription";
 import { openPrivacyPolicy } from "@/lib/legal";
 import { apiFetch } from "@/lib/api";
+import { aiResetTime } from "@/lib/dates";
 import { loadReminderPrefs, type ReminderPrefs, saveReminderPref } from "@/lib/reminders";
 import { useTabFocus } from "@/lib/tab-focus";
 import { useDiscipline, DISCIPLINE_CONFIG, DisciplineMode } from "@/lib/discipline-context";
@@ -215,7 +216,7 @@ export default function ProfileScreen() {
                   </View>
                   {depleted && (
                     <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "#EF4444", marginTop: 4 }}>
-                      Daily limit reached. Resets at midnight UTC.
+                      Daily limit reached. Resets at {aiResetTime()}.
                     </Text>
                   )}
                 </View>
@@ -296,6 +297,7 @@ export default function ProfileScreen() {
                   <View key={item.key} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                     <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.fg }}>{item.label}</Text>
                     <Switch
+                      accessibilityLabel={item.label}
                       value={notifications?.[item.key] ?? false}
                       disabled={!notifications}
                       onValueChange={(v) => {

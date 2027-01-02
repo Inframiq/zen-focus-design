@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -6,12 +6,13 @@ import {
   TouchableOpacity,
   Modal,
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
 import ReportReply from "@/components/ReportReply";
 import { appName } from "@/lib/app-names";
-import type { FocusLock } from "@/lib/lock-status";
+import { MAX_REASON, type FocusLock, type UnlockAnswer } from "@/lib/lock-status";
 
 const C = {
   bg: "#F8F6F3", card: "#F5F0E8", muted: "#EAE3DA",
@@ -25,7 +26,7 @@ interface Props {
   lock: FocusLock;
   onClose: () => void;
   onUnlocked: () => void;
-  validateUnlock: (reason: string) => Promise<{ approved: boolean; message: string }>;
+  validateUnlock: (reason: string) => Promise<UnlockAnswer>;
   unlockEarly: (reason?: string) => Promise<boolean>;
 }
 
@@ -33,8 +34,18 @@ export default function UnlockGate({ lock, onClose, onUnlocked, validateUnlock, 
   const [step, setStep] = useState<Step>("prompt");
   const [reason, setReason] = useState("");
   const [monkMessage, setMonkMessage] = useState("");
+  const [fromMonk, setFromMonk] = useState(true);
   const [unlocking, setUnlocking] = useState(false);
   const [unlockFailed, setUnlockFailed] = useState(false);
+
+  // Left on, KeyboardAvoidingView keeps the sheet off the bottom after the keyboard closes
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  useEffect(() => {
+    const ios = Platform.OS === "ios";
+    const show = Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", () => setKeyboardOpen(true));
+    const hide = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", () => setKeyboardOpen(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
 
   const appsList = lock.locked_apps.map((a) => appName(a)).join(", ");
 
@@ -43,6 +54,7 @@ export default function UnlockGate({ lock, onClose, onUnlocked, validateUnlock, 
     setStep("evaluating");
     const result = await validateUnlock(reason.trim());
     setMonkMessage(result.message);
+    setFromMonk(!result.failed);
     setStep(result.approved ? "approved" : "declined");
   };
 
@@ -59,6 +71,7 @@ export default function UnlockGate({ lock, onClose, onUnlocked, validateUnlock, 
   return (
     <Modal animationType="slide" transparent presentationStyle="overFullScreen" onRequestClose={onClose}>
       <KeyboardAvoidingView
+        enabled={keyboardOpen}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1, backgroundColor: "rgba(23,21,52,0.5)", justifyContent: "flex-end" }}
       >
@@ -75,7 +88,7 @@ export default function UnlockGate({ lock, onClose, onUnlocked, validateUnlock, 
             <Text style={{ fontFamily: "Marcellus_400Regular", fontSize: 22, color: C.fg }}>
               Reflect with the Monk
             </Text>
-            <TouchableOpacity onPress={onClose} style={{ padding: 8, marginRight: -8 }}>
+            <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={{ padding: 8, marginRight: -8 }}>
               <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 16, color: C.mutedFg }}>✕</Text>
             </TouchableOpacity>
           </View>
@@ -120,6 +133,7 @@ export default function UnlockGate({ lock, onClose, onUnlocked, validateUnlock, 
                 multiline
                 value={reason}
                 onChangeText={setReason}
+                maxLength={MAX_REASON}
                 autoFocus
               />
               <TouchableOpacity
@@ -191,13 +205,13 @@ export default function UnlockGate({ lock, onClose, onUnlocked, validateUnlock, 
                 borderWidth: 1.5, borderColor: "rgba(197,155,53,0.35)",
               }}>
                 <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.accent, marginBottom: 8 }}>
-                  Monk's response
+                  {fromMonk ? "Monk's response" : "Couldn't ask the monk"}
                 </Text>
                 <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.fg, lineHeight: 22 }}>{monkMessage}</Text>
-                <ReportReply source="unlock" content={monkMessage} />
+                {fromMonk && <ReportReply source="unlock" content={monkMessage} />}
               </View>
               <TouchableOpacity
-                onPress={() => { setStep("typing"); setReason(""); }}
+                onPress={() => { setStep("typing"); if (fromMonk) setReason(""); }}
                 style={{
                   borderRadius: 18, paddingVertical: 16, alignItems: "center", marginBottom: 10,
                   backgroundColor: C.primary,

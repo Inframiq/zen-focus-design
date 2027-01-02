@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import {
-  type Habit, computeStatus, ensureHabitNudges, loadHabitHistory, loadHabits, rolloverHabits, saveHabits, scheduleHabitNudge,
+  type Habit, cancelHabitNudge, computeStatus, ensureHabitNudges, loadHabitHistory, loadHabits, rolloverHabits, saveHabits, scheduleHabitNudge,
 } from "../habits-storage";
 
 const habit = (over: Partial<Habit> = {}): Habit => ({
@@ -59,4 +59,20 @@ test("a habit that runs past midnight still asks for a check-in that evening", (
   expect(computeStatus(late)).toBe("active");
   jest.setSystemTime(new Date(2026, 2, 1, 23, 59));
   expect(computeStatus(late)).toBe("asking");
+});
+
+test("removing a habit also removes a reminder that ensureHabitNudges made", async () => {
+  const old = habit({ notificationId: undefined });
+  await ensureHabitNudges([old]);
+  expect(await Notifications.getAllScheduledNotificationsAsync()).toHaveLength(1);
+  await cancelHabitNudge(old);
+  expect(await Notifications.getAllScheduledNotificationsAsync()).toHaveLength(0);
+});
+
+test("reminders left behind by deleted habits are cleared, and others kept", async () => {
+  await scheduleHabitNudge(habit({ id: "deleted" }));
+  await Notifications.scheduleNotificationAsync({ identifier: "reminder-morning", content: { title: "" }, trigger: null });
+  await ensureHabitNudges([habit({ id: "kept" })]);
+  const left = (await Notifications.getAllScheduledNotificationsAsync()).map((n) => n.identifier);
+  expect(left.sort()).toEqual(["habit-nudge-kept", "reminder-morning"]);
 });

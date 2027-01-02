@@ -13,6 +13,7 @@ import { Redirect, useRouter } from "expo-router";
 import ReportReply from "@/components/ReportReply";
 import { useFocusLock } from "@/hooks/use-focus-lock";
 import { appName } from "@/lib/app-names";
+import { MAX_REASON } from "@/lib/lock-status";
 
 const C = {
   bg: "#F8F6F3",
@@ -33,6 +34,7 @@ export default function MonkGateScreen() {
   const [step, setStep] = useState<Step>("blocked");
   const [reason, setReason] = useState("");
   const [monkMessage, setMonkMessage] = useState("");
+  const [fromMonk, setFromMonk] = useState(true);
   const [unlocking, setUnlocking] = useState(false);
   const [unlockFailed, setUnlockFailed] = useState(false);
 
@@ -47,6 +49,7 @@ export default function MonkGateScreen() {
     setStep("evaluating");
     const result = await validateUnlock(reason.trim());
     setMonkMessage(result.message);
+    setFromMonk(!result.failed);
     setStep(result.approved ? "approved" : "declined");
   };
 
@@ -126,6 +129,7 @@ export default function MonkGateScreen() {
               multiline
               value={reason}
               onChangeText={setReason}
+                maxLength={MAX_REASON}
               autoFocus
             />
             <TouchableOpacity
@@ -203,15 +207,15 @@ export default function MonkGateScreen() {
               borderWidth: 1.5, borderColor: "rgba(197,155,53,0.35)",
             }}>
               <Text style={{ fontFamily: "HankenGrotesk_500Medium", fontSize: 12, color: C.accent, marginBottom: 8 }}>
-                Monk's response
+                {fromMonk ? "Monk's response" : "Couldn't ask the monk"}
               </Text>
               <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 14, color: C.fg, lineHeight: 22 }}>
                 {monkMessage}
               </Text>
-              <ReportReply source="unlock" content={monkMessage} />
+              {fromMonk && <ReportReply source="unlock" content={monkMessage} />}
             </View>
             <TouchableOpacity
-              onPress={() => { setStep("typing"); setReason(""); }}
+              onPress={() => { setStep("typing"); if (fromMonk) setReason(""); }}
               style={{
                 borderRadius: 18, paddingVertical: 16, alignItems: "center", marginBottom: 10,
                 backgroundColor: C.primary,
@@ -220,7 +224,7 @@ export default function MonkGateScreen() {
               activeOpacity={0.85}
             >
               <Text style={{ fontFamily: "HankenGrotesk_600SemiBold", fontSize: 15, color: "#F5F0E8" }}>
-                Try again with a real reason
+                {fromMonk ? "Try again with a real reason" : "Try again"}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => router.replace("/(tabs)")} style={{ paddingVertical: 12, alignItems: "center" }}>

@@ -49,6 +49,7 @@ const DURATIONS = [
 
 export default function FocusLockScreen() {
   const router = useRouter();
+  const leave = () => (router.canGoBack() ? router.back() : router.replace("/(tabs)"));
   const { apps: requestedApps } = useLocalSearchParams<{ apps?: string }>();
   const { lock, createLock, validateUnlock, unlockEarly, fetchLock } = useFocusLock();
   const countdown = useCountdown(lock?.ends_at);
@@ -122,7 +123,7 @@ export default function FocusLockScreen() {
           >
             {/* Header */}
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 24 }}>
-              <TouchableOpacity onPress={() => router.back()} style={{ padding: 8, marginLeft: -8 }}>
+              <TouchableOpacity onPress={leave} accessibilityRole="button" accessibilityLabel="Back" style={{ padding: 8, marginLeft: -8 }}>
                 <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 18, color: C.mutedFg }}>←</Text>
               </TouchableOpacity>
               <View style={{ flex: 1 }}>
@@ -261,7 +262,7 @@ export default function FocusLockScreen() {
       >
         {/* Header */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 24 }}>
-          <TouchableOpacity onPress={() => router.back()} style={{ padding: 8, marginLeft: -8 }}>
+          <TouchableOpacity onPress={leave} accessibilityRole="button" accessibilityLabel="Back" style={{ padding: 8, marginLeft: -8 }}>
             <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 18, color: C.mutedFg }}>←</Text>
           </TouchableOpacity>
           <View style={{ flex: 1 }}>

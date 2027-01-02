@@ -22,10 +22,13 @@ async def test_summary_compares_with_yesterday(client, auth, db, user_id):
     await db.commit()
     summary = (await client.get("/progress/summary", headers=auth)).json()
     assert summary["score_delta"] == summary["today_score"] - 50
+    assert summary["has_yesterday"] is True
 
 
 async def test_summary_has_no_delta_without_yesterday(client, auth):
-    assert (await client.get("/progress/summary", headers=auth)).json()["score_delta"] == 0
+    summary = (await client.get("/progress/summary", headers=auth)).json()
+    assert summary["score_delta"] == 0
+    assert summary["has_yesterday"] is False
 
 
 async def test_app_opens_reported_by_the_phone_lower_the_score(client, auth):
