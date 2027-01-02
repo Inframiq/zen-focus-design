@@ -178,7 +178,7 @@ export default function FocusLockScreen() {
 
                 {/* Info row */}
                 <View style={{
-                  flexDirection: "row", justifyContent: "space-between", paddingTop: 16,
+                  flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: 12, rowGap: 4, paddingTop: 16,
                   borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.1)",
                 }}>
                   <Text style={{ fontFamily: "HankenGrotesk_400Regular", fontSize: 12, color: "rgba(255,248,235,0.35)" }}>
